@@ -41,7 +41,7 @@ namespace lms::audio
 #endif
     }
 
-    std::unique_ptr<IMusicNNEmbeddingExtractor> createMusicNNEmbeddingExtractor([[maybe_unused]] const std::filesystem::path& modelPath, std::size_t maxPatchCount)
+    std::unique_ptr<IMusicNNEmbeddingExtractor> createMusicNNEmbeddingExtractor([[maybe_unused]] const std::filesystem::path& modelPath, [[maybe_unused]] std::size_t maxPatchCount)
     {
 #if LMS_HAVE_ONNX_RUNTIME
         return std::make_unique<musicnn::MusicNNEmbeddingExtractor>(modelPath, maxPatchCount);

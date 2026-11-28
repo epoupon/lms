@@ -10,7 +10,8 @@ jobs:
       with:
         usesh: true
         prepare: |
-          pkg install -y cmake pkgconf boost-libs ffmpeg stb libconfig taglib libarchive utf8proc xxhash wt googletest onnxruntime pugixml pulseaudio
+          pkg install -y cmake pkgconf boost-libs ffmpeg stb libconfig taglib libarchive utf8proc xxhash wt googletest pugixml pulseaudio
+          pkg install -y onnxruntime || echo "onnxruntime package not available, building without ONNX Runtime"
 
         run: |
           mkdir build
