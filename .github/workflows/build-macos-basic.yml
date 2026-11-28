@@ -33,7 +33,8 @@ jobs:
 
       - name: Install Stb headers
         run: |
-          git clone https://github.com/nothings/stb.git /opt/homebrew/include/stb
+          git clone --depth 1 https://github.com/nothings/stb.git /opt/homebrew/include/stb
+          curl -fsSL -o /opt/homebrew/include/stb/stb_image_resize2.h https://raw.githubusercontent.com/nothings/stb_image_resize/main/stb_image_resize2.h
 
       - name: Configure LMS
         run: |
