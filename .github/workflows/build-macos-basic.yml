@@ -4,7 +4,7 @@ on: [pull_request]
 
 jobs:
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       PKG_CONFIG_PATH: /opt/homebrew/lib/pkgconfig:/opt/homebrew/share/pkgconfig
 
