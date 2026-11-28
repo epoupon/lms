@@ -36,23 +36,23 @@ namespace lms::api::subsonic
             lyricsNode.setAttribute("title", lyrics.getDisplayTitle());
 
         std::string lyricsText;
-        auto addLine{ [&](std::string&& line) {
+        auto addLine{ [&](std::string_view line) {
             if (!lyricsText.empty())
                 lyricsText += "\n";
-            lyricsText += std::move(line);
+            lyricsText += line;
         } };
         if (!lyrics.isSynchronized())
         {
-            std::vector<std::string> lines{ lyrics.getUnsynchronizedLines() };
-            for (std::string& line : lines)
-                addLine(std::move(line));
+            const std::vector<std::string> lines{ lyrics.getUnsynchronizedLines() };
+            for (const std::string& line : lines)
+                addLine(line);
         }
         else
         {
             // Reconstruct the lyrics without timestamp if needed
-            db::TrackLyrics::SynchronizedLines lines{ lyrics.getSynchronizedLines() };
-            for (auto& [timestamp, line] : lines)
-                addLine(std::move(line));
+            const db::TrackLyrics::SynchronizedLines lines{ lyrics.getSynchronizedLines() };
+            for (const auto& [timestamp, line] : lines)
+                addLine(line);
         }
 
         switch (context.getResponseFormat())

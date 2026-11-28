@@ -216,7 +216,6 @@ namespace lms::podcast
 
         LMS_LOG(PODCAST, DEBUG, "Syncing podcast from '" << podcast->getUrl() << "'");
 
-        const std::string url{ podcast->getUrl() };
         core::http::ClientGETRequestParameters params;
         params.relativeUrl = podcast->getUrl();
         params.onFailureFunc = [this, podcast](std::optional<int>) {

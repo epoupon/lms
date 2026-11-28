@@ -156,8 +156,6 @@ namespace lms
             const std::filesystem::path appRootPath{ config.getString("approot", "/usr/share/lms/approot") };
 
             auto checkDirectoryExists{ [](const std::filesystem::path& directory, std::string_view settingName) {
-                std::string error;
-
                 const std::error_code ec{ checkDirectoryAccessible(directory) };
                 if (ec)
                     throw core::LmsException{ "Cannot access directory '" + directory.string() + "' specified in setting '" + std::string{ settingName } + "': " + ec.message() };

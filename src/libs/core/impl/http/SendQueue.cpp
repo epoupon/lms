@@ -101,7 +101,7 @@ namespace lms::core::http
         });
 
         _httpClient->done().connect([this](Wt::AsioWrapper::error_code ec, const Wt::Http::Message& msg) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, ec, msg = std::move(msg)] {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, ec, msg] {
                 onClientDone(ec, msg);
             }));
         });
