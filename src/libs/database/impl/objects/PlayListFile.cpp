@@ -143,7 +143,7 @@ namespace lms::db
             for (const Wt::Json::Value& file : filesArray)
                 files.push_back(static_cast<std::string>(file.toString()));
         }
-        catch (const Wt::Json::ParseError& e)
+        catch (const Wt::Json::ParseError&)
         {
             LMS_LOG(DB, ERROR, "Cannot parse files saved in " << _absoluteFilePath << ": corrupted data?");
         }

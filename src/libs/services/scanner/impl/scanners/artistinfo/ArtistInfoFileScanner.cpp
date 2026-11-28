@@ -59,8 +59,6 @@ namespace lms::scanner
             void scan() override;
             OperationResult processResult() override;
 
-            std::string getArtistNameFromArtistInfoFilePath();
-
             std::optional<ArtistInfo> _parsedArtistInfo;
         };
 
@@ -83,7 +81,7 @@ namespace lms::scanner
                     LMS_LOG(DBUPDATER, DEBUG, "No name found in " << getFilePath() << ", using '" << _parsedArtistInfo->name << "'");
                 }
             }
-            catch (const ArtistInfoParseException& e)
+            catch (const ArtistInfoParseException&)
             {
                 addError<ArtistInfoFileScanError>(getFilePath());
             }

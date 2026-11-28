@@ -351,7 +351,7 @@ namespace lms::feedback::listenBrainz
 
     void FeedbacksSynchronizer::onImportEnded(UserContext& context)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context] {
+        boost::asio::post(boost::asio::bind_executor(_strand, [&context] {
             LOG(INFO, "Feedback import done for user '" << context.import.listenBrainzUserName << "', fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
             context.import.importing = false;
         }));

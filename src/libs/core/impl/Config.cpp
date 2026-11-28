@@ -34,7 +34,7 @@ namespace lms::core
         {
             _config.readFile(p.c_str());
         }
-        catch (libconfig::FileIOException& e)
+        catch (libconfig::FileIOException&)
         {
             throw LmsException{ "Cannot open config file '" + p.string() + "'" };
         }

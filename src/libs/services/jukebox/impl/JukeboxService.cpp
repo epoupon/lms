@@ -313,7 +313,7 @@ namespace lms::jukebox
         }
         catch (const audio::Exception& e)
         {
-            LMS_LOG(JUKEBOX, ERROR, "Failed to start PCM decoder for track " << trackPath);
+            LMS_LOG(JUKEBOX, ERROR, "Failed to start PCM decoder for track " << trackPath << ": " << e.what());
             return false;
         }
 

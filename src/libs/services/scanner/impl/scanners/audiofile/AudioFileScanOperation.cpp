@@ -686,7 +686,7 @@ namespace lms::scanner
         {
             addError<IOScanError>(e.getPath(), e.getErrorCode());
         }
-        catch (const audio::Exception& e)
+        catch (const audio::Exception&)
         {
             addError<AudioFileScanError>(getFilePath());
         }

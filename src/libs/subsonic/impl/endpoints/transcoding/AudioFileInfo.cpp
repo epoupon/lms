@@ -59,7 +59,7 @@ namespace lms::api::subsonic
 
                 return *properties;
             }
-            catch (const audio::Exception& e)
+            catch (const audio::Exception&)
             {
                 throw RequestedDataNotFoundError{};
             }
