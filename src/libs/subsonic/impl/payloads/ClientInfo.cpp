@@ -67,7 +67,7 @@ namespace lms::api::subsonic
 
                 return static_cast<T>(value);
             }
-            catch (const Wt::WException& e)
+            catch (const Wt::WException&)
             {
                 throw BadParameterGenericError{ entry, "failed to read value" };
             }
@@ -112,7 +112,7 @@ namespace lms::api::subsonic
                     res.emplace_back(static_cast<T>(item));
                 }
             }
-            catch (const Wt::WException& e)
+            catch (const Wt::WException&)
             {
                 throw BadParameterGenericError{ entry, "failed to read value" };
             }

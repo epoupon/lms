@@ -34,7 +34,7 @@
 #include "audio/Exception.hpp"
 #include "audio/IAudioOutput.hpp"
 #include "database/IDb.hpp"
-#include "database/Session.hpp"
+#include "database/ISession.hpp"
 #include "database/objects/Track.hpp"
 
 namespace lms::jukebox
@@ -295,7 +295,7 @@ namespace lms::jukebox
             auto& session{ _db.getTLSSession() };
             auto transaction{ session.createReadTransaction() };
 
-            const db::Track::pointer track{ db::Track::find(session, _tracks.at(trackIndex)) };
+            const std::optional<db::Track> track{ db::Track::find(session, _tracks.at(trackIndex)) };
             if (!track)
             {
                 LMS_LOG(JUKEBOX, DEBUG, "Track ID " << _tracks.at(trackIndex).getValue() << " not found");
@@ -313,7 +313,7 @@ namespace lms::jukebox
         }
         catch (const audio::Exception& e)
         {
-            LMS_LOG(JUKEBOX, ERROR, "Failed to start PCM decoder for track " << trackPath);
+            LMS_LOG(JUKEBOX, ERROR, "Failed to start PCM decoder for track " << trackPath << ": " << e.what());
             return false;
         }
 
