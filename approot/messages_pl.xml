@@ -443,9 +443,9 @@
 	<plural case="1">({1} odsłuchy)</plural>
 	<plural case="2">({1} odsłuchów)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">Które istniejące odsłuchy wysłać do {1}?</message>
+<message id="Lms.Settings.export-listens-desc">Które istniejące odsłuchy wysłać?</message>
 <message id="Lms.Settings.export-listens-since">Odsłuchy od</message>
-<message id="Lms.Settings.export-listens-title">Istniejące odsłuchy</message>
+<message id="Lms.Settings.export-listens-title">Wyślij odsłuchy do {1}</message>
 <message id="Lms.Settings.inline-artist-relationships">Typy powiązań artystów do wyświetlenia</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interfejs użytkownika</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Dźwięk</message>

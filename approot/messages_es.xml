@@ -412,9 +412,9 @@
 	<plural case="0">({1} escucha)</plural>
 	<plural case="1">({1} escuchas)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">¿Qué escuchas existentes se deben enviar a {1}?</message>
+<message id="Lms.Settings.export-listens-desc">¿Qué escuchas existentes se deben enviar?</message>
 <message id="Lms.Settings.export-listens-since">Escuchas desde el</message>
-<message id="Lms.Settings.export-listens-title">Escuchas existentes</message>
+<message id="Lms.Settings.export-listens-title">Enviar escuchas a {1}</message>
 <message id="Lms.Settings.inline-artist-relationships">Tipos de relaciones entre artistas a mostrar</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interfaz de usuario</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Audio</message>
