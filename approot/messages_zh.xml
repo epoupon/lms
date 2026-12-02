@@ -413,9 +413,9 @@
 	<plural case="0">（{1} 条）</plural>
 	<plural case="1">（{1} 条）</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">要将哪些已有的收听记录发送到 {1}？</message>
+<message id="Lms.Settings.export-listens-desc">要发送哪些已有的收听记录？</message>
 <message id="Lms.Settings.export-listens-since">从此日期起的收听记录</message>
-<message id="Lms.Settings.export-listens-title">已有的收听记录</message>
+<message id="Lms.Settings.export-listens-title">发送收听记录到 {1}</message>
 <message id="Lms.Settings.inline-artist-relationships">要显示的艺术家关系类型</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> 用户界面</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> 音频</message>

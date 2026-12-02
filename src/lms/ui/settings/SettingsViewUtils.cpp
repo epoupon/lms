@@ -66,6 +66,25 @@ namespace lms::ui::utils
 
             return Wt::WString::trn("Lms.Settings.export-listens-count", count).arg(count);
         }
+
+        // Workaround to make the button group outlive the radio buttons in the template as WButtonGroup::removeButton still reads the group after the removed button released it
+        class ListensModalTemplate final : public Wt::WTemplate
+        {
+        public:
+            using Wt::WTemplate::WTemplate;
+
+            ~ListensModalTemplate() override
+            {
+                clear();
+            }
+            ListensModalTemplate(const ListensModalTemplate&) = delete;
+            ListensModalTemplate& operator=(const ListensModalTemplate&) = delete;
+
+            Wt::WButtonGroup& getButtonGroup() { return *_buttonGroup; }
+
+        private:
+            const std::shared_ptr<Wt::WButtonGroup> _buttonGroup{ std::make_shared<Wt::WButtonGroup>() };
+        };
     } // namespace
 
     void bindSaveDiscardButtons(Wt::WTemplateFormView* t, Wt::WFormModel* model, const std::function<bool()>& saveData, const std::function<void()>& loadData)
@@ -97,24 +116,19 @@ namespace lms::ui::utils
 
     void showExportListensModal(const Wt::WString& backendName, std::function<void(const Wt::WDateTime& exportSince)> onSave)
     {
-        auto modal{ std::make_unique<Wt::WTemplate>(Wt::WString::tr("Lms.Settings.template.export-listens")) };
+        auto modal{ std::make_unique<ListensModalTemplate>(Wt::WString::tr("Lms.Settings.template.export-listens")) };
         modal->addFunction("id", &Wt::WTemplate::Functions::id);
         modal->addFunction("tr", &Wt::WTemplate::Functions::tr);
         Wt::WWidget* modalPtr{ modal.get() };
 
-        modal->bindString("desc", Wt::WString::tr("Lms.Settings.export-listens-desc").arg(backendName), Wt::TextFormat::Plain);
+        modal->bindString("title", Wt::WString::tr("Lms.Settings.export-listens-title").arg(backendName), Wt::TextFormat::Plain);
+        modal->bindString("desc", Wt::WString::tr("Lms.Settings.export-listens-desc"), Wt::TextFormat::Plain);
 
         const Wt::WLocale& locale{ LmsApp->locale() };
         const Wt::WDate today{ locale.timeZone() ? Wt::WLocalDateTime::currentDateTime(locale).date() : Wt::WDate::currentDate() };
 
-        Wt::WButtonGroup* exportRange{ modal->addChild(std::make_unique<Wt::WButtonGroup>()) };
         Wt::WRadioButton* allBtn{ modal->bindNew<Wt::WRadioButton>("all-btn") };
         Wt::WRadioButton* sinceBtn{ modal->bindNew<Wt::WRadioButton>("since-btn") };
-        exportRange->addButton(allBtn);
-        exportRange->addButton(sinceBtn);
-        allBtn->setChecked();
-
-        modal->bindNew<Wt::WText>("all-count", getListenCountText(Wt::WDateTime{}), Wt::TextFormat::Plain);
 
         Wt::WDateEdit* sinceDate{ modal->bindNew<Wt::WDateEdit>("since-date") };
         sinceDate->setNativeControl(true);
@@ -122,9 +136,16 @@ namespace lms::ui::utils
         sinceDate->setTop(today);
         sinceDate->validator()->setMandatory(true);
         sinceDate->setDisabled(true);
-        exportRange->checkedChanged().connect([=] {
-            sinceDate->setDisabled(exportRange->checkedButton() != sinceBtn);
+
+        Wt::WButtonGroup& selectGroup{ modal->getButtonGroup() };
+        selectGroup.addButton(allBtn);
+        selectGroup.addButton(sinceBtn);
+        selectGroup.checkedChanged().connect([sinceDate, sinceBtn](Wt::WRadioButton* checked) {
+            sinceDate->setDisabled(checked != sinceBtn);
         });
+        allBtn->setChecked();
+
+        modal->bindNew<Wt::WText>("all-count", getListenCountText(Wt::WDateTime{}), Wt::TextFormat::Plain);
 
         Wt::WText* sinceCount{ modal->bindNew<Wt::WText>("since-count", getListenCountText(toUTCStartOfDay(today, locale)), Wt::TextFormat::Plain) };
         // input, not change: some browsers fire change only once the field loses focus
@@ -135,7 +156,7 @@ namespace lms::ui::utils
 
         modal->bindNew<Wt::WPushButton>("save-btn", Wt::WString::tr("Lms.save"))->clicked().connect([=, onSave = std::move(onSave)] {
             Wt::WDateTime exportSince;
-            if (exportRange->checkedButton() == sinceBtn)
+            if (sinceBtn->isChecked())
             {
                 if (sinceDate->validate() != Wt::ValidationState::Valid)
                     return;
