@@ -34,8 +34,6 @@
 #include <boost/asio/bind_executor.hpp>
 #include <boost/asio/post.hpp>
 
-#include "core/IConfig.hpp"
-#include "core/Service.hpp"
 #include "core/http/IClient.hpp"
 #include "database/IDb.hpp"
 #include "database/ISession.hpp"
@@ -261,10 +259,7 @@ namespace lms::scrobbling::listenBrainz
         : _ioContext{ ioContext }
         , _db{ db }
         , _client{ client }
-        , _maxSyncListenCount{ core::Service<core::IConfig>::get()->getULong("listenbrainz-max-sync-listen-count", 0) }
     {
-        LMS_LOG_LISTENBRAINZ(INFO, "Starting Listens synchronizer, maxSyncListenCount = " << _maxSyncListenCount);
-
         // resume the exports interrupted by the last shutdown
         boost::asio::post(_ioContext, [this] { requestExportForEnabledUsers(); });
     }
@@ -303,9 +298,9 @@ namespace lms::scrobbling::listenBrainz
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void ListensSynchronizer::requestImmediateImport(db::UserId userId)
+    void ListensSynchronizer::requestImmediateImport(db::UserId userId, const Wt::WDateTime& since)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId] {
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId, since] {
             UserContext& context{ getUserContext(userId) };
             if (context.import.importing)
             {
@@ -313,7 +308,7 @@ namespace lms::scrobbling::listenBrainz
                 return;
             }
 
-            startImport(context);
+            startImport(context, since);
         }));
     }
 
@@ -527,10 +522,11 @@ namespace lms::scrobbling::listenBrainz
         return itContext->second;
     }
 
-    void ListensSynchronizer::startImport(UserContext& context)
+    void ListensSynchronizer::startImport(UserContext& context, const Wt::WDateTime& since)
     {
         context.import.importing = true;
         context.import.listenBrainzUserName = "";
+        context.import.minDateTime = since;
         context.import.maxDateTime = {};
         context.import.fetchedListenCount = 0;
         context.import.matchedListenCount = 0;
@@ -654,13 +650,13 @@ namespace lms::scrobbling::listenBrainz
             std::string body{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {
                 processGetListensResponse(body, context);
-                const bool limitReached{ _maxSyncListenCount != 0 && context.import.fetchedListenCount >= _maxSyncListenCount };
-                if (limitReached || !context.import.maxDateTime.isValid())
-                {
-                    if (limitReached && context.import.pendingListenCount && *context.import.pendingListenCount > context.import.fetchedListenCount)
-                        LMS_LOG_LISTENBRAINZ(INFO, "Import reached its limit of " << _maxSyncListenCount << " listens: " << (*context.import.pendingListenCount - context.import.fetchedListenCount) << " older listens not fetched");
-
+                const bool historyEnded{ !context.import.maxDateTime.isValid() };
+                // only a fetch of the whole history tells whether every listen is already here
+                if (historyEnded)
                     context.listenCount = context.import.pendingListenCount;
+
+                if (historyEnded || (context.import.minDateTime.isValid() && context.import.maxDateTime <= context.import.minDateTime))
+                {
                     onImportEnded(context);
                     return;
                 }
@@ -697,6 +693,9 @@ namespace lms::scrobbling::listenBrainz
 
             if (!context.import.maxDateTime.isValid() || context.import.maxDateTime > parsedListen.listenedAt)
                 context.import.maxDateTime = parsedListen.listenedAt;
+
+            if (context.import.minDateTime.isValid() && parsedListen.listenedAt < context.import.minDateTime)
+                continue;
 
             if (const db::TrackId trackId{ tryGetMatchingTrack(session, parsedListen) }; trackId.isValid())
             {

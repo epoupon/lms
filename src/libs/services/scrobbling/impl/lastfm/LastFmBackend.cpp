@@ -82,7 +82,7 @@ namespace lms::scrobbling::lastFm
         return res;
     }
 
-    void LastFmBackend::requestImmediateImport(db::UserId /*userId*/)
+    void LastFmBackend::requestImmediateImport(db::UserId /*userId*/, const Wt::WDateTime& /*since*/)
     {
         // not implemented
     }

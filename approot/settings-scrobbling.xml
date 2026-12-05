@@ -13,18 +13,46 @@
 					<p>${desc}</p>
 					<div class="form-check d-flex align-items-center gap-2">
 						${all-btn class="form-check-input"}
-						<label class="form-check-label" for="${id:all-btn}">${tr:Lms.Settings.export-listens-all}</label>
+						<label class="form-check-label" for="${id:all-btn}">${tr:Lms.Settings.listens-all}</label>
 						${all-count class="text-muted text-nowrap"}
 					</div>
 					<div class="form-check d-flex align-items-center gap-2">
 						${since-btn class="form-check-input"}
-						<label class="form-check-label text-nowrap" for="${id:since-btn}">${tr:Lms.Settings.export-listens-since}</label>
+						<label class="form-check-label text-nowrap" for="${id:since-btn}">${tr:Lms.Settings.listens-since}</label>
 						${since-date class="form-control form-control-sm w-auto"}
 						${since-count class="text-muted text-nowrap"}
 					</div>
 				</div>
 				<div class="modal-footer">
 					${save-btn class="btn btn-primary me-1"}${cancel-btn class="btn btn-secondary"}
+				</div>
+			</div>
+		</div>
+	</div>
+</message>
+
+<message id="Lms.Settings.template.import-listens">
+	<div class="modal fade" tabindex="-1">
+		<div class="modal-dialog">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title">${title}</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<p>${desc}</p>
+					<div class="form-check d-flex align-items-center gap-2">
+						${all-btn class="form-check-input"}
+						<label class="form-check-label" for="${id:all-btn}">${tr:Lms.Settings.listens-all}</label>
+					</div>
+					<div class="form-check d-flex align-items-center gap-2">
+						${since-btn class="form-check-input"}
+						<label class="form-check-label text-nowrap" for="${id:since-btn}">${tr:Lms.Settings.listens-since}</label>
+						${since-date class="form-control form-control-sm w-auto"}
+					</div>
+				</div>
+				<div class="modal-footer">
+					${import-btn class="btn btn-primary me-1"}${cancel-btn class="btn btn-secondary"}
 				</div>
 			</div>
 		</div>

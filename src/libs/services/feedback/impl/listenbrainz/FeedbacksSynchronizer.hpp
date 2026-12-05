@@ -121,7 +121,5 @@ namespace lms::feedback::listenBrainz
         core::http::IClient& _client;
 
         std::unordered_map<db::UserId, UserContext> _userContexts;
-
-        const std::size_t _maxSyncFeedbackCount;
     };
 } // namespace lms::feedback::listenBrainz

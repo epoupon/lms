@@ -250,10 +250,23 @@ namespace lms::ui
         auto* importBtn{ _importCard->bindNew<Wt::WPushButton>("import-btn", Wt::WString::tr("Lms.Settings.listenbrainz-import")) };
         importBtn->addStyleClass("btn btn-secondary");
         importBtn->clicked().connect(this, [] {
-            // each service ignores what is not enabled
-            core::Service<scrobbling::IScrobblingService>::get()->requestImmediateImport(LmsApp->getUserId(), db::ScrobblingBackend::ListenBrainz);
-            core::Service<feedback::IFeedbackService>::get()->requestImmediateImport(LmsApp->getUserId(), db::FeedbackBackend::ListenBrainz);
-            LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.listenbrainz-import-started"));
+            const auto startImport{ [](const Wt::WDateTime& importSince) {
+                // each service ignores what is not enabled. Feedbacks are few and importing one again is harmless: all of them
+                core::Service<scrobbling::IScrobblingService>::get()->requestImmediateImport(LmsApp->getUserId(), db::ScrobblingBackend::ListenBrainz, importSince);
+                core::Service<feedback::IFeedbackService>::get()->requestImmediateImport(LmsApp->getUserId(), db::FeedbackBackend::ListenBrainz);
+                LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.listenbrainz-import-started"));
+            } };
+
+            bool scrobblingEnabled{};
+            {
+                auto transaction{ LmsApp->getDbSession().createReadTransaction() };
+                scrobblingEnabled = LmsApp->getUser().getScrobblingBackends().contains(db::ScrobblingBackend::ListenBrainz);
+            }
+
+            if (scrobblingEnabled)
+                utils::showImportListensModal(Wt::WString::tr("Lms.Settings.listenbrainz"), startImport);
+            else
+                startImport(Wt::WDateTime{});
         });
 
         updateImportCardVisibility();

@@ -64,7 +64,7 @@ namespace lms::ui::utils
                 count = db::Listen::getCount(LmsApp->getDbSession(), db::Listen::FindParameters{}.setUser(LmsApp->getUserId()).setMinDateTime(since));
             }
 
-            return Wt::WString::trn("Lms.Settings.export-listens-count", count).arg(count);
+            return Wt::WString::trn("Lms.Settings.listens-count", count).arg(count);
         }
 
         // Workaround to make the button group outlive the radio buttons in the template as WButtonGroup::removeButton still reads the group after the removed button released it
@@ -167,6 +167,58 @@ namespace lms::ui::utils
             LmsApp->getModalManager().dispose(modalPtr);
             onSave(exportSince);
             LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.settings-saved"));
+        });
+
+        modal->bindNew<Wt::WPushButton>("cancel-btn", Wt::WString::tr("Lms.cancel"))->clicked().connect([=] {
+            LmsApp->getModalManager().dispose(modalPtr);
+        });
+
+        LmsApp->getModalManager().show(std::move(modal));
+    }
+
+    void showImportListensModal(const Wt::WString& backendName, std::function<void(const Wt::WDateTime& importSince)> onImport)
+    {
+        auto modal{ std::make_unique<ListensModalTemplate>(Wt::WString::tr("Lms.Settings.template.import-listens")) };
+        modal->addFunction("id", &Wt::WTemplate::Functions::id);
+        modal->addFunction("tr", &Wt::WTemplate::Functions::tr);
+        Wt::WWidget* modalPtr{ modal.get() };
+
+        modal->bindString("title", Wt::WString::tr("Lms.Settings.import-listens-title").arg(backendName), Wt::TextFormat::Plain);
+        modal->bindString("desc", Wt::WString::tr("Lms.Settings.import-listens-desc"), Wt::TextFormat::Plain);
+
+        const Wt::WLocale& locale{ LmsApp->locale() };
+        const Wt::WDate today{ locale.timeZone() ? Wt::WLocalDateTime::currentDateTime(locale).date() : Wt::WDate::currentDate() };
+
+        Wt::WRadioButton* allBtn{ modal->bindNew<Wt::WRadioButton>("all-btn") };
+        Wt::WRadioButton* sinceBtn{ modal->bindNew<Wt::WRadioButton>("since-btn") };
+
+        Wt::WDateEdit* sinceDate{ modal->bindNew<Wt::WDateEdit>("since-date") };
+        sinceDate->setNativeControl(true);
+        sinceDate->setDate(today);
+        sinceDate->setTop(today);
+        sinceDate->validator()->setMandatory(true);
+        sinceDate->setDisabled(true);
+
+        Wt::WButtonGroup& selectGroup{ modal->getButtonGroup() };
+        selectGroup.addButton(allBtn);
+        selectGroup.addButton(sinceBtn);
+        selectGroup.checkedChanged().connect([sinceDate, sinceBtn](Wt::WRadioButton* checked) {
+            sinceDate->setDisabled(checked != sinceBtn);
+        });
+        allBtn->setChecked();
+
+        modal->bindNew<Wt::WPushButton>("import-btn", Wt::WString::tr("Lms.import"))->clicked().connect([=, onImport = std::move(onImport)] {
+            Wt::WDateTime importSince;
+            if (sinceBtn->isChecked())
+            {
+                if (sinceDate->validate() != Wt::ValidationState::Valid)
+                    return;
+
+                importSince = toUTCStartOfDay(sinceDate->date(), locale);
+            }
+
+            LmsApp->getModalManager().dispose(modalPtr);
+            onImport(importSince);
         });
 
         modal->bindNew<Wt::WPushButton>("cancel-btn", Wt::WString::tr("Lms.cancel"))->clicked().connect([=] {

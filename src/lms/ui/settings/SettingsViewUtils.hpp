@@ -36,6 +36,9 @@ namespace lms::ui::utils
     // Asks which existing listens to export when turning on a scrobbling backend, cancelling aborts the save
     void showExportListensModal(const Wt::WString& backendName, std::function<void(const Wt::WDateTime& exportSince)> onSave);
 
+    // Asks which listens to import from the backend, cancelling imports nothing
+    void showImportListensModal(const Wt::WString& backendName, std::function<void(const Wt::WDateTime& importSince)> onImport);
+
     // Whether some of the current user's listens/feedbacks are waiting to be sent to the backend
     bool hasPendingExports(db::ScrobblingBackend backend);
     bool hasPendingExports(db::FeedbackBackend backend);

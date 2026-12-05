@@ -95,9 +95,9 @@ namespace lms::scrobbling::listenBrainz
         return true;
     }
 
-    void ListenBrainzBackend::requestImmediateImport(db::UserId userId)
+    void ListenBrainzBackend::requestImmediateImport(db::UserId userId, const Wt::WDateTime& since)
     {
-        _listensSynchronizer.requestImmediateImport(userId);
+        _listensSynchronizer.requestImmediateImport(userId, since);
     }
 
     void ListenBrainzBackend::requestImmediateExport(db::UserId userId)

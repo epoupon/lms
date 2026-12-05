@@ -14,6 +14,7 @@
 <message id="Lms.discard">Descartar</message>
 <message id="Lms.edit">Editar</message>
 <message id="Lms.field-must-be-in-upper-case">Este campo debe estar en mayúsculas</message>
+<message id="Lms.import">Importar</message>
 <message id="Lms.loading">Cargando...</message>
 <message id="Lms.login">Usuario</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Salir</message>
@@ -406,16 +407,18 @@
 <message id="Lms.Settings.demo-cannot-save">¡No se puede guardar usando una cuenta de demostración!</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">Mostrar las relaciones entre artistas dentro de los álbumes</message>
 <message id="Lms.Settings.enable-transcoding-by-default">Activar por defecto la transcodificación</message>
+<message id="Lms.Settings.export-listens-desc">¿Qué escuchas existentes se deben enviar?</message>
+<message id="Lms.Settings.export-listens-title">Enviar escuchas a {1}</message>
 <message id="Lms.Settings.export-started">Exportación iniciada, esto puede tardar un rato</message>
-<message id="Lms.Settings.export-listens-all">Todas las escuchas</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">¿Qué escuchas se deben importar?</message>
+<message id="Lms.Settings.import-listens-title">Importar escuchas desde {1}</message>
+<message id="Lms.Settings.inline-artist-relationships">Tipos de relaciones entre artistas a mostrar</message>
+<message id="Lms.Settings.listens-all">Todas las escuchas</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">({1} escucha)</plural>
 	<plural case="1">({1} escuchas)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">¿Qué escuchas existentes se deben enviar?</message>
-<message id="Lms.Settings.export-listens-since">Escuchas desde el</message>
-<message id="Lms.Settings.export-listens-title">Enviar escuchas a {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">Tipos de relaciones entre artistas a mostrar</message>
+<message id="Lms.Settings.listens-since">Escuchas desde el</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interfaz de usuario</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Audio</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>

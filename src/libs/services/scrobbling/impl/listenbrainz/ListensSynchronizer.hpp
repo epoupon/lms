@@ -58,7 +58,7 @@ namespace lms::scrobbling::listenBrainz
 
         void enqueListen(const TimedListen& listen);
         void enqueListenNow(const Listen& listen);
-        void requestImmediateImport(db::UserId userId);
+        void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since);
         void requestImmediateExport(db::UserId userId);
 
     private:
@@ -90,11 +90,12 @@ namespace lms::scrobbling::listenBrainz
             {
                 bool importing{};
                 std::string listenBrainzUserName; // need to be resolved first
+                Wt::WDateTime minDateTime;        // older listens are not imported, invalid to import all of them
                 Wt::WDateTime maxDateTime;
                 std::size_t fetchedListenCount{};
                 std::size_t matchedListenCount{};
                 std::size_t importedListenCount{};
-                std::optional<std::size_t> pendingListenCount{}; // only committed to listenCount once the fetch actually completes
+                std::optional<std::size_t> pendingListenCount; // only committed to listenCount once the fetch reaches the end of the history
             };
             ImportState import;
 
@@ -114,7 +115,7 @@ namespace lms::scrobbling::listenBrainz
         void startExport(UserContext& context);
         void sendNextListen(UserContext& context);
         void scheduleExportRetry(UserContext& context);
-        void startImport(UserContext& context);
+        void startImport(UserContext& context, const Wt::WDateTime& since);
         void onImportEnded(UserContext& context);
         void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus);
         void enqueValidateToken(UserContext& context);
@@ -128,7 +129,5 @@ namespace lms::scrobbling::listenBrainz
         core::http::IClient& _client;
 
         std::unordered_map<db::UserId, UserContext> _userContexts;
-
-        const std::size_t _maxSyncListenCount;
     };
 } // namespace lms::scrobbling::listenBrainz

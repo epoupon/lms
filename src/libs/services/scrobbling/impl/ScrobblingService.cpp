@@ -173,12 +173,12 @@ namespace lms::scrobbling
         return backends;
     }
 
-    void ScrobblingService::requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend)
+    void ScrobblingService::requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since)
     {
         if (!getUserEnabledBackends(userId).contains(backend))
             return;
 
-        _scrobblingBackends[backend]->requestImmediateImport(userId);
+        _scrobblingBackends[backend]->requestImmediateImport(userId, since);
     }
 
     void ScrobblingService::requestImmediateExport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since)

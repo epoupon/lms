@@ -14,6 +14,7 @@
 <message id="Lms.discard">Annuler</message>
 <message id="Lms.edit">Editer</message>
 <message id="Lms.field-must-be-in-upper-case">Ce champ doit être en majuscule</message>
+<message id="Lms.import">Importer</message>
 <message id="Lms.loading">Chargement...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Quitter</message>
@@ -406,16 +407,18 @@
 <message id="Lms.Settings.demo-cannot-save">Impossible de sauvegarder en utilisant un compte de démo !</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">Afficher les relations d'artiste en ligne dans les albums</message>
 <message id="Lms.Settings.enable-transcoding-by-default">Activer par défaut le transcodage</message>
+<message id="Lms.Settings.export-listens-desc">Quelles écoutes existantes faut-il envoyer ?</message>
+<message id="Lms.Settings.export-listens-title">Envoyer les écoutes à {1}</message>
 <message id="Lms.Settings.export-started">Exportation démarrée, cela peut prendre un moment</message>
-<message id="Lms.Settings.export-listens-all">Toutes les écoutes</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">Quelles écoutes faut-il importer ?</message>
+<message id="Lms.Settings.import-listens-title">Importer les écoutes depuis {1}</message>
+<message id="Lms.Settings.inline-artist-relationships">Types de relations d'artiste à afficher</message>
+<message id="Lms.Settings.listens-all">Toutes les écoutes</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">({1} écoute)</plural>
 	<plural case="1">({1} écoutes)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">Quelles écoutes existantes faut-il envoyer ?</message>
-<message id="Lms.Settings.export-listens-since">Écoutes depuis le</message>
-<message id="Lms.Settings.export-listens-title">Envoyer les écoutes à {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">Types de relations d'artiste à afficher</message>
+<message id="Lms.Settings.listens-since">Écoutes depuis le</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interface utilisateur</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Audio</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>

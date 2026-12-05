@@ -33,8 +33,6 @@
 #include <boost/asio/bind_executor.hpp>
 #include <boost/asio/post.hpp>
 
-#include "core/IConfig.hpp"
-#include "core/Service.hpp"
 #include "core/http/IClient.hpp"
 #include "database/IDb.hpp"
 #include "database/ISession.hpp"
@@ -94,10 +92,7 @@ namespace lms::feedback::listenBrainz
         : _ioContext{ ioContext }
         , _db{ db }
         , _client{ client }
-        , _maxSyncFeedbackCount{ core::Service<core::IConfig>::get()->getULong("listenbrainz-max-sync-feedback-count", 0) }
     {
-        LOG(INFO, "Starting Feedbacks synchronizer, maxSyncFeedbackCount = " << _maxSyncFeedbackCount);
-
         // resume the exports interrupted by the last shutdown
         boost::asio::post(_ioContext, [this] { requestExportForEnabledUsers(); });
     }
@@ -434,14 +429,9 @@ namespace lms::feedback::listenBrainz
             std::string msgBodyCopy{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, msgBodyCopy, &context] {
                 const std::size_t fetchedFeedbackCount{ processGetFeedbacks(msgBodyCopy, context) };
-                const bool limitReached{ _maxSyncFeedbackCount != 0 && context.import.fetchedFeedbackCount >= _maxSyncFeedbackCount };
-                if (fetchedFeedbackCount == 0                                       // no more thing available on server
-                    || context.import.fetchedFeedbackCount >= context.feedbackCount // we may miss something, but we will get it next time
-                    || limitReached)
+                if (fetchedFeedbackCount == 0                                        // no more thing available on server
+                    || context.import.fetchedFeedbackCount >= context.feedbackCount) // we may miss something, but we will get it next time
                 {
-                    if (limitReached && context.feedbackCount && *context.feedbackCount > context.import.fetchedFeedbackCount)
-                        LOG(INFO, "Import reached its limit of " << _maxSyncFeedbackCount << " feedbacks: " << (*context.feedbackCount - context.import.fetchedFeedbackCount) << " older feedbacks not fetched");
-
                     onImportEnded(context);
                 }
                 else

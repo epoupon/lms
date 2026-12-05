@@ -72,8 +72,8 @@ namespace lms::scrobbling
                                         std::function<void()> onFailure)
             = 0;
 
-        // Manually trigger an on-demand import of listen history from the given backend for this user (if supported)
-        virtual void requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend) = 0;
+        // Manually trigger an on-demand import of the listens made since `since` (all of them if invalid) from the given backend for this user (if supported)
+        virtual void requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since) = 0;
 
         // Manually trigger an on-demand export to the given backend of the user's listens recorded since `since` (all of them if invalid) not sent yet
         virtual void requestImmediateExport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since) = 0;
