@@ -31,6 +31,7 @@
 #include "database/objects/Types.hpp"
 #include "database/objects/UserId.hpp"
 #include "services/scrobbling/Listen.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 namespace lms::db
 {
@@ -80,6 +81,9 @@ namespace lms::scrobbling
 
         // Forget which of the user's listens were sent or are waiting to be sent to the given backend
         virtual void resetExports(db::UserId userId, db::ScrobblingBackend backend) = 0;
+
+        // What the given backend is doing for this user
+        virtual SyncStatus getSyncStatus(db::UserId userId, db::ScrobblingBackend backend) const = 0;
     };
 
     std::unique_ptr<IScrobblingService> createScrobblingService(boost::asio::io_context& ioContext, db::IDb& db);

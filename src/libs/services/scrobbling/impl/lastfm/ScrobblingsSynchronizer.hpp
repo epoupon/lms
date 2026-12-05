@@ -19,8 +19,11 @@
 
 #pragma once
 
+#include <optional>
+#include <shared_mutex>
 #include <unordered_map>
 
+#include <Wt/WDateTime.h>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/io_context_strand.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -30,6 +33,7 @@
 #include "database/objects/UserId.hpp"
 
 #include "services/scrobbling/Listen.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 #include "Utils.hpp"
 
@@ -59,6 +63,7 @@ namespace lms::scrobbling::lastFm
         void enqueListen(const TimedListen& listen);
         void enqueListenNow(const Listen& listen);
         void requestImmediateExport(db::UserId userId);
+        SyncStatus getSyncStatus(db::UserId userId) const;
 
     private:
         bool saveListen(const TimedListen& listen, db::SyncState syncState);
@@ -79,11 +84,13 @@ namespace lms::scrobbling::lastFm
             bool exporting{}; // sending or waiting to retry
             std::size_t consecutiveFailures{};
             boost::asio::steady_timer retryTimer;
+            std::optional<Wt::WDateTime> nextRetry; // set while waiting to retry
         };
         ExportState& getExportState(db::UserId userId);
         void startExport(ExportState& exportState);
         void sendNextScrobbleBatch(ExportState& exportState);
         void scheduleExportRetry(ExportState& exportState);
+        void publishStatus(const ExportState& exportState);
 
         boost::asio::io_context& _ioContext;
         boost::asio::io_context::strand _strand{ _ioContext };
@@ -91,5 +98,9 @@ namespace lms::scrobbling::lastFm
         core::http::IClient& _client;
 
         std::unordered_map<db::UserId, ExportState> _exportStates; // only accessed in _strand
+
+        // copies of the export states, for readers outside the strand
+        mutable std::shared_mutex _statusMutex;
+        std::unordered_map<db::UserId, SyncStatus> _statuses;
     };
 } // namespace lms::scrobbling::lastFm

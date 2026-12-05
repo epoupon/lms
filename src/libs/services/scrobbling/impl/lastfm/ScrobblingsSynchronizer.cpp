@@ -179,12 +179,30 @@ namespace lms::scrobbling::lastFm
             // asked for by the user (backend turned on, account linked): no reason to wait for the end of a retry delay
             if (exportState.retryTimer.cancel() > 0)
             {
+                exportState.nextRetry.reset();
+                publishStatus(exportState);
                 sendNextScrobbleBatch(exportState);
                 return;
             }
 
             startExport(exportState);
         }));
+    }
+
+    SyncStatus ScrobblingsSynchronizer::getSyncStatus(db::UserId userId) const
+    {
+        std::shared_lock lock{ _statusMutex };
+
+        const auto it{ _statuses.find(userId) };
+        return it != std::cend(_statuses) ? it->second : SyncStatus{};
+    }
+
+    void ScrobblingsSynchronizer::publishStatus(const ExportState& exportState)
+    {
+        assert(_strand.running_in_this_thread());
+
+        std::unique_lock lock{ _statusMutex };
+        _statuses.insert_or_assign(exportState.userId, SyncStatus{ .nextRetry = exportState.nextRetry, .lastImport = std::nullopt });
     }
 
     void ScrobblingsSynchronizer::startExport(ExportState& exportState)
@@ -423,11 +441,15 @@ namespace lms::scrobbling::lastFm
         else
             LMS_LOG_LASTFM(INFO, "Cannot send scrobbles, retrying in " << retryDelay.count() << " minutes");
 
+        exportState.nextRetry = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay };
+        publishStatus(exportState);
         exportState.retryTimer.expires_after(retryDelay);
         exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &exportState](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
+            exportState.nextRetry.reset();
+            publishStatus(exportState);
             sendNextScrobbleBatch(exportState);
         }));
     }

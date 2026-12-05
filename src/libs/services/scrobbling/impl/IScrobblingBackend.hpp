@@ -28,6 +28,7 @@
 #include "database/objects/UserId.hpp"
 
 #include "services/scrobbling/Listen.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 namespace lms::db
 {
@@ -51,5 +52,6 @@ namespace lms::scrobbling
 
         virtual void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since) = 0;
         virtual void requestImmediateExport(db::UserId userId) = 0;
+        virtual SyncStatus getSyncStatus(db::UserId userId) const = 0;
     };
 } // namespace lms::scrobbling

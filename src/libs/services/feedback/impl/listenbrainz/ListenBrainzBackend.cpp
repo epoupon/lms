@@ -55,6 +55,11 @@ namespace lms::feedback::listenBrainz
         _feedbacksSynchronizer.requestImmediateExport(userId);
     }
 
+    SyncStatus ListenBrainzBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _feedbacksSynchronizer.getSyncStatus(userId);
+    }
+
     bool ListenBrainzBackend::canBeFeedbacked(db::ArtistId /*artistId*/) const
     {
         // not supported by LB

@@ -30,6 +30,7 @@
 #include "database/objects/TrackId.hpp"
 #include "database/objects/Types.hpp"
 #include "database/objects/UserId.hpp"
+#include "services/feedback/SyncStatus.hpp"
 
 namespace lms::db
 {
@@ -74,6 +75,9 @@ namespace lms::feedback
 
         // Forget which of the user's feedbacks were sent or are waiting to be sent to the given backend
         virtual void resetExports(db::UserId userId, db::FeedbackBackend backend) = 0;
+
+        // What the given backend is doing for this user
+        virtual SyncStatus getSyncStatus(db::UserId userId, db::FeedbackBackend backend) const = 0;
     };
 
     std::unique_ptr<IFeedbackService> createFeedbackService(boost::asio::io_context& ioContext, db::IDb& db);

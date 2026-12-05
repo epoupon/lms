@@ -104,4 +104,9 @@ namespace lms::scrobbling::listenBrainz
     {
         _listensSynchronizer.requestImmediateExport(userId);
     }
+
+    SyncStatus ListenBrainzBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _listensSynchronizer.getSyncStatus(userId);
+    }
 } // namespace lms::scrobbling::listenBrainz

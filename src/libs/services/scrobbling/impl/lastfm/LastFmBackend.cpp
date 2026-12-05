@@ -92,6 +92,11 @@ namespace lms::scrobbling::lastFm
         _synchronizer.requestImmediateExport(userId);
     }
 
+    SyncStatus LastFmBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _synchronizer.getSyncStatus(userId);
+    }
+
     void LastFmBackend::initiateLastFmLink(db::UserId userId,
                                            std::string_view apiKey,
                                            std::string_view apiSecret,

@@ -50,6 +50,7 @@ namespace lms::scrobbling::listenBrainz
         bool canBeScrobbled(db::TrackId trackId, std::optional<std::chrono::seconds> duration) const override;
         void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since) override;
         void requestImmediateExport(db::UserId userId) override;
+        SyncStatus getSyncStatus(db::UserId userId) const override;
 
         boost::asio::io_context& _ioContext;
         db::IDb& _db;

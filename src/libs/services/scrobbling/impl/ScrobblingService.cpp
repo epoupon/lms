@@ -208,6 +208,11 @@ namespace lms::scrobbling
         }
     }
 
+    SyncStatus ScrobblingService::getSyncStatus(db::UserId userId, db::ScrobblingBackend backend) const
+    {
+        return _scrobblingBackends.at(backend)->getSyncStatus(userId);
+    }
+
     void ScrobblingService::markPendingExports(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since)
     {
         IScrobblingBackend& backendImpl{ *_scrobblingBackends[backend] };

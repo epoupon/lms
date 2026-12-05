@@ -23,6 +23,7 @@
 #include <array>
 #include <chrono>
 #include <optional>
+#include <sstream>
 #include <unordered_map>
 
 #include <Wt/Json/Array.h>
@@ -270,11 +271,15 @@ namespace lms::feedback::listenBrainz
         else
             LOG(INFO, "Cannot send feedbacks, retrying in " << retryDelay.count() << " minutes");
 
+        context.exportState.nextRetry = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay };
+        publishStatus(context);
         context.exportState.retryTimer.expires_after(retryDelay);
         context.exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &context](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
+            context.exportState.nextRetry.reset();
+            publishStatus(context);
             sendNextFeedback(context);
         }));
     }
@@ -283,7 +288,7 @@ namespace lms::feedback::listenBrainz
     {
         boost::asio::post(boost::asio::bind_executor(_strand, [this, userId] {
             UserContext& context{ getUserContext(userId) };
-            if (context.import.importing)
+            if (context.import.state == SyncStatus::Import::State::Running)
             {
                 LOG(DEBUG, "Import already in progress for this user, ignoring manual trigger");
                 return;
@@ -300,12 +305,42 @@ namespace lms::feedback::listenBrainz
             // asked for by the user (backend turned on, token changed): no reason to wait for the end of a retry delay
             if (context.exportState.retryTimer.cancel() > 0)
             {
+                context.exportState.nextRetry.reset();
+                publishStatus(context);
                 sendNextFeedback(context);
                 return;
             }
 
             startExport(context);
         }));
+    }
+
+    SyncStatus FeedbacksSynchronizer::getSyncStatus(db::UserId userId) const
+    {
+        std::shared_lock lock{ _statusMutex };
+
+        const auto it{ _statuses.find(userId) };
+        return it != std::cend(_statuses) ? it->second : SyncStatus{};
+    }
+
+    void FeedbacksSynchronizer::publishStatus(const UserContext& context)
+    {
+        assert(_strand.running_in_this_thread());
+
+        SyncStatus status;
+        status.nextRetry = context.exportState.nextRetry;
+        if (context.import.state)
+        {
+            status.lastImport = SyncStatus::Import{
+                .state = *context.import.state,
+                .fetchedCount = context.import.fetchedFeedbackCount,
+                .matchedCount = context.import.matchedFeedbackCount,
+                .importedCount = context.import.importedFeedbackCount,
+            };
+        }
+
+        std::unique_lock lock{ _statusMutex };
+        _statuses.insert_or_assign(context.userId, status);
     }
 
     void FeedbacksSynchronizer::startExport(UserContext& context)
@@ -335,20 +370,37 @@ namespace lms::feedback::listenBrainz
 
     void FeedbacksSynchronizer::startImport(UserContext& context)
     {
-        context.import.importing = true;
+        context.import.state = SyncStatus::Import::State::Running;
         context.import.listenBrainzUserName = "";
         context.import.fetchedFeedbackCount = 0;
         context.import.matchedFeedbackCount = 0;
         context.import.importedFeedbackCount = 0;
+        publishStatus(context);
 
         enqueValidateToken(context);
     }
 
     void FeedbacksSynchronizer::onImportEnded(UserContext& context)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [&context] {
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context] {
             LOG(INFO, "Feedback import done for user '" << context.import.listenBrainzUserName << "', fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
-            context.import.importing = false;
+            context.import.state = SyncStatus::Import::State::Done;
+            publishStatus(context);
+        }));
+    }
+
+    void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus)
+    {
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, httpStatus] {
+            std::ostringstream reason;
+            if (httpStatus)
+                reason << "HTTP status " << *httpStatus;
+            else
+                reason << "no response";
+
+            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason.str() << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
+            context.import.state = SyncStatus::Import::State::Failed;
+            publishStatus(context);
         }));
     }
 
@@ -379,8 +431,8 @@ namespace lms::feedback::listenBrainz
                 enqueGetFeedbackCount(context);
             }));
         };
-        request.onFailureFunc = [this, &context](std::optional<int>) {
-            onImportEnded(context);
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            onImportFailed(context, "token validation", httpStatus);
         };
 
         _client.sendGETRequest(std::move(request));
@@ -411,8 +463,8 @@ namespace lms::feedback::listenBrainz
                     onImportEnded(context);
             }));
         };
-        request.onFailureFunc = [this, &context](std::optional<int>) {
-            onImportEnded(context);
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            onImportFailed(context, "feedback count", httpStatus);
         };
 
         _client.sendGETRequest(std::move(request));
@@ -429,6 +481,7 @@ namespace lms::feedback::listenBrainz
             std::string msgBodyCopy{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, msgBodyCopy, &context] {
                 const std::size_t fetchedFeedbackCount{ processGetFeedbacks(msgBodyCopy, context) };
+                publishStatus(context);
                 if (fetchedFeedbackCount == 0                                        // no more thing available on server
                     || context.import.fetchedFeedbackCount >= context.feedbackCount) // we may miss something, but we will get it next time
                 {
@@ -440,8 +493,8 @@ namespace lms::feedback::listenBrainz
                 }
             }));
         };
-        request.onFailureFunc = [this, &context](std::optional<int>) {
-            onImportEnded(context);
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            onImportFailed(context, "feedbacks", httpStatus);
         };
 
         _client.sendGETRequest(std::move(request));
@@ -487,6 +540,7 @@ namespace lms::feedback::listenBrainz
             }
 
             trackId = tracks.front().getId();
+            context.import.matchedFeedbackCount++;
 
             const std::optional<TrackFeedback> trackFeedback{ TrackFeedback::find(session, trackId, context.userId) };
             const std::optional<TrackFeedbackBackendSync> sync{ trackFeedback ? TrackFeedbackBackendSync::find(session, trackFeedback->getId(), FeedbackBackend::ListenBrainz) : std::optional<TrackFeedbackBackendSync>{} };
@@ -530,7 +584,6 @@ namespace lms::feedback::listenBrainz
         else
         {
             LOG(DEBUG, "No need to import feedback '" << feedback << "', already imported");
-            context.import.matchedFeedbackCount++;
         }
     }
 } // namespace lms::feedback::listenBrainz

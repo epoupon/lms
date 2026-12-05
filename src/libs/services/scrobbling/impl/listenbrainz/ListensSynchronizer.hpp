@@ -20,6 +20,7 @@
 #pragma once
 
 #include <optional>
+#include <shared_mutex>
 #include <unordered_map>
 
 #include <boost/asio/io_context.hpp>
@@ -32,6 +33,7 @@
 #include "database/objects/UserId.hpp"
 
 #include "services/scrobbling/Listen.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 namespace lms
 {
@@ -60,6 +62,7 @@ namespace lms::scrobbling::listenBrainz
         void enqueListenNow(const Listen& listen);
         void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since);
         void requestImmediateExport(db::UserId userId);
+        SyncStatus getSyncStatus(db::UserId userId) const;
 
     private:
         bool saveListen(const TimedListen& listen, db::SyncState scrobblingState);
@@ -88,9 +91,9 @@ namespace lms::scrobbling::listenBrainz
             // Import-only bookkeeping, reset at the start of each import cycle.
             struct ImportState
             {
-                bool importing{};
-                std::string listenBrainzUserName; // need to be resolved first
-                Wt::WDateTime minDateTime;        // older listens are not imported, invalid to import all of them
+                std::optional<SyncStatus::Import::State> state; // unset until the first import
+                std::string listenBrainzUserName;               // need to be resolved first
+                Wt::WDateTime minDateTime;                      // older listens are not imported, invalid to import all of them
                 Wt::WDateTime maxDateTime;
                 std::size_t fetchedListenCount{};
                 std::size_t matchedListenCount{};
@@ -107,6 +110,7 @@ namespace lms::scrobbling::listenBrainz
                 bool exporting{}; // sending or waiting to retry
                 std::size_t consecutiveFailures{};
                 boost::asio::steady_timer retryTimer;
+                std::optional<Wt::WDateTime> nextRetry; // set while waiting to retry
             };
             ExportState exportState;
         };
@@ -115,6 +119,7 @@ namespace lms::scrobbling::listenBrainz
         void startExport(UserContext& context);
         void sendNextListen(UserContext& context);
         void scheduleExportRetry(UserContext& context);
+        void publishStatus(const UserContext& context);
         void startImport(UserContext& context, const Wt::WDateTime& since);
         void onImportEnded(UserContext& context);
         void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus);
@@ -129,5 +134,9 @@ namespace lms::scrobbling::listenBrainz
         core::http::IClient& _client;
 
         std::unordered_map<db::UserId, UserContext> _userContexts;
+
+        // copies of the user contexts' state, for readers outside the strand
+        mutable std::shared_mutex _statusMutex;
+        std::unordered_map<db::UserId, SyncStatus> _statuses;
     };
 } // namespace lms::scrobbling::listenBrainz
