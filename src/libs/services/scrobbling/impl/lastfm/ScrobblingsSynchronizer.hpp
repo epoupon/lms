@@ -62,7 +62,7 @@ namespace lms::scrobbling::lastFm
 
     private:
         bool saveListen(const TimedListen& listen, db::SyncState syncState);
-        void dropListen(db::ListenBackendSyncId syncId);
+        void dropSync(db::ListenBackendSyncId syncId);
         void markListenSynchronized(db::ListenBackendSyncId syncId);
         // returns false if the scrobble must be sent again later
         bool handleScrobbleResult(db::ListenBackendSyncId syncId, const utils::ScrobbleResult& result);

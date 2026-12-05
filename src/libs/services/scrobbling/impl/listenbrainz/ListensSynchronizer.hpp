@@ -63,7 +63,7 @@ namespace lms::scrobbling::listenBrainz
 
     private:
         bool saveListen(const TimedListen& listen, db::SyncState scrobblingState);
-        void dropListen(db::ListenBackendSyncId syncId);
+        void dropSync(db::ListenBackendSyncId syncId);
         // returns false if the listen was already synchronized or no longer waiting to be sent
         bool markListenSynchronized(db::ListenBackendSyncId syncId);
 

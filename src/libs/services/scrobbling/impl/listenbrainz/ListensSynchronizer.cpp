@@ -387,7 +387,7 @@ namespace lms::scrobbling::listenBrainz
         return true;
     }
 
-    void ListensSynchronizer::dropListen(db::ListenBackendSyncId syncId)
+    void ListensSynchronizer::dropSync(db::ListenBackendSyncId syncId)
     {
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() };
@@ -453,7 +453,7 @@ namespace lms::scrobbling::listenBrainz
             if (bodyText.empty())
             {
                 LMS_LOG_LISTENBRAINZ(DEBUG, "Listen cannot be scrobbled (no artist tag): dropping it");
-                dropListen(syncId);
+                dropSync(syncId);
             }
         }
 
@@ -481,7 +481,7 @@ namespace lms::scrobbling::listenBrainz
                 }
 
                 LMS_LOG_LISTENBRAINZ(ERROR, "Server rejected a listen (HTTP status " << *httpStatus << "): dropping it");
-                dropListen(syncId);
+                dropSync(syncId);
                 sendNextListen(context);
             }));
         };

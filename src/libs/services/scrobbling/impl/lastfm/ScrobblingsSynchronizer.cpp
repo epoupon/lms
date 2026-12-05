@@ -274,12 +274,12 @@ namespace lms::scrobbling::lastFm
             break;
         }
 
-        LMS_LOG_LASTFM(WARNING, "Scrobble ignored by Last.fm: " << utils::toString(result.ignoredCode) << detail);
-        markListenSynchronized(syncId);
+        LMS_LOG_LASTFM(WARNING, "Scrobble ignored by Last.fm: " << utils::toString(result.ignoredCode) << detail << ", dropping it");
+        dropSync(syncId);
         return true;
     }
 
-    void ScrobblingsSynchronizer::dropListen(db::ListenBackendSyncId syncId)
+    void ScrobblingsSynchronizer::dropSync(db::ListenBackendSyncId syncId)
     {
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() };
@@ -349,7 +349,7 @@ namespace lms::scrobbling::lastFm
                 if (!info)
                 {
                     LMS_LOG_LASTFM(DEBUG, "Listen cannot be scrobbled (no artist tag): dropping it");
-                    dropListen(syncId);
+                    dropSync(syncId);
                     continue;
                 }
 
