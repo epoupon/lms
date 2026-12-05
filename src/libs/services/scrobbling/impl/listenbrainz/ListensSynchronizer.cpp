@@ -270,12 +270,10 @@ namespace lms::scrobbling::listenBrainz
     {
         assert(listen.listenedAt.isValid());
 
-        if (saveListen(listen, db::SyncState::PendingAdd))
-        {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, userId = listen.userId] {
-                startExport(getUserContext(userId));
-            }));
-        }
+        saveListen(listen, db::SyncState::PendingAdd);
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId = listen.userId] {
+            startExport(getUserContext(userId));
+        }));
     }
 
     void ListensSynchronizer::enqueListenNow(const scrobbling::Listen& listen)
@@ -349,8 +347,6 @@ namespace lms::scrobbling::listenBrainz
             status.lastImport = SyncStatus::Import{
                 .state = *context.import.state,
                 .reachedDateTime = (running && context.import.fetchedListenCount > 0) ? context.import.maxDateTime : Wt::WDateTime{},
-                .fetchedCount = context.import.fetchedListenCount,
-                .matchedCount = context.import.matchedListenCount,
                 .importedCount = context.import.importedListenCount,
             };
         }
@@ -393,6 +389,7 @@ namespace lms::scrobbling::listenBrainz
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() }; // TODO: unique only if needed
 
+        bool listenCreated{};
         std::optional<db::Listen> dbListen{ db::Listen::find(session, listen.userId, listen.trackId, listen.listenedAt) };
         if (!dbListen)
         {
@@ -405,6 +402,7 @@ namespace lms::scrobbling::listenBrainz
                 return false;
 
             dbListen = db::Listen::create(session, user->getId(), track->getId(), listen.listenedAt);
+            listenCreated = true;
             LMS_LOG_LISTENBRAINZ(DEBUG, "Listen created for user " << user->getLoginName() << ", track '" << track->getName() << "' at " << listen.listenedAt.toString());
         }
 
@@ -412,11 +410,11 @@ namespace lms::scrobbling::listenBrainz
         if (!sync)
             sync = db::ListenBackendSync::create(session, dbListen->getId(), db::ScrobblingBackend::ListenBrainz);
         else if (sync->getSyncState() == scrobblingState)
-            return false;
+            return listenCreated;
 
         sync->setSyncState(scrobblingState);
         db::ListenBackendSync::update(session, *sync);
-        return true;
+        return listenCreated;
     }
 
     void ListensSynchronizer::dropSync(db::ListenBackendSyncId syncId)

@@ -65,6 +65,7 @@ namespace lms::scrobbling::listenBrainz
         SyncStatus getSyncStatus(db::UserId userId) const;
 
     private:
+        // returns true if the listen was created, false if the library already had it
         bool saveListen(const TimedListen& listen, db::SyncState scrobblingState);
         void dropSync(db::ListenBackendSyncId syncId);
         // returns false if the listen was already synchronized or no longer waiting to be sent

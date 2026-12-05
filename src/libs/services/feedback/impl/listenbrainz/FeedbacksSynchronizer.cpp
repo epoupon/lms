@@ -333,8 +333,6 @@ namespace lms::feedback::listenBrainz
         {
             status.lastImport = SyncStatus::Import{
                 .state = *context.import.state,
-                .fetchedCount = context.import.fetchedFeedbackCount,
-                .matchedCount = context.import.matchedFeedbackCount,
                 .importedCount = context.import.importedFeedbackCount,
             };
         }
@@ -566,6 +564,8 @@ namespace lms::feedback::listenBrainz
                 return;
 
             std::optional<TrackFeedback> trackFeedback{ TrackFeedback::find(session, trackId, context.userId) };
+            // a feedback already there with the same value only gets marked as already on ListenBrainz
+            const bool valueImported{ !trackFeedback || trackFeedback->getValue() != feedback.score };
             if (!trackFeedback)
                 trackFeedback = TrackFeedback::create(session, track->getId(), user->getId());
 
@@ -579,7 +579,8 @@ namespace lms::feedback::listenBrainz
             sync->setSyncState(SyncState::Synchronized);
             TrackFeedbackBackendSync::update(session, *sync);
 
-            context.import.importedFeedbackCount++;
+            if (valueImported)
+                context.import.importedFeedbackCount++;
         }
         else
         {

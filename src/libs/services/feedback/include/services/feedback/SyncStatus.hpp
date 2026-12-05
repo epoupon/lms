@@ -41,9 +41,7 @@ namespace lms::feedback
             };
 
             State state{ State::Running };
-            std::size_t fetchedCount{};
-            std::size_t matchedCount{};  // found in the library
-            std::size_t importedCount{}; // new or changed, saved in the library
+            std::size_t importedCount{}; // feedbacks created or changed in the library, not those already there with the same value
         };
         std::optional<Import> lastImport; // unset if no import ran since startup
     };

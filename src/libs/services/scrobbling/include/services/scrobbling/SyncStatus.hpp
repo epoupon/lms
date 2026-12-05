@@ -42,9 +42,7 @@ namespace lms::scrobbling
 
             State state{ State::Running };
             Wt::WDateTime reachedDateTime; // oldest listen fetched so far by a running import, invalid otherwise
-            std::size_t fetchedCount{};
-            std::size_t matchedCount{};  // found in the library
-            std::size_t importedCount{}; // added to the library's listens
+            std::size_t importedCount{};   // listens created in the library, not those already there
         };
         std::optional<Import> lastImport; // unset if the backend cannot import or no import ran since startup
     };
