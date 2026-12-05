@@ -33,20 +33,22 @@
 
 namespace lms::core::http
 {
-    // Retry/throttle timings
-    struct RetryPolicy
+    // How long sending pauses when the server limits the rate
+    struct RateLimitPolicy
     {
-        std::size_t maxRetryCount{ 2 };
-        std::chrono::seconds defaultRetryWaitDuration{ 30 };
-        std::chrono::seconds minRetryWaitDuration{ 1 };
-        std::chrono::seconds maxRetryWaitDuration{ 300 };
+        std::chrono::seconds defaultWaitDuration{ 30 }; // when the server does not tell
+        std::chrono::seconds minWaitDuration{ 1 };
+        std::chrono::seconds maxWaitDuration{ 300 };
     };
+
+    // Sends requests one at a time. Never sends a request again on its own, except one the server refused for its rate limit (429)
+    // Callers decide whether and when a failed request is worth sending again
 
     class SendQueue
     {
     public:
         SendQueue(boost::asio::io_context& ioContext, std::string_view baseUrl);
-        SendQueue(boost::asio::io_context& ioContext, std::string_view baseUrl, std::unique_ptr<IWtHttpClient> httpClient, RetryPolicy retryPolicy = {});
+        SendQueue(boost::asio::io_context& ioContext, std::string_view baseUrl, std::unique_ptr<IWtHttpClient> httpClient, RateLimitPolicy rateLimitPolicy = {});
         ~SendQueue();
 
         SendQueue(const SendQueue&) = delete;
@@ -67,7 +69,7 @@ namespace lms::core::http
         void onClientDoneSuccess(std::unique_ptr<ClientRequest> request, const Wt::Http::Message& msg);
         void throttle(std::chrono::seconds duration);
 
-        const RetryPolicy _retryPolicy;
+        const RateLimitPolicy _rateLimitPolicy;
 
         boost::asio::io_context& _ioContext;
         boost::asio::io_context::strand _strand{ _ioContext }; // protect _state, _sendQueue and _currentRequest

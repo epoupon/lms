@@ -34,7 +34,6 @@ namespace lms::core::http
         ClientRequest(ClientPOSTRequestParameters&& POSTParams)
             : _parameters{ std::move(POSTParams) } {}
 
-        std::size_t retryCount{};
         std::size_t bytesReceived{};
 
         const ClientRequestParameters& getParameters() const

@@ -53,7 +53,7 @@ namespace lms::core::http
         using OnChunkReceived = std::function<ChunckReceivedResult(std::span<const std::byte> chunk)>; // return false to stop (onFailureFunc callback will be called)
         OnChunkReceived onChunkReceived;
 
-        // Called before each attempt to send the request: a retry streams the whole body again, so chunks received before must be discarded
+        // Called before each attempt to send the request: a request refused for the server's rate limit (429) is sent again and streams the whole body again, so chunks received before must be discarded
         using OnAttemptStarted = std::function<void()>;
         OnAttemptStarted onAttemptStarted;
 
