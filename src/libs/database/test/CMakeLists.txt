@@ -40,6 +40,7 @@ add_executable(test-database
 	TrackBookmark.cpp
 	TrackEmbeddedImage.cpp
 	TrackFeedback.cpp
+	TrackFeedbackBackendSync.cpp
 	TrackList.cpp
 	TrackLyrics.cpp
 	Transaction.cpp

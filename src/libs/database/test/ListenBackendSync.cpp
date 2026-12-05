@@ -85,9 +85,12 @@ namespace lms::db::tests
             auto pendingListenBrainz{ ListenBackendSync::findIds(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::ListenBrainz).setSyncState(SyncState::PendingAdd)) };
             ASSERT_EQ(pendingListenBrainz.size(), 1);
             EXPECT_EQ(pendingListenBrainz.front(), sync1.getId());
+            EXPECT_EQ(ListenBackendSync::getCount(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::ListenBrainz).setSyncState(SyncState::PendingAdd)), 1);
+            EXPECT_EQ(ListenBackendSync::getCount(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::ListenBrainz).setSyncState(SyncState::Synchronized)), 1);
 
             auto allListenBrainz{ ListenBackendSync::findIds(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::ListenBrainz)) };
             EXPECT_EQ(allListenBrainz.size(), 2);
+            EXPECT_EQ(ListenBackendSync::getCount(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::ListenBrainz)), 2);
 
             auto allLastFm{ ListenBackendSync::findIds(session, ListenBackendSync::FindParameters{}.setBackend(ScrobblingBackend::LastFm)) };
             ASSERT_EQ(allLastFm.size(), 1);
@@ -113,6 +116,7 @@ namespace lms::db::tests
             auto syncIds{ ListenBackendSync::findIds(session, ListenBackendSync::FindParameters{}.setUser(user1.getId()).setBackend(ScrobblingBackend::ListenBrainz)) };
             ASSERT_EQ(syncIds.size(), 1);
             EXPECT_EQ(syncIds.front(), sync1.getId());
+            EXPECT_EQ(ListenBackendSync::getCount(session, ListenBackendSync::FindParameters{}.setUser(user1.getId()).setBackend(ScrobblingBackend::ListenBrainz)), 1);
 
             std::vector<ListenBackendSyncId> visitedIds;
             ListenBackendSync::find(session, ListenBackendSync::FindParameters{}.setUser(user2.getId()), [&](const ListenBackendSync& sync) { visitedIds.push_back(sync.getId()); });
