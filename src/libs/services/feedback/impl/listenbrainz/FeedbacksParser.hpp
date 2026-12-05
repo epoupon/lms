@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string_view>
 
 #include "FeedbackTypes.hpp"
@@ -34,7 +35,7 @@ namespace lms::feedback::listenBrainz
             std::vector<Feedback> feedbacks;
         };
 
-        static Result parse(std::string_view msgBody);
+        static std::optional<Result> parse(std::string_view msgBody); // nullopt if the reply cannot be read
     };
 
 } // namespace lms::feedback::listenBrainz

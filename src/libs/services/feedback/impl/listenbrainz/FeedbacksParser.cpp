@@ -49,7 +49,7 @@ namespace lms::feedback::listenBrainz
         }
     } // namespace
 
-    FeedbacksParser::Result FeedbacksParser::parse(std::string_view msgBody)
+    std::optional<FeedbacksParser::Result> FeedbacksParser::parse(std::string_view msgBody)
     {
         Result res;
 
@@ -86,6 +86,7 @@ namespace lms::feedback::listenBrainz
         catch (const Wt::WException& error)
         {
             LOG(ERROR, "Cannot parse 'feedback' result: " << error.what());
+            return std::nullopt;
         }
 
         return res;

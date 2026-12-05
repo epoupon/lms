@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string_view>
 
 #include "ListenTypes.hpp"
@@ -34,6 +35,6 @@ namespace lms::scrobbling::listenBrainz
             std::vector<Listen> listens; // successfully parsed listens
         };
 
-        static Result parse(std::string_view msgBody);
+        static std::optional<Result> parse(std::string_view msgBody); // nullopt if the reply cannot be read
     };
 } // namespace lms::scrobbling::listenBrainz

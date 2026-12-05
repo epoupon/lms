@@ -65,7 +65,7 @@ namespace lms::scrobbling::listenBrainz
         }
     } // namespace
 
-    ListensParser::Result ListensParser::parse(std::string_view msgBody)
+    std::optional<ListensParser::Result> ListensParser::parse(std::string_view msgBody)
     {
         Result result;
 
@@ -99,6 +99,7 @@ namespace lms::scrobbling::listenBrainz
         catch (const Wt::WException& error)
         {
             LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'listens': " << error.what());
+            return std::nullopt;
         }
 
         return result;

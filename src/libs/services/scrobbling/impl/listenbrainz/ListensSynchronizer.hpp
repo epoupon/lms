@@ -21,6 +21,7 @@
 
 #include <optional>
 #include <shared_mutex>
+#include <string_view>
 #include <unordered_map>
 
 #include <boost/asio/io_context.hpp>
@@ -123,11 +124,11 @@ namespace lms::scrobbling::listenBrainz
         void publishStatus(const UserContext& context);
         void startImport(UserContext& context, const Wt::WDateTime& since);
         void onImportEnded(UserContext& context);
-        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason);
         void enqueValidateToken(UserContext& context);
         void enqueGetListenCount(UserContext& context);
         void enqueGetListens(UserContext& context);
-        void processGetListensResponse(std::string_view body, UserContext& context);
+        [[nodiscard]] bool processGetListensResponse(std::string_view body, UserContext& context); // false if the reply cannot be read
 
         boost::asio::io_context& _ioContext;
         boost::asio::io_context::strand _strand{ _ioContext };

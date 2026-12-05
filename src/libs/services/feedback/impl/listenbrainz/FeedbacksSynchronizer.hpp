@@ -21,6 +21,7 @@
 
 #include <optional>
 #include <shared_mutex>
+#include <string_view>
 #include <unordered_map>
 
 #include <Wt/WDateTime.h>
@@ -81,8 +82,7 @@ namespace lms::feedback::listenBrainz
 
             const db::UserId userId;
 
-            // Shared between the import (fetch from ListenBrainz) and delivery (send to ListenBrainz) paths:
-            // cached total feedback count on ListenBrainz for this user, kept roughly in sync by both.
+            // total feedback count on ListenBrainz for this user as of the last complete import: the next import fetches nothing if it did not change
             std::optional<std::size_t> feedbackCount;
 
             // Import-only bookkeeping, reset at the start of each import cycle.
@@ -93,6 +93,7 @@ namespace lms::feedback::listenBrainz
                 std::size_t fetchedFeedbackCount{};
                 std::size_t matchedFeedbackCount{};
                 std::size_t importedFeedbackCount{};
+                std::optional<std::size_t> pendingFeedbackCount; // only committed to feedbackCount once every feedback is fetched
             };
             ImportState import;
 
@@ -116,11 +117,11 @@ namespace lms::feedback::listenBrainz
         void publishStatus(const UserContext& context);
         void startImport(UserContext& context);
         void onImportEnded(UserContext& context);
-        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason);
         void enqueValidateToken(UserContext& context);
         void enqueGetFeedbackCount(UserContext& context);
         void enqueGetFeedbacks(UserContext& context);
-        std::size_t processGetFeedbacks(std::string_view body, UserContext& context);
+        [[nodiscard]] std::optional<std::size_t> processGetFeedbacks(std::string_view body, UserContext& context); // fetched feedback count, nullopt if the reply cannot be read
         void tryImportFeedback(const Feedback& feedback, UserContext& context);
 
         boost::asio::io_context& _ioContext;

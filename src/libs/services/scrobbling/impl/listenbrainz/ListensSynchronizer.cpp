@@ -188,6 +188,11 @@ namespace lms::scrobbling::listenBrainz
             }
         }
 
+        std::string describeRequestFailure(std::optional<int> httpStatus)
+        {
+            return httpStatus ? "HTTP status " + std::to_string(*httpStatus) : "no response";
+        }
+
         db::TrackId tryGetMatchingTrack(db::ISession& session, const Listen& listen)
         {
             using namespace db;
@@ -580,21 +585,15 @@ namespace lms::scrobbling::listenBrainz
         }));
     }
 
-    void ListensSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus)
+    void ListensSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, httpStatus] {
-            std::ostringstream reason;
-            if (httpStatus)
-                reason << "HTTP status " << *httpStatus;
-            else
-                reason << "no response";
-
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, reason = std::string{ reason }] {
             std::ostringstream fetched;
             fetched << context.import.fetchedListenCount;
             if (context.import.pendingListenCount)
                 fetched << " of " << *context.import.pendingListenCount;
 
-            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason.str() << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
+            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
             context.import.state = SyncStatus::Import::State::Failed;
             publishStatus(context);
         }));
@@ -621,14 +620,14 @@ namespace lms::scrobbling::listenBrainz
                 context.import.listenBrainzUserName = std::move(listenBrainzUserName);
                 if (context.import.listenBrainzUserName.empty())
                 {
-                    onImportEnded(context);
+                    onImportFailed(context, "token validation", "token refused or unreadable reply");
                     return;
                 }
                 enqueGetListenCount(context);
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "token validation", httpStatus);
+            onImportFailed(context, "token validation", describeRequestFailure(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -649,7 +648,7 @@ namespace lms::scrobbling::listenBrainz
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenCount, &context] {
                 if (!listenCount)
                 {
-                    onImportEnded(context);
+                    onImportFailed(context, "listen count", "unreadable reply");
                     return;
                 }
 
@@ -667,7 +666,7 @@ namespace lms::scrobbling::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "listen count", httpStatus);
+            onImportFailed(context, "listen count", describeRequestFailure(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -686,7 +685,12 @@ namespace lms::scrobbling::listenBrainz
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::string body{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {
-                processGetListensResponse(body, context);
+                if (!processGetListensResponse(body, context))
+                {
+                    onImportFailed(context, "listens", "unreadable reply");
+                    return;
+                }
+
                 publishStatus(context);
                 const bool historyEnded{ !context.import.maxDateTime.isValid() };
                 // only a fetch of the whole history tells whether every listen is already here
@@ -703,7 +707,7 @@ namespace lms::scrobbling::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "listens", httpStatus);
+            onImportFailed(context, "listens", describeRequestFailure(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -712,15 +716,18 @@ namespace lms::scrobbling::listenBrainz
         _client.sendGETRequest(std::move(request));
     }
 
-    void ListensSynchronizer::processGetListensResponse(std::string_view msgBody, UserContext& context)
+    bool ListensSynchronizer::processGetListensResponse(std::string_view msgBody, UserContext& context)
     {
+        const std::optional<ListensParser::Result> result{ ListensParser::parse(msgBody) };
+        if (!result)
+            return false;
+
         db::ISession& session{ _db.getTLSSession() };
 
         context.import.maxDateTime = {}; // invalidate to break in case no more listens are fetched
-        ListensParser::Result result{ ListensParser::parse(msgBody) };
-        context.import.fetchedListenCount += result.listenCount;
+        context.import.fetchedListenCount += result->listenCount;
 
-        for (const Listen& parsedListen : result.listens)
+        for (const Listen& parsedListen : result->listens)
         {
             // update oldest listen for the next query
             if (!parsedListen.listenedAt.isValid())
@@ -744,5 +751,7 @@ namespace lms::scrobbling::listenBrainz
                     context.import.importedListenCount++;
             }
         }
+
+        return true;
     }
 } // namespace lms::scrobbling::listenBrainz

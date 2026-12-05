@@ -23,7 +23,6 @@
 #include <array>
 #include <chrono>
 #include <optional>
-#include <sstream>
 #include <unordered_map>
 
 #include <Wt/Json/Array.h>
@@ -83,9 +82,14 @@ namespace lms::feedback::listenBrainz
             }
             catch (const Wt::WException& e)
             {
-                LOG(ERROR, "Cannot parse listen count response: " << e.what());
+                LOG(ERROR, "Cannot parse feedback count response: " << e.what());
                 return std::nullopt;
             }
+        }
+
+        std::string describeRequestFailure(std::optional<int> httpStatus)
+        {
+            return httpStatus ? "HTTP status " + std::to_string(*httpStatus) : "no response";
         }
     } // namespace
 
@@ -373,6 +377,7 @@ namespace lms::feedback::listenBrainz
         context.import.fetchedFeedbackCount = 0;
         context.import.matchedFeedbackCount = 0;
         context.import.importedFeedbackCount = 0;
+        context.import.pendingFeedbackCount = std::nullopt;
         publishStatus(context);
 
         enqueValidateToken(context);
@@ -387,16 +392,10 @@ namespace lms::feedback::listenBrainz
         }));
     }
 
-    void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus)
+    void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, httpStatus] {
-            std::ostringstream reason;
-            if (httpStatus)
-                reason << "HTTP status " << *httpStatus;
-            else
-                reason << "no response";
-
-            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason.str() << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, reason = std::string{ reason }] {
+            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
             context.import.state = SyncStatus::Import::State::Failed;
             publishStatus(context);
         }));
@@ -423,14 +422,14 @@ namespace lms::feedback::listenBrainz
                 context.import.listenBrainzUserName = std::move(listenBrainzUserName);
                 if (context.import.listenBrainzUserName.empty())
                 {
-                    onImportEnded(context);
+                    onImportFailed(context, "token validation", "token refused or unreadable reply");
                     return;
                 }
                 enqueGetFeedbackCount(context);
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "token validation", httpStatus);
+            onImportFailed(context, "token validation", describeRequestFailure(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));
@@ -444,25 +443,28 @@ namespace lms::feedback::listenBrainz
         request.relativeUrl = "/1/feedback/user/" + std::string{ context.import.listenBrainzUserName } + "/get-feedback?count=0";
         request.priority = core::http::ClientRequestParameters::Priority::Low;
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
-            std::string msgBodyCopy{ msg.body() };
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, msgBodyCopy, &context] {
-                LOG(DEBUG, "Current feedback count = " << (context.feedbackCount ? *context.feedbackCount : 0) << " for user '" << context.import.listenBrainzUserName << "'");
+            const auto feedbackCount{ parseTotalFeedbackCount(msg.body()) };
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, feedbackCount, &context] {
+                if (!feedbackCount)
+                {
+                    onImportFailed(context, "feedback count", "unreadable reply");
+                    return;
+                }
 
-                const auto totalFeedbackCount = parseTotalFeedbackCount(msgBodyCopy);
-                if (totalFeedbackCount)
-                    LOG(DEBUG, "Feedback count for listenbrainz user '" << context.import.listenBrainzUserName << "' = " << *totalFeedbackCount);
+                LOG(DEBUG, "Feedback count for listenbrainz user '" << context.import.listenBrainzUserName << "' = " << *feedbackCount);
 
-                bool needImport{ totalFeedbackCount && (!context.feedbackCount || *context.feedbackCount != *totalFeedbackCount) };
-                context.feedbackCount = totalFeedbackCount;
-
-                if (needImport)
-                    enqueGetFeedbacks(context);
-                else
+                if (context.feedbackCount && *context.feedbackCount == *feedbackCount)
+                {
                     onImportEnded(context);
+                    return;
+                }
+
+                context.import.pendingFeedbackCount = feedbackCount;
+                enqueGetFeedbacks(context);
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "feedback count", httpStatus);
+            onImportFailed(context, "feedback count", describeRequestFailure(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));
@@ -476,13 +478,21 @@ namespace lms::feedback::listenBrainz
         request.relativeUrl = "/1/feedback/user/" + context.import.listenBrainzUserName + "/get-feedback?offset=" + std::to_string(context.import.fetchedFeedbackCount);
         request.priority = core::http::ClientRequestParameters::Priority::Low;
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
-            std::string msgBodyCopy{ msg.body() };
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, msgBodyCopy, &context] {
-                const std::size_t fetchedFeedbackCount{ processGetFeedbacks(msgBodyCopy, context) };
-                publishStatus(context);
-                if (fetchedFeedbackCount == 0                                        // no more thing available on server
-                    || context.import.fetchedFeedbackCount >= context.feedbackCount) // we may miss something, but we will get it next time
+            std::string body{ msg.body() };
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {
+                const std::optional<std::size_t> fetchedFeedbackCount{ processGetFeedbacks(body, context) };
+                if (!fetchedFeedbackCount)
                 {
+                    onImportFailed(context, "feedbacks", "unreadable reply");
+                    return;
+                }
+
+                publishStatus(context);
+                if (*fetchedFeedbackCount == 0                                                     // no more thing available on server
+                    || context.import.fetchedFeedbackCount >= context.import.pendingFeedbackCount) // we may miss something, but we will get it next time
+                {
+                    // only a fetch of every feedback tells whether they are all already here
+                    context.feedbackCount = context.import.pendingFeedbackCount;
                     onImportEnded(context);
                 }
                 else
@@ -492,25 +502,27 @@ namespace lms::feedback::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "feedbacks", httpStatus);
+            onImportFailed(context, "feedbacks", describeRequestFailure(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));
     }
 
-    std::size_t FeedbacksSynchronizer::processGetFeedbacks(std::string_view msgBody, UserContext& context)
+    std::optional<std::size_t> FeedbacksSynchronizer::processGetFeedbacks(std::string_view msgBody, UserContext& context)
     {
-        const FeedbacksParser::Result parseResult{ FeedbacksParser::parse(msgBody) };
+        const std::optional<FeedbacksParser::Result> parseResult{ FeedbacksParser::parse(msgBody) };
+        if (!parseResult)
+            return std::nullopt;
 
-        LOG(DEBUG, "Parsed " << parseResult.feedbackCount << " feedbacks, found " << parseResult.feedbacks.size() << " usable entries");
-        context.import.fetchedFeedbackCount += parseResult.feedbackCount;
+        LOG(DEBUG, "Parsed " << parseResult->feedbackCount << " feedbacks, found " << parseResult->feedbacks.size() << " usable entries");
+        context.import.fetchedFeedbackCount += parseResult->feedbackCount;
 
-        for (const Feedback& feedback : parseResult.feedbacks)
+        for (const Feedback& feedback : parseResult->feedbacks)
         {
             tryImportFeedback(feedback, context);
         }
 
-        return parseResult.feedbackCount;
+        return parseResult->feedbackCount;
     }
 
     void FeedbacksSynchronizer::tryImportFeedback(const Feedback& feedback, UserContext& context)
