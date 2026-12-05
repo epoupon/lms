@@ -395,7 +395,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">您确定要取消关联 Last.fm 账户吗？在重新关联之前，scrobbling 将停止。</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">取消关联 Last.fm 账户</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">ListenBrainz 导入</message>
 <message id="Lms.Settings.listenbrainz-import">从 ListenBrainz 导入</message>
 <message id="Lms.Settings.listenbrainz-import-started">导入已开始，可能需要一些时间</message>
 <message id="Lms.Settings.listenbrainz-token">ListenBrainz API 令牌</message>
@@ -437,6 +436,29 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">重新生成</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">生成新密钥将使所有当前使用现有密钥的客户端失效。</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">重新生成 API 密钥？</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">新增 {1} 条收听记录</plural>
+	<plural case="1">新增 {1} 条收听记录</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">没有新内容</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">已回溯到 {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} 条反馈等待发送</plural>
+	<plural case="1">{1} 条反馈等待发送</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} 条收听记录等待发送</plural>
+	<plural case="1">{1} 条收听记录等待发送</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">下次尝试时间 {1}</message>
+<message id="Lms.Settings.sync-feedbacks">反馈</message>
+<message id="Lms.Settings.sync-listens">收听记录</message>
+<message id="Lms.Settings.sync-state-all-sent">已全部发送</message>
+<message id="Lms.Settings.sync-state-failed">失败</message>
+<message id="Lms.Settings.sync-state-imported">已导入</message>
+<message id="Lms.Settings.sync-state-importing">导入中</message>
+<message id="Lms.Settings.sync-state-sending">发送中</message>
+<message id="Lms.Settings.synchronization">同步</message>
 <message id="Lms.Settings.replaygain-mode">ReplayGain 模式</message>
 <message id="Lms.Settings.replaygain-mode.none">没有 ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">自动模式</message>

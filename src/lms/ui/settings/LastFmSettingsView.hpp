@@ -21,6 +21,7 @@
 
 #include <Wt/WContainerWidget.h>
 #include <Wt/WTemplate.h>
+#include <Wt/WTimer.h>
 
 namespace lms::ui
 {
@@ -34,8 +35,13 @@ namespace lms::ui
         void refreshForm();
         void refreshAccountCard();
         void updateAccountCardVisibility();
+        void addSyncCard();
+        void refreshSyncCard();
         void showLinkModal();
 
         Wt::WTemplate* _accountCard{};
+        Wt::WTemplate* _syncCard{};
+        Wt::WTemplate* _listensSection{};
+        Wt::WTimer _syncRefreshTimer;
     };
 } // namespace lms::ui

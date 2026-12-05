@@ -20,13 +20,17 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 
 #include <Wt/WDateTime.h>
 #include <Wt/WFormModel.h>
 #include <Wt/WString.h>
+#include <Wt/WTemplate.h>
 #include <Wt/WTemplateFormView.h>
 
 #include "database/objects/Types.hpp"
+#include "services/feedback/SyncStatus.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 namespace lms::ui::utils
 {
@@ -42,4 +46,11 @@ namespace lms::ui::utils
     // Whether some of the current user's listens/feedbacks are waiting to be sent to the backend
     bool hasPendingExports(db::ScrobblingBackend backend);
     bool hasPendingExports(db::FeedbackBackend backend);
+
+    // Fill a Lms.Settings.template.sync-section for the current user, hidden while nothing can be sent (backend turned off, no credentials)
+    void updateListensSyncSection(Wt::WTemplate& section, db::ScrobblingBackend backend, const scrobbling::SyncStatus& status);
+    void updateFeedbacksSyncSection(Wt::WTemplate& section, db::FeedbackBackend backend, const feedback::SyncStatus& status);
+
+    // Fill a Lms.Settings.template.sync-import, hidden when there is no import to report
+    void updateSyncImportStatus(Wt::WTemplate& status, const std::optional<scrobbling::SyncStatus::Import>& listensImport, const std::optional<feedback::SyncStatus::Import>& feedbacksImport);
 } // namespace lms::ui::utils

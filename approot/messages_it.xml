@@ -394,7 +394,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">Sei sicuro di voler scollegare il tuo account Last.fm? Lo scrobbling si interromperà finché non lo ricolleghi.</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">Scollega account Last.fm</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">Importazione ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import">Importa da ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import-started">Importazione avviata, potrebbe richiedere del tempo</message>
 <message id="Lms.Settings.listenbrainz-token">Token API ListenBrainz</message>
@@ -436,6 +435,29 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">Rigenera</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">Generare una nuova chiave invaliderà tutti i client che attualmente utilizzano la chiave esistente.</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">Rigenerare la chiave API?</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">{1} nuovo ascolto</plural>
+	<plural case="1">{1} nuovi ascolti</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">niente di nuovo</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">fino al {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} feedback in attesa</plural>
+	<plural case="1">{1} feedback in attesa</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} ascolto in attesa</plural>
+	<plural case="1">{1} ascolti in attesa</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">prossimo tentativo alle {1}</message>
+<message id="Lms.Settings.sync-feedbacks">Feedback</message>
+<message id="Lms.Settings.sync-listens">Ascolti</message>
+<message id="Lms.Settings.sync-state-all-sent">Tutto inviato</message>
+<message id="Lms.Settings.sync-state-failed">Non riuscito</message>
+<message id="Lms.Settings.sync-state-imported">Importazione completata</message>
+<message id="Lms.Settings.sync-state-importing">Importazione in corso</message>
+<message id="Lms.Settings.sync-state-sending">Invio in corso</message>
+<message id="Lms.Settings.synchronization">Sincronizzazione</message>
 <message id="Lms.Settings.replaygain-mode">Modalità ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.none">No ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">Automatica</message>

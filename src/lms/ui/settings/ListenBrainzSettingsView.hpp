@@ -20,7 +20,9 @@
 #pragma once
 
 #include <Wt/WContainerWidget.h>
+#include <Wt/WPushButton.h>
 #include <Wt/WTemplate.h>
+#include <Wt/WTimer.h>
 
 namespace lms::ui
 {
@@ -32,9 +34,14 @@ namespace lms::ui
     private:
         void refreshView();
         void refreshForm();
-        void refreshImportCard();
-        void updateImportCardVisibility();
+        void addSyncCard();
+        void refreshSyncCard();
 
-        Wt::WTemplate* _importCard{};
+        Wt::WTemplate* _syncCard{};
+        Wt::WTemplate* _listensSection{};
+        Wt::WTemplate* _feedbacksSection{};
+        Wt::WPushButton* _importBtn{};
+        Wt::WTemplate* _importStatus{};
+        Wt::WTimer _syncRefreshTimer;
     };
 } // namespace lms::ui

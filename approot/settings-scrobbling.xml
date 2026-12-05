@@ -59,4 +59,23 @@
 	</div>
 </message>
 
+<message id="Lms.Settings.template.sync-section">
+	<div class="d-flex flex-wrap align-items-center gap-2">
+		${title}
+		${<if-sending>}<span class="badge text-bg-info">${tr:Lms.Settings.sync-state-sending}</span>${</if-sending>}
+		${<if-failed>}<span class="badge text-bg-warning">${tr:Lms.Settings.sync-state-failed}</span>${</if-failed>}
+		${<if-all-sent>}<span class="badge text-bg-success">${tr:Lms.Settings.sync-state-all-sent}</span>${</if-all-sent>}
+		${<if-detail>}<span class="small text-body-secondary">${detail}</span>${</if-detail>}
+	</div>
+</message>
+
+<message id="Lms.Settings.template.sync-import">
+	<div class="d-flex flex-wrap align-items-center gap-2">
+		${<if-importing>}<span class="badge text-bg-info">${tr:Lms.Settings.sync-state-importing}</span>${</if-importing>}
+		${<if-failed>}<span class="badge text-bg-danger">${tr:Lms.Settings.sync-state-failed}</span>${</if-failed>}
+		${<if-imported>}<span class="badge text-bg-success">${tr:Lms.Settings.sync-state-imported}</span>${</if-imported>}
+		${<if-detail>}<span class="small text-body-secondary">${detail}</span>${</if-detail>}
+	</div>
+</message>
+
 </messages>

@@ -424,7 +424,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">Czy na pewno chcesz odłączyć swoje konto Last.fm? Scrobbling zostanie zatrzymany do czasu ponownego połączenia.</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">Odłącz konto Last.fm</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">Import z ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import">Importuj z ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import-started">Import rozpoczęty, może to chwilę potrwać</message>
 <message id="Lms.Settings.listenbrainz-token">ListenBrainz API token</message>
@@ -467,6 +466,32 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">Regeneruj</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">Wygenerowanie nowego klucza spowoduje unieważnienie wszystkich klientów korzystających z istniejącego klucza.</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">Regenerować klucz API?</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">{1} nowy odsłuch</plural>
+	<plural case="1">{1} nowe odsłuchy</plural>
+	<plural case="2">{1} nowych odsłuchów</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">brak nowych</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">do {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} feedback oczekuje</plural>
+	<plural case="1">{1} feedbacki oczekują</plural>
+	<plural case="2">{1} feedbacków oczekuje</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} odsłuch oczekuje</plural>
+	<plural case="1">{1} odsłuchy oczekują</plural>
+	<plural case="2">{1} odsłuchów oczekuje</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">następna próba o {1}</message>
+<message id="Lms.Settings.sync-feedbacks">Feedbacki</message>
+<message id="Lms.Settings.sync-listens">Odsłuchy</message>
+<message id="Lms.Settings.sync-state-all-sent">Wszystko wysłane</message>
+<message id="Lms.Settings.sync-state-failed">Błąd</message>
+<message id="Lms.Settings.sync-state-imported">Zaimportowano</message>
+<message id="Lms.Settings.sync-state-importing">Importowanie</message>
+<message id="Lms.Settings.sync-state-sending">Wysyłanie</message>
+<message id="Lms.Settings.synchronization">Synchronizacja</message>
 <message id="Lms.Settings.replaygain-mode">Tryb ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.none">Bez ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">Auto</message>
