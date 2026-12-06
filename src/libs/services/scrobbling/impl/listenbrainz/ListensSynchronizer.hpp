@@ -101,6 +101,7 @@ namespace lms::scrobbling::listenBrainz
                 std::size_t matchedListenCount{};
                 std::size_t importedListenCount{};
                 std::optional<std::size_t> pendingListenCount; // only committed to listenCount once the fetch reaches the end of the history
+                std::optional<SyncStatus::Failure> failure;    // set if the import failed
             };
             ImportState import;
 
@@ -112,7 +113,7 @@ namespace lms::scrobbling::listenBrainz
                 bool exporting{}; // sending or waiting to retry
                 std::size_t consecutiveFailures{};
                 boost::asio::steady_timer retryTimer;
-                std::optional<Wt::WDateTime> nextRetry; // set while waiting to retry
+                std::optional<SyncStatus::Retry> retry; // set while waiting to retry
             };
             ExportState exportState;
         };
@@ -120,11 +121,11 @@ namespace lms::scrobbling::listenBrainz
         UserContext& getUserContext(db::UserId userId);
         void startExport(UserContext& context);
         void sendNextListen(UserContext& context);
-        void scheduleExportRetry(UserContext& context);
+        void scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure);
         void publishStatus(const UserContext& context);
         void startImport(UserContext& context, const Wt::WDateTime& since);
         void onImportEnded(UserContext& context);
-        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure);
         void enqueValidateToken(UserContext& context);
         void enqueGetListenCount(UserContext& context);
         void enqueGetListens(UserContext& context);

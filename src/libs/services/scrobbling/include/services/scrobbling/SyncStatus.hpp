@@ -29,7 +29,36 @@ namespace lms::scrobbling
     // What a backend is doing for a user: the listens it holds are in the database
     struct SyncStatus
     {
-        std::optional<Wt::WDateTime> nextRetry; // set while sending waits after a failure
+        struct Failure
+        {
+            enum class Reason
+            {
+                ServerUnreachable, // no reply
+                AccessRefused,     // credentials refused
+                ServerError,       // any other HTTP error status
+                UnexpectedReply,   // a reply that cannot be understood
+                DailyLimitReached, // Last.fm takes no more scrobbles today
+            };
+
+            Reason reason;
+            std::optional<int> httpStatus; // unset if no reply was received
+
+            static Failure fromHttpStatus(std::optional<int> httpStatus)
+            {
+                if (!httpStatus)
+                    return Failure{ .reason = Reason::ServerUnreachable, .httpStatus = std::nullopt };
+                if (*httpStatus == 401 || *httpStatus == 403)
+                    return Failure{ .reason = Reason::AccessRefused, .httpStatus = httpStatus };
+                return Failure{ .reason = Reason::ServerError, .httpStatus = httpStatus };
+            }
+        };
+
+        struct Retry
+        {
+            Failure failure;        // why the last send failed
+            Wt::WDateTime dateTime; // when sending starts again
+        };
+        std::optional<Retry> retry; // set while sending waits after a failure
 
         struct Import
         {
@@ -41,8 +70,9 @@ namespace lms::scrobbling
             };
 
             State state{ State::Running };
-            Wt::WDateTime reachedDateTime; // oldest listen fetched so far by a running import, invalid otherwise
-            std::size_t importedCount{};   // listens created in the library, not those already there
+            Wt::WDateTime reachedDateTime;  // oldest listen fetched so far by a running import, invalid otherwise
+            std::size_t importedCount{};    // listens created in the library, not those already there
+            std::optional<Failure> failure; // set if the import failed
         };
         std::optional<Import> lastImport; // unset if the backend cannot import or no import ran since startup
     };

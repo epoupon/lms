@@ -84,12 +84,12 @@ namespace lms::scrobbling::lastFm
             bool exporting{}; // sending or waiting to retry
             std::size_t consecutiveFailures{};
             boost::asio::steady_timer retryTimer;
-            std::optional<Wt::WDateTime> nextRetry; // set while waiting to retry
+            std::optional<SyncStatus::Retry> retry; // set while waiting to retry
         };
         ExportState& getExportState(db::UserId userId);
         void startExport(ExportState& exportState);
         void sendNextScrobbleBatch(ExportState& exportState);
-        void scheduleExportRetry(ExportState& exportState);
+        void scheduleExportRetry(ExportState& exportState, const SyncStatus::Failure& failure);
         void publishStatus(const ExportState& exportState);
 
         boost::asio::io_context& _ioContext;

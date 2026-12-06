@@ -179,7 +179,7 @@ namespace lms::scrobbling::lastFm
             // asked for by the user (backend turned on, account linked): no reason to wait for the end of a retry delay
             if (exportState.retryTimer.cancel() > 0)
             {
-                exportState.nextRetry.reset();
+                exportState.retry.reset();
                 publishStatus(exportState);
                 sendNextScrobbleBatch(exportState);
                 return;
@@ -202,7 +202,7 @@ namespace lms::scrobbling::lastFm
         assert(_strand.running_in_this_thread());
 
         std::unique_lock lock{ _statusMutex };
-        _statuses.insert_or_assign(exportState.userId, SyncStatus{ .nextRetry = exportState.nextRetry, .lastImport = std::nullopt });
+        _statuses.insert_or_assign(exportState.userId, SyncStatus{ .retry = exportState.retry, .lastImport = std::nullopt });
     }
 
     void ScrobblingsSynchronizer::startExport(ExportState& exportState)
@@ -399,7 +399,7 @@ namespace lms::scrobbling::lastFm
             boost::asio::post(boost::asio::bind_executor(_strand, [this, batchSyncIds, results, &exportState] {
                 if (results.size() != batchSyncIds.size())
                 {
-                    scheduleExportRetry(exportState);
+                    scheduleExportRetry(exportState, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
 
@@ -410,9 +410,10 @@ namespace lms::scrobbling::lastFm
                         allHandled = false;
                 }
 
+                // only the daily limit leaves a scrobble to send again
                 if (!allHandled)
                 {
-                    scheduleExportRetry(exportState);
+                    scheduleExportRetry(exportState, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::DailyLimitReached, .httpStatus = 200 });
                     return;
                 }
 
@@ -421,16 +422,16 @@ namespace lms::scrobbling::lastFm
             }));
         };
         // Last.fm reports rejected scrobbles in a successful response: any failure is worth a retry
-        request.onFailureFunc = [this, &exportState](std::optional<int> /*httpStatus*/) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, &exportState] {
-                scheduleExportRetry(exportState);
+        request.onFailureFunc = [this, &exportState](std::optional<int> httpStatus) {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, httpStatus, &exportState] {
+                scheduleExportRetry(exportState, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
 
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void ScrobblingsSynchronizer::scheduleExportRetry(ExportState& exportState)
+    void ScrobblingsSynchronizer::scheduleExportRetry(ExportState& exportState, const SyncStatus::Failure& failure)
     {
         assert(_strand.running_in_this_thread());
 
@@ -441,14 +442,14 @@ namespace lms::scrobbling::lastFm
         else
             LMS_LOG_LASTFM(INFO, "Cannot send scrobbles, retrying in " << retryDelay.count() << " minutes");
 
-        exportState.nextRetry = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay };
+        exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
         publishStatus(exportState);
         exportState.retryTimer.expires_after(retryDelay);
         exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &exportState](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
-            exportState.nextRetry.reset();
+            exportState.retry.reset();
             publishStatus(exportState);
             sendNextScrobbleBatch(exportState);
         }));

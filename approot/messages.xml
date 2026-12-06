@@ -454,7 +454,12 @@
 	<plural case="0">{1} listen waiting</plural>
 	<plural case="1">{1} listens waiting</plural>
 </message>
-<message id="Lms.Settings.sync-detail-retry">next try at {1}</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, next try at {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">access refused</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">daily limit reached</message>
+<message id="Lms.Settings.sync-failure-server-error">server error {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">server unreachable</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">unexpected reply</message>
 <message id="Lms.Settings.sync-feedbacks">Feedbacks</message>
 <message id="Lms.Settings.sync-listens">Listens</message>
 <message id="Lms.Settings.sync-state-all-sent">All sent</message>

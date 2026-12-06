@@ -94,6 +94,7 @@ namespace lms::feedback::listenBrainz
                 std::size_t matchedFeedbackCount{};
                 std::size_t importedFeedbackCount{};
                 std::optional<std::size_t> pendingFeedbackCount; // only committed to feedbackCount once every feedback is fetched
+                std::optional<SyncStatus::Failure> failure;      // set if the import failed
             };
             ImportState import;
 
@@ -105,7 +106,7 @@ namespace lms::feedback::listenBrainz
                 bool exporting{}; // sending or waiting to retry
                 std::size_t consecutiveFailures{};
                 boost::asio::steady_timer retryTimer;
-                std::optional<Wt::WDateTime> nextRetry; // set while waiting to retry
+                std::optional<SyncStatus::Retry> retry; // set while waiting to retry
             };
             ExportState exportState;
         };
@@ -113,11 +114,11 @@ namespace lms::feedback::listenBrainz
         UserContext& getUserContext(db::UserId userId);
         void startExport(UserContext& context);
         void sendNextFeedback(UserContext& context);
-        void scheduleExportRetry(UserContext& context);
+        void scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure);
         void publishStatus(const UserContext& context);
         void startImport(UserContext& context);
         void onImportEnded(UserContext& context);
-        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure);
         void enqueValidateToken(UserContext& context);
         void enqueGetFeedbackCount(UserContext& context);
         void enqueGetFeedbacks(UserContext& context);

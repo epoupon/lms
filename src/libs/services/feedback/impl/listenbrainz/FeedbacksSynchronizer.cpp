@@ -87,9 +87,29 @@ namespace lms::feedback::listenBrainz
             }
         }
 
-        std::string describeRequestFailure(std::optional<int> httpStatus)
+        std::string toLogString(const SyncStatus::Failure& failure)
         {
-            return httpStatus ? "HTTP status " + std::to_string(*httpStatus) : "no response";
+            std::string res;
+            switch (failure.reason)
+            {
+            case SyncStatus::Failure::Reason::ServerUnreachable:
+                res = "server unreachable";
+                break;
+            case SyncStatus::Failure::Reason::AccessRefused:
+                res = "access refused";
+                break;
+            case SyncStatus::Failure::Reason::ServerError:
+                res = "server error";
+                break;
+            case SyncStatus::Failure::Reason::UnexpectedReply:
+                res = "unexpected reply";
+                break;
+            }
+
+            if (failure.httpStatus)
+                res += ", HTTP status " + std::to_string(*failure.httpStatus);
+
+            return res;
         }
     } // namespace
 
@@ -257,14 +277,14 @@ namespace lms::feedback::listenBrainz
                     return;
                 }
 
-                scheduleExportRetry(context);
+                scheduleExportRetry(context, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
 
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void FeedbacksSynchronizer::scheduleExportRetry(UserContext& context)
+    void FeedbacksSynchronizer::scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure)
     {
         assert(_strand.running_in_this_thread());
 
@@ -275,14 +295,14 @@ namespace lms::feedback::listenBrainz
         else
             LOG(INFO, "Cannot send feedbacks, retrying in " << retryDelay.count() << " minutes");
 
-        context.exportState.nextRetry = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay };
+        context.exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
         publishStatus(context);
         context.exportState.retryTimer.expires_after(retryDelay);
         context.exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &context](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
-            context.exportState.nextRetry.reset();
+            context.exportState.retry.reset();
             publishStatus(context);
             sendNextFeedback(context);
         }));
@@ -309,7 +329,7 @@ namespace lms::feedback::listenBrainz
             // asked for by the user (backend turned on, token changed): no reason to wait for the end of a retry delay
             if (context.exportState.retryTimer.cancel() > 0)
             {
-                context.exportState.nextRetry.reset();
+                context.exportState.retry.reset();
                 publishStatus(context);
                 sendNextFeedback(context);
                 return;
@@ -332,12 +352,13 @@ namespace lms::feedback::listenBrainz
         assert(_strand.running_in_this_thread());
 
         SyncStatus status;
-        status.nextRetry = context.exportState.nextRetry;
+        status.retry = context.exportState.retry;
         if (context.import.state)
         {
             status.lastImport = SyncStatus::Import{
                 .state = *context.import.state,
                 .importedCount = context.import.importedFeedbackCount,
+                .failure = context.import.failure,
             };
         }
 
@@ -378,6 +399,7 @@ namespace lms::feedback::listenBrainz
         context.import.matchedFeedbackCount = 0;
         context.import.importedFeedbackCount = 0;
         context.import.pendingFeedbackCount = std::nullopt;
+        context.import.failure = std::nullopt;
         publishStatus(context);
 
         enqueValidateToken(context);
@@ -392,11 +414,12 @@ namespace lms::feedback::listenBrainz
         }));
     }
 
-    void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::string_view reason)
+    void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, reason = std::string{ reason }] {
-            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, failure] {
+            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << toLogString(failure) << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
             context.import.state = SyncStatus::Import::State::Failed;
+            context.import.failure = failure;
             publishStatus(context);
         }));
     }
@@ -417,19 +440,25 @@ namespace lms::feedback::listenBrainz
         request.relativeUrl = "/1/validate-token";
         request.headers = { { "Authorization", "Token " + listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
-            std::string listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
+            std::optional<std::string> listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenBrainzUserName = std::move(listenBrainzUserName), &context]() mutable {
-                context.import.listenBrainzUserName = std::move(listenBrainzUserName);
-                if (context.import.listenBrainzUserName.empty())
+                if (!listenBrainzUserName)
                 {
-                    onImportFailed(context, "token validation", "token refused or unreadable reply");
+                    onImportFailed(context, "token validation", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
+                if (listenBrainzUserName->empty())
+                {
+                    onImportFailed(context, "token validation", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::AccessRefused, .httpStatus = 200 });
+                    return;
+                }
+
+                context.import.listenBrainzUserName = std::move(*listenBrainzUserName);
                 enqueGetFeedbackCount(context);
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "token validation", describeRequestFailure(httpStatus));
+            onImportFailed(context, "token validation", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));
@@ -447,7 +476,7 @@ namespace lms::feedback::listenBrainz
             boost::asio::post(boost::asio::bind_executor(_strand, [this, feedbackCount, &context] {
                 if (!feedbackCount)
                 {
-                    onImportFailed(context, "feedback count", "unreadable reply");
+                    onImportFailed(context, "feedback count", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
 
@@ -464,7 +493,7 @@ namespace lms::feedback::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "feedback count", describeRequestFailure(httpStatus));
+            onImportFailed(context, "feedback count", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));
@@ -483,7 +512,7 @@ namespace lms::feedback::listenBrainz
                 const std::optional<std::size_t> fetchedFeedbackCount{ processGetFeedbacks(body, context) };
                 if (!fetchedFeedbackCount)
                 {
-                    onImportFailed(context, "feedbacks", "unreadable reply");
+                    onImportFailed(context, "feedbacks", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
 
@@ -502,7 +531,7 @@ namespace lms::feedback::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "feedbacks", describeRequestFailure(httpStatus));
+            onImportFailed(context, "feedbacks", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
 
         _client.sendGETRequest(std::move(request));

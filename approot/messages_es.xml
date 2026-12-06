@@ -449,7 +449,12 @@
 	<plural case="0">{1} escucha pendiente</plural>
 	<plural case="1">{1} escuchas pendientes</plural>
 </message>
-<message id="Lms.Settings.sync-detail-retry">próximo intento a las {1}</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, próximo intento a las {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">acceso denegado</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">límite diario alcanzado</message>
+<message id="Lms.Settings.sync-failure-server-error">error del servidor {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">servidor inaccesible</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">respuesta inesperada</message>
 <message id="Lms.Settings.sync-feedbacks">Feedbacks</message>
 <message id="Lms.Settings.sync-listens">Escuchas</message>
 <message id="Lms.Settings.sync-state-all-sent">Todo enviado</message>

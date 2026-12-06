@@ -450,7 +450,12 @@
 	<plural case="0">{1} 条收听记录等待发送</plural>
 	<plural case="1">{1} 条收听记录等待发送</plural>
 </message>
-<message id="Lms.Settings.sync-detail-retry">下次尝试时间 {1}</message>
+<message id="Lms.Settings.sync-detail-retry">{1}，下次尝试时间 {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">访问被拒绝</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">已达到每日上限</message>
+<message id="Lms.Settings.sync-failure-server-error">服务器错误 {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">无法连接服务器</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">意外的响应</message>
 <message id="Lms.Settings.sync-feedbacks">反馈</message>
 <message id="Lms.Settings.sync-listens">收听记录</message>
 <message id="Lms.Settings.sync-state-all-sent">已全部发送</message>

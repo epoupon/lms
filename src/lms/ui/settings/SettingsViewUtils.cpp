@@ -19,6 +19,7 @@
 
 #include "SettingsViewUtils.hpp"
 
+#include <cassert>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -114,15 +115,66 @@ namespace lms::ui::utils
                 t.bindString("detail", *detail, Wt::TextFormat::Plain);
         }
 
-        void bindSyncState(Wt::WTemplate& section, const std::optional<Wt::WDateTime>& nextRetry, std::size_t pendingCount, const std::string& pendingMessageKey)
+        Wt::WString getFailureText(const scrobbling::SyncStatus::Failure& failure)
         {
-            section.setCondition("if-failed", nextRetry.has_value());
-            section.setCondition("if-sending", !nextRetry && pendingCount > 0);
-            section.setCondition("if-all-sent", !nextRetry && pendingCount == 0);
+            Wt::WString res;
+            switch (failure.reason)
+            {
+            case scrobbling::SyncStatus::Failure::Reason::ServerUnreachable:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-server-unreachable");
+                break;
+            case scrobbling::SyncStatus::Failure::Reason::AccessRefused:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-access-refused");
+                break;
+            case scrobbling::SyncStatus::Failure::Reason::ServerError:
+                assert(failure.httpStatus);
+                res = Wt::WString::tr("Lms.Settings.sync-failure-server-error").arg(*failure.httpStatus);
+                break;
+            case scrobbling::SyncStatus::Failure::Reason::UnexpectedReply:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-unexpected-reply");
+                break;
+            case scrobbling::SyncStatus::Failure::Reason::DailyLimitReached:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-daily-limit-reached");
+                break;
+            }
+
+            return res;
+        }
+
+        Wt::WString getFailureText(const feedback::SyncStatus::Failure& failure)
+        {
+            Wt::WString res;
+            switch (failure.reason)
+            {
+            case feedback::SyncStatus::Failure::Reason::ServerUnreachable:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-server-unreachable");
+                break;
+            case feedback::SyncStatus::Failure::Reason::AccessRefused:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-access-refused");
+                break;
+            case feedback::SyncStatus::Failure::Reason::ServerError:
+                assert(failure.httpStatus);
+                res = Wt::WString::tr("Lms.Settings.sync-failure-server-error").arg(*failure.httpStatus);
+                break;
+            case feedback::SyncStatus::Failure::Reason::UnexpectedReply:
+                res = Wt::WString::tr("Lms.Settings.sync-failure-unexpected-reply");
+                break;
+            }
+
+            return res;
+        }
+
+        // Retry is scrobbling::SyncStatus::Retry or feedback::SyncStatus::Retry
+        template<typename Retry>
+        void bindSyncState(Wt::WTemplate& section, const std::optional<Retry>& retry, std::size_t pendingCount, const std::string& pendingMessageKey)
+        {
+            section.setCondition("if-failed", retry.has_value());
+            section.setCondition("if-sending", !retry && pendingCount > 0);
+            section.setCondition("if-all-sent", !retry && pendingCount == 0);
 
             std::optional<Wt::WString> detail;
-            if (nextRetry)
-                detail = Wt::WString::tr("Lms.Settings.sync-detail-retry").arg(toLocalTimeString(*nextRetry));
+            if (retry)
+                detail = Wt::WString::tr("Lms.Settings.sync-detail-retry").arg(getFailureText(retry->failure)).arg(toLocalTimeString(retry->dateTime));
             else if (pendingCount > 0)
                 detail = Wt::WString::trn(pendingMessageKey, pendingCount).arg(pendingCount);
             bindDetail(section, detail);
@@ -316,7 +368,7 @@ namespace lms::ui::utils
         const std::size_t pendingCount{ db::ListenBackendSync::getCount(session, params) };
 
         section.bindString("title", Wt::WString::tr("Lms.Settings.sync-listens"), Wt::TextFormat::Plain);
-        bindSyncState(section, status.nextRetry, pendingCount, "Lms.Settings.sync-detail-pending-listens");
+        bindSyncState(section, status.retry, pendingCount, "Lms.Settings.sync-detail-pending-listens");
     }
 
     void updateFeedbacksSyncSection(Wt::WTemplate& section, db::FeedbackBackend backend, const feedback::SyncStatus& status)
@@ -344,7 +396,7 @@ namespace lms::ui::utils
         const std::size_t pendingCount{ db::TrackFeedbackBackendSync::getCount(session, params) };
 
         section.bindString("title", Wt::WString::tr("Lms.Settings.sync-feedbacks"), Wt::TextFormat::Plain);
-        bindSyncState(section, status.nextRetry, pendingCount, "Lms.Settings.sync-detail-pending-feedbacks");
+        bindSyncState(section, status.retry, pendingCount, "Lms.Settings.sync-detail-pending-feedbacks");
     }
 
     void updateSyncImportStatus(Wt::WTemplate& status, const std::optional<scrobbling::SyncStatus::Import>& listensImport, const std::optional<feedback::SyncStatus::Import>& feedbacksImport)
@@ -370,7 +422,14 @@ namespace lms::ui::utils
             if (listensRunning && listensImport->reachedDateTime.isValid())
                 detail = Wt::WString::tr("Lms.Settings.sync-detail-importing-back-to").arg(toLocalDateString(listensImport->reachedDateTime));
         }
-        else if (!failed)
+        else if (failed)
+        {
+            if (listensFailed && listensImport->failure)
+                detail = getFailureText(*listensImport->failure);
+            else if (feedbacksFailed && feedbacksImport->failure)
+                detail = getFailureText(*feedbacksImport->failure);
+        }
+        else
         {
             // feedbacks are few: only new listens are worth a count
             const std::size_t listenCount{ listensImport ? listensImport->importedCount : 0 };

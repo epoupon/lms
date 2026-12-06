@@ -37,7 +37,7 @@ namespace lms::db
 namespace lms::feedback::listenBrainz::utils
 {
     std::string getListenBrainzToken(db::ISession& session, db::UserId userId);
-    std::string parseValidateToken(std::string_view msgBody);
+    std::optional<std::string> parseValidateToken(std::string_view msgBody); // name of the user the token belongs to, empty if the token is refused, nullopt if the reply cannot be read
 
     // See https://listenbrainz.readthedocs.io/en/latest/users/api/recordings.html
     int toLBScore(db::FeedbackValue value);

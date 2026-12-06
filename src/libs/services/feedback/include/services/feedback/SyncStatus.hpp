@@ -29,7 +29,35 @@ namespace lms::feedback
     // What a backend is doing for a user: the feedbacks it holds are in the database
     struct SyncStatus
     {
-        std::optional<Wt::WDateTime> nextRetry; // set while sending waits after a failure
+        struct Failure
+        {
+            enum class Reason
+            {
+                ServerUnreachable, // no reply
+                AccessRefused,     // credentials refused
+                ServerError,       // any other HTTP error status
+                UnexpectedReply,   // a reply that cannot be understood
+            };
+
+            Reason reason;
+            std::optional<int> httpStatus; // unset if no reply was received
+
+            static Failure fromHttpStatus(std::optional<int> httpStatus)
+            {
+                if (!httpStatus)
+                    return Failure{ .reason = Reason::ServerUnreachable, .httpStatus = std::nullopt };
+                if (*httpStatus == 401 || *httpStatus == 403)
+                    return Failure{ .reason = Reason::AccessRefused, .httpStatus = httpStatus };
+                return Failure{ .reason = Reason::ServerError, .httpStatus = httpStatus };
+            }
+        };
+
+        struct Retry
+        {
+            Failure failure;        // why the last send failed
+            Wt::WDateTime dateTime; // when sending starts again
+        };
+        std::optional<Retry> retry; // set while sending waits after a failure
 
         struct Import
         {
@@ -41,7 +69,8 @@ namespace lms::feedback
             };
 
             State state{ State::Running };
-            std::size_t importedCount{}; // feedbacks created or changed in the library, not those already there with the same value
+            std::size_t importedCount{};    // feedbacks created or changed in the library, not those already there with the same value
+            std::optional<Failure> failure; // set if the import failed
         };
         std::optional<Import> lastImport; // unset if no import ran since startup
     };

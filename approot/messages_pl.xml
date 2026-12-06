@@ -483,7 +483,12 @@
 	<plural case="1">{1} odsłuchy oczekują</plural>
 	<plural case="2">{1} odsłuchów oczekuje</plural>
 </message>
-<message id="Lms.Settings.sync-detail-retry">następna próba o {1}</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, następna próba o {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">odmowa dostępu</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">osiągnięto dzienny limit</message>
+<message id="Lms.Settings.sync-failure-server-error">błąd serwera {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">serwer nieosiągalny</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">nieoczekiwana odpowiedź</message>
 <message id="Lms.Settings.sync-feedbacks">Feedbacki</message>
 <message id="Lms.Settings.sync-listens">Odsłuchy</message>
 <message id="Lms.Settings.sync-state-all-sent">Wszystko wysłane</message>

@@ -19,6 +19,10 @@
 
 #pragma once
 
+#include <optional>
+#include <string>
+#include <string_view>
+
 #include "core/ILogger.hpp"
 
 #include "database/objects/UserId.hpp"
@@ -33,5 +37,5 @@ namespace lms::db
 namespace lms::scrobbling::listenBrainz::utils
 {
     std::string getListenBrainzToken(db::ISession& session, db::UserId userId);
-    std::string parseValidateToken(std::string_view msgBody);
+    std::optional<std::string> parseValidateToken(std::string_view msgBody); // name of the user the token belongs to, empty if the token is refused, nullopt if the reply cannot be read
 } // namespace lms::scrobbling::listenBrainz::utils

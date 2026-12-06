@@ -42,26 +42,33 @@ namespace lms::feedback::listenBrainz::utils
         return res;
     }
 
-    std::string parseValidateToken(std::string_view msgBody)
+    std::optional<std::string> parseValidateToken(std::string_view msgBody)
     {
-        std::string listenBrainzUserName;
-
-        Wt::Json::ParseError error;
-        Wt::Json::Object root;
-        if (!Wt::Json::parse(std::string{ msgBody }, root, error))
+        try
         {
-            LOG(ERROR, "Cannot parse 'validate-token' result: " << error.what());
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            if (!root.get("valid").orIfNull(false))
+            {
+                LOG(INFO, "Invalid listenbrainz user");
+                return std::string{};
+            }
+
+            std::string listenBrainzUserName{ root.get("user_name").orIfNull("") };
+            if (listenBrainzUserName.empty())
+            {
+                LOG(ERROR, "Cannot parse 'validate-token' result: no user name");
+                return std::nullopt;
+            }
+
             return listenBrainzUserName;
         }
-
-        if (!root.get("valid").orIfNull(false))
+        catch (const Wt::WException& e)
         {
-            LOG(INFO, "Invalid listenbrainz user");
-            return listenBrainzUserName;
+            LOG(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            return std::nullopt;
         }
-
-        listenBrainzUserName = root.get("user_name").orIfNull("");
-        return listenBrainzUserName;
     }
 
     int toLBScore(db::FeedbackValue value)
