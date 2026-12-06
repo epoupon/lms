@@ -27,7 +27,7 @@
 #include "database/objects/Track.hpp"
 #include "database/objects/TrackArtistLink.hpp"
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::scrobbling::listenBrainz
 {

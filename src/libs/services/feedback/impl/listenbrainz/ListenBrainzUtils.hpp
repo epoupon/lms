@@ -27,6 +27,8 @@
 #include "database/objects/Types.hpp"
 #include "database/objects/UserId.hpp"
 
+#include "services/feedback/SyncStatus.hpp"
+
 #define LOG(sev, message) LMS_LOG(FEEDBACK, sev, "[listenbrainz] " << message)
 
 namespace lms::db
@@ -46,4 +48,6 @@ namespace lms::feedback::listenBrainz::utils
 
     // ListenBrainz's recording-feedback endpoint only supports recordings that have a recording MBID
     bool canBeFeedbacked(db::ISession& session, db::TrackId trackId);
+
+    std::string toString(const SyncStatus::Failure& failure);
 } // namespace lms::feedback::listenBrainz::utils

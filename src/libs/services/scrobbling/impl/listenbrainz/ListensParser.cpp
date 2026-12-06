@@ -26,7 +26,7 @@
 
 #include "core/ILogger.hpp"
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::scrobbling::listenBrainz
 {

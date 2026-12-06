@@ -26,7 +26,7 @@
 #include "database/ISession.hpp"
 #include "database/objects/Track.hpp"
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::feedback::listenBrainz
 {

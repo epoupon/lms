@@ -45,6 +45,7 @@
 #include "database/objects/TrackArtistLink.hpp"
 #include "database/objects/User.hpp"
 
+#include "ListenBrainzUtils.hpp"
 #include "ListensParser.hpp"
 #include "Utils.hpp"
 
@@ -170,34 +171,6 @@ namespace lms::scrobbling::listenBrainz
                 LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse listen count response: " << e.what());
                 return std::nullopt;
             }
-        }
-
-        std::string toLogString(const SyncStatus::Failure& failure)
-        {
-            std::string res;
-            switch (failure.reason)
-            {
-            case SyncStatus::Failure::Reason::ServerUnreachable:
-                res = "server unreachable";
-                break;
-            case SyncStatus::Failure::Reason::AccessRefused:
-                res = "access refused";
-                break;
-            case SyncStatus::Failure::Reason::ServerError:
-                res = "server error";
-                break;
-            case SyncStatus::Failure::Reason::UnexpectedReply:
-                res = "unexpected reply";
-                break;
-            case SyncStatus::Failure::Reason::DailyLimitReached:
-                res = "daily limit reached";
-                break;
-            }
-
-            if (failure.httpStatus)
-                res += ", HTTP status " + std::to_string(*failure.httpStatus);
-
-            return res;
         }
 
         db::TrackId tryGetMatchingTrack(db::ISession& session, const Listen& listen)
@@ -511,7 +484,7 @@ namespace lms::scrobbling::listenBrainz
             // likely not from ListenBrainz (proxy, captive portal...): the listen may not have been received
             const bool accepted{ utils::isStatusOk(msg.body()) };
             if (!accepted)
-                LMS_LOG_LISTENBRAINZ(WARNING, "Cannot understand the reply to a sent listen, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+                LMS_LOG_LISTENBRAINZ(WARNING, "Unexpected reply to a sent listen: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
 
             boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, accepted, &context] {
                 if (!accepted)
@@ -544,9 +517,9 @@ namespace lms::scrobbling::listenBrainz
         const std::size_t failureCount{ context.exportState.consecutiveFailures++ };
         const std::chrono::minutes retryDelay{ getExportRetryDelay(failureCount) };
         if (failureCount == maxExportRetryDoublings)
-            LMS_LOG_LISTENBRAINZ(WARNING, "Still cannot send listens for user " << context.userId.toString() << ", now retrying every " << retryDelay.count() << " minutes: is the server down or misconfigured?");
+            LMS_LOG_LISTENBRAINZ(WARNING, "Still cannot send listens for user " << context.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), now retrying every " << retryDelay.count() << " minutes");
         else
-            LMS_LOG_LISTENBRAINZ(INFO, "Cannot send listens, retrying in " << retryDelay.count() << " minutes");
+            LMS_LOG_LISTENBRAINZ(INFO, "Cannot send listens for user " << context.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), retrying in " << retryDelay.count() << " minutes");
 
         context.exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
         publishStatus(context);
@@ -607,7 +580,7 @@ namespace lms::scrobbling::listenBrainz
             if (context.import.pendingListenCount)
                 fetched << " of " << *context.import.pendingListenCount;
 
-            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << toLogString(failure) << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
+            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << scrobbling::utils::toString(failure) << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
             context.import.state = SyncStatus::Import::State::Failed;
             context.import.failure = failure;
             publishStatus(context);

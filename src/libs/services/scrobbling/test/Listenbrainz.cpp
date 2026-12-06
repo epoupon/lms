@@ -19,8 +19,8 @@
 
 #include <gtest/gtest.h>
 
+#include "listenbrainz/ListenBrainzUtils.hpp"
 #include "listenbrainz/ListensParser.hpp"
-#include "listenbrainz/Utils.hpp"
 
 namespace lms::scrobbling::listenBrainz::tests
 {

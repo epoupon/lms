@@ -42,7 +42,7 @@
 #include "database/objects/User.hpp"
 
 #include "FeedbacksParser.hpp"
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::feedback::listenBrainz
 {
@@ -85,31 +85,6 @@ namespace lms::feedback::listenBrainz
                 LOG(ERROR, "Cannot parse feedback count response: " << e.what());
                 return std::nullopt;
             }
-        }
-
-        std::string toLogString(const SyncStatus::Failure& failure)
-        {
-            std::string res;
-            switch (failure.reason)
-            {
-            case SyncStatus::Failure::Reason::ServerUnreachable:
-                res = "server unreachable";
-                break;
-            case SyncStatus::Failure::Reason::AccessRefused:
-                res = "access refused";
-                break;
-            case SyncStatus::Failure::Reason::ServerError:
-                res = "server error";
-                break;
-            case SyncStatus::Failure::Reason::UnexpectedReply:
-                res = "unexpected reply";
-                break;
-            }
-
-            if (failure.httpStatus)
-                res += ", HTTP status " + std::to_string(*failure.httpStatus);
-
-            return res;
         }
     } // namespace
 
@@ -262,7 +237,7 @@ namespace lms::feedback::listenBrainz
             // likely not from ListenBrainz (proxy, captive portal...): the feedback may not have been received
             const bool accepted{ utils::isStatusOk(msg.body()) };
             if (!accepted)
-                LOG(WARNING, "Cannot understand the reply to a sent feedback, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+                LOG(WARNING, "Unexpected reply to a sent feedback: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
 
             boost::asio::post(boost::asio::bind_executor(_strand, [this, id, value, accepted, &context] {
                 if (!accepted)
@@ -294,9 +269,9 @@ namespace lms::feedback::listenBrainz
         const std::size_t failureCount{ context.exportState.consecutiveFailures++ };
         const std::chrono::minutes retryDelay{ getExportRetryDelay(failureCount) };
         if (failureCount == maxExportRetryDoublings)
-            LOG(WARNING, "Still cannot send feedbacks for user " << context.userId.toString() << ", now retrying every " << retryDelay.count() << " minutes: is the server down or misconfigured?");
+            LOG(WARNING, "Still cannot send feedbacks for user " << context.userId.toString() << " (" << utils::toString(failure) << "), now retrying every " << retryDelay.count() << " minutes");
         else
-            LOG(INFO, "Cannot send feedbacks, retrying in " << retryDelay.count() << " minutes");
+            LOG(INFO, "Cannot send feedbacks for user " << context.userId.toString() << " (" << utils::toString(failure) << "), retrying in " << retryDelay.count() << " minutes");
 
         context.exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
         publishStatus(context);
@@ -420,7 +395,7 @@ namespace lms::feedback::listenBrainz
     void FeedbacksSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure)
     {
         boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, failure] {
-            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << toLogString(failure) << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
+            LOG(WARNING, "Feedback import stopped early for user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << utils::toString(failure) << "), fetched: " << context.import.fetchedFeedbackCount << ", matched: " << context.import.matchedFeedbackCount << ", imported: " << context.import.importedFeedbackCount);
             context.import.state = SyncStatus::Import::State::Failed;
             context.import.failure = failure;
             publishStatus(context);

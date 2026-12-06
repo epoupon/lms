@@ -17,16 +17,15 @@
  * along with LMS.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 #include <Wt/Json/Object.h>
 #include <Wt/Json/Parser.h>
 
 #include "database/ISession.hpp"
-#include "database/objects/Track.hpp"
 #include "database/objects/User.hpp"
 
-namespace lms::feedback::listenBrainz::utils
+namespace lms::scrobbling::listenBrainz::utils
 {
     std::string getListenBrainzToken(db::ISession& session, db::UserId userId)
     {
@@ -36,7 +35,7 @@ namespace lms::feedback::listenBrainz::utils
             auto transaction{ session.createReadTransaction() };
 
             if (const std::optional<db::User> user{ db::User::find(session, userId) })
-                res = std::string{ user->getListenBrainzToken() };
+                res = user->getListenBrainzToken();
         }
 
         return res;
@@ -51,14 +50,14 @@ namespace lms::feedback::listenBrainz::utils
 
             if (!root.get("valid").orIfNull(false))
             {
-                LOG(INFO, "Invalid listenbrainz user");
+                LMS_LOG_LISTENBRAINZ(INFO, "Invalid listenbrainz user");
                 return std::string{};
             }
 
             std::string listenBrainzUserName{ root.get("user_name").orIfNull("") };
             if (listenBrainzUserName.empty())
             {
-                LOG(ERROR, "Cannot parse 'validate-token' result: no user name");
+                LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: no user name");
                 return std::nullopt;
             }
 
@@ -66,7 +65,7 @@ namespace lms::feedback::listenBrainz::utils
         }
         catch (const Wt::WException& e)
         {
-            LOG(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: " << e.what());
             return std::nullopt;
         }
     }
@@ -86,51 +85,4 @@ namespace lms::feedback::listenBrainz::utils
             return false;
         }
     }
-
-    int toLBScore(db::FeedbackValue value)
-    {
-        switch (value)
-        {
-        case db::FeedbackValue::Loved:
-            return 1;
-        case db::FeedbackValue::Hated:
-            return -1;
-        case db::FeedbackValue::None:
-            break;
-        }
-
-        return 0;
-    }
-
-    std::optional<db::FeedbackValue> fromLBScore(int score)
-    {
-        switch (score)
-        {
-        case 1:
-            return db::FeedbackValue::Loved;
-        case -1:
-            return db::FeedbackValue::Hated;
-        case 0:
-            return db::FeedbackValue::None;
-        default:
-            return std::nullopt;
-        }
-    }
-
-    bool canBeFeedbacked(db::ISession& session, db::TrackId trackId)
-    {
-        auto transaction{ session.createReadTransaction() };
-
-        const std::optional<db::Track> track{ db::Track::find(session, trackId) };
-        if (!track)
-            return false;
-
-        if (!track->getRecordingMBID())
-        {
-            LOG(DEBUG, "Track cannot be fed back: no recording MBID");
-            return false;
-        }
-
-        return true;
-    }
-} // namespace lms::feedback::listenBrainz::utils
+} // namespace lms::scrobbling::listenBrainz::utils

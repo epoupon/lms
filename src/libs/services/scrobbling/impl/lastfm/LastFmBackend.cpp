@@ -30,7 +30,7 @@
 #include "database/objects/Track.hpp"
 #include "database/objects/User.hpp"
 
-#include "Utils.hpp"
+#include "LastFmUtils.hpp"
 
 namespace lms::scrobbling::lastFm
 {

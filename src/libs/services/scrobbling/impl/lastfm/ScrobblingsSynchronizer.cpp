@@ -37,6 +37,7 @@
 #include "database/objects/TrackArtistLink.hpp"
 #include "database/objects/User.hpp"
 
+#include "LastFmUtils.hpp"
 #include "Utils.hpp"
 
 namespace lms::scrobbling::lastFm
@@ -283,7 +284,6 @@ namespace lms::scrobbling::lastFm
             return true;
 
         case utils::ScrobbleIgnoredCode::DailyLimitExceeded:
-            LMS_LOG_LASTFM(WARNING, "Scrobble deferred, will retry later" << detail);
             return false;
 
         case utils::ScrobbleIgnoredCode::ArtistIgnored:
@@ -395,7 +395,7 @@ namespace lms::scrobbling::lastFm
             const auto results{ utils::parseScrobbleResults(msg.body(), batchSyncIds.size()) };
             // likely not from Last.fm (proxy, captive portal...), which reports its errors with an HTTP error status
             if (results.size() != batchSyncIds.size())
-                LMS_LOG_LASTFM(WARNING, "Cannot understand the response to a scrobble batch, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+                LMS_LOG_LASTFM(WARNING, "Unexpected reply to a scrobble batch: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
 
             boost::asio::post(boost::asio::bind_executor(_strand, [this, batchSyncIds, results, &exportState] {
                 if (results.size() != batchSyncIds.size())
@@ -439,9 +439,9 @@ namespace lms::scrobbling::lastFm
         const std::size_t failureCount{ exportState.consecutiveFailures++ };
         const std::chrono::minutes retryDelay{ getExportRetryDelay(failureCount) };
         if (failureCount == maxExportRetryDoublings)
-            LMS_LOG_LASTFM(WARNING, "Still cannot send scrobbles for user " << exportState.userId.toString() << ", now retrying every " << retryDelay.count() << " minutes: is Last.fm down or the account link broken?");
+            LMS_LOG_LASTFM(WARNING, "Still cannot send scrobbles for user " << exportState.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), now retrying every " << retryDelay.count() << " minutes");
         else
-            LMS_LOG_LASTFM(INFO, "Cannot send scrobbles, retrying in " << retryDelay.count() << " minutes");
+            LMS_LOG_LASTFM(INFO, "Cannot send scrobbles for user " << exportState.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), retrying in " << retryDelay.count() << " minutes");
 
         exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
         publishStatus(exportState);

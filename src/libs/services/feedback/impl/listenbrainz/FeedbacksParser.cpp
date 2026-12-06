@@ -25,7 +25,7 @@
 #include <Wt/Json/Value.h>
 
 #include "Exception.hpp"
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::feedback::listenBrainz
 {

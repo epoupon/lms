@@ -35,7 +35,7 @@
 #include "services/scrobbling/Listen.hpp"
 #include "services/scrobbling/SyncStatus.hpp"
 
-#include "Utils.hpp"
+#include "LastFmUtils.hpp"
 
 namespace lms
 {
