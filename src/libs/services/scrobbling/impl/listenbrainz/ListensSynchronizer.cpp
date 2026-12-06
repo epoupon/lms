@@ -59,22 +59,6 @@ namespace lms::scrobbling::listenBrainz
             return std::chrono::minutes{ 1 << std::min(consecutiveFailures, maxExportRetryDoublings) };
         }
 
-        // Sending this listen again cannot work: anything else is retried
-        bool isListenRejected(std::optional<int> httpStatus)
-        {
-            if (!httpStatus)
-                return false;
-
-            switch (*httpStatus)
-            {
-            case 400: // invalid listen
-            case 409: // Maloja: timestamp already used by another track
-                return true;
-            default:
-                return false;
-            }
-        }
-
         struct Artist
         {
             std::string name;
@@ -543,17 +527,10 @@ namespace lms::scrobbling::listenBrainz
                 sendNextListen(context);
             }));
         };
-        request.onFailureFunc = [this, syncId, &context](std::optional<int> httpStatus) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, httpStatus, &context] {
-                if (!isListenRejected(httpStatus))
-                {
-                    scheduleExportRetry(context, SyncStatus::Failure::fromHttpStatus(httpStatus));
-                    return;
-                }
-
-                LMS_LOG_LISTENBRAINZ(ERROR, "Server rejected a listen (HTTP status " << *httpStatus << "): dropping it");
-                dropSync(syncId);
-                sendNextListen(context);
+        // a refusal (400, 409) is retried too: a wrong setup (proxy page, unknown token on a compatible server...) answers the same for every listen, and dropping would lose them all
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, httpStatus, &context] {
+                scheduleExportRetry(context, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
 

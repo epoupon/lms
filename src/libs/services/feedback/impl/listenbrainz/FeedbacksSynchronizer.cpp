@@ -277,17 +277,9 @@ namespace lms::feedback::listenBrainz
                 sendNextFeedback(context);
             }));
         };
-        request.onFailureFunc = [this, id, &context](std::optional<int> httpStatus) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, id, httpStatus, &context] {
-                // invalid feedback (unknown recording MBID...): sending it again cannot work
-                if (httpStatus == 400)
-                {
-                    LOG(ERROR, "Server rejected a feedback (HTTP status 400): dropping it");
-                    dropFeedback(id);
-                    sendNextFeedback(context);
-                    return;
-                }
-
+        // a refusal (400) is retried too: a wrong setup (proxy page...) answers the same for every feedback, and dropping would lose them all
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, httpStatus, &context] {
                 scheduleExportRetry(context, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
