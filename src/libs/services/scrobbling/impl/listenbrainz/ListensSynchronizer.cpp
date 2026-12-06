@@ -522,8 +522,19 @@ namespace lms::scrobbling::listenBrainz
         request.message.addBodyText(bodyText);
         request.message.addHeader("Authorization", "Token " + listenBrainzToken);
         request.message.addHeader("Content-Type", "application/json");
-        request.onSuccessFunc = [this, syncId, &context](const Wt::Http::Message&) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, &context] {
+        request.onSuccessFunc = [this, syncId, &context](const Wt::Http::Message& msg) {
+            // likely not from ListenBrainz (proxy, captive portal...): the listen may not have been received
+            const bool accepted{ utils::isStatusOk(msg.body()) };
+            if (!accepted)
+                LMS_LOG_LISTENBRAINZ(WARNING, "Cannot understand the reply to a sent listen, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, accepted, &context] {
+                if (!accepted)
+                {
+                    scheduleExportRetry(context, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
+                    return;
+                }
+
                 if (markListenSynchronized(syncId) && context.listenCount)
                     (*context.listenCount)++;
 

@@ -38,4 +38,5 @@ namespace lms::scrobbling::listenBrainz::utils
 {
     std::string getListenBrainzToken(db::ISession& session, db::UserId userId);
     std::optional<std::string> parseValidateToken(std::string_view msgBody); // name of the user the token belongs to, empty if the token is refused, nullopt if the reply cannot be read
+    bool isStatusOk(std::string_view msgBody);                               // true if the reply is {"status": "ok"}, as ListenBrainz sends when it accepts a submission
 } // namespace lms::scrobbling::listenBrainz::utils

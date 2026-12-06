@@ -20,9 +20,18 @@
 #include <gtest/gtest.h>
 
 #include "listenbrainz/ListensParser.hpp"
+#include "listenbrainz/Utils.hpp"
 
 namespace lms::scrobbling::listenBrainz::tests
 {
+    TEST(Listenbrainz, isStatusOk)
+    {
+        EXPECT_TRUE(utils::isStatusOk(R"({"status": "ok"})"));
+        EXPECT_FALSE(utils::isStatusOk(R"({"status": "error"})"));
+        EXPECT_FALSE(utils::isStatusOk(R"({"status": 1})"));
+        EXPECT_FALSE(utils::isStatusOk("<html><body>Please wait...</body></html>"));
+    }
+
     TEST(Listenbrainz, parseListens_unreadable)
     {
         EXPECT_FALSE(ListensParser::parse(""));

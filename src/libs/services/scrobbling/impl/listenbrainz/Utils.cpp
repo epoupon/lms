@@ -69,4 +69,20 @@ namespace lms::scrobbling::listenBrainz::utils
             return std::nullopt;
         }
     }
+
+    bool isStatusOk(std::string_view msgBody)
+    {
+        try
+        {
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            const std::string status{ root.get("status").orIfNull("") };
+            return status == "ok";
+        }
+        catch (const Wt::WException&)
+        {
+            return false;
+        }
+    }
 } // namespace lms::scrobbling::listenBrainz::utils

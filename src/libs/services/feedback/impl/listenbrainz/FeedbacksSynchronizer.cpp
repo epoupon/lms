@@ -258,8 +258,19 @@ namespace lms::feedback::listenBrainz
         request.message.addHeader("Authorization", "Token " + listenBrainzToken);
         request.message.addBodyText(Wt::Json::serialize(feedbackToJsonPayload(recordingMBID, value)));
         request.message.addHeader("Content-Type", "application/json");
-        request.onSuccessFunc = [this, id, value, &context](const Wt::Http::Message&) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, id, value, &context] {
+        request.onSuccessFunc = [this, id, value, &context](const Wt::Http::Message& msg) {
+            // likely not from ListenBrainz (proxy, captive portal...): the feedback may not have been received
+            const bool accepted{ utils::isStatusOk(msg.body()) };
+            if (!accepted)
+                LOG(WARNING, "Cannot understand the reply to a sent feedback, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, id, value, accepted, &context] {
+                if (!accepted)
+                {
+                    scheduleExportRetry(context, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
+                    return;
+                }
+
                 onFeedbackSent(id, value);
 
                 context.exportState.consecutiveFailures = 0;
