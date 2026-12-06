@@ -120,6 +120,11 @@ namespace lms::scrobbling::lastFm::utils::tests
         EXPECT_EQ(parseAuthToken(R"({"other":"value"})"), "");
     }
 
+    TEST(LastFmUtils, parseAuthToken_wrong_type)
+    {
+        EXPECT_EQ(parseAuthToken(R"({"token":5})"), "");
+    }
+
     TEST(LastFmUtils, parseSessionKey_valid)
     {
         EXPECT_EQ(parseSessionKey(R"({"session":{"key":"xyz789","name":"user"}})"), "xyz789");

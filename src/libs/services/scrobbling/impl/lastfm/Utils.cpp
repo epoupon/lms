@@ -117,7 +117,15 @@ namespace lms::scrobbling::lastFm::utils
             return {};
         }
 
-        return static_cast<std::string>(root.get("token").orIfNull(""));
+        try
+        {
+            return static_cast<std::string>(root.get("token").orIfNull(""));
+        }
+        catch (const Wt::WException& e)
+        {
+            LMS_LOG_LASTFM(ERROR, "Cannot extract token: " << e.what());
+            return {};
+        }
     }
 
     std::string parseSessionKey(std::string_view msgBody)
