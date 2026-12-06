@@ -51,7 +51,7 @@ namespace lms::core::http
             Continue,
             Abort,
         };
-        using OnChunkReceived = std::function<ChunckReceivedResult(std::span<const std::byte> chunk)>; // return false to stop (onFailureFunc callback will be called)
+        using OnChunkReceived = std::function<ChunckReceivedResult(std::span<const std::byte> chunk)>; // return Abort to stop receiving: the request then ends with onAbortFunc, as with abortAllRequests (chunks already received may still be passed)
         OnChunkReceived onChunkReceived;
 
         // Called before each attempt to send the request: a request refused for the server's rate limit (429) is sent again and streams the whole body again, so chunks received before must be discarded
