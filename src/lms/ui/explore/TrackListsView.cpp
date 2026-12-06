@@ -57,6 +57,8 @@ namespace lms::ui
             });
         }
 
+        bindWidget("add-filter", filters.createAddFilterButton());
+
         Wt::WLineEdit* searchEdit{ bindNew<Wt::WLineEdit>("search") };
         searchEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.search-placeholder"));
         searchEdit->textInput().connect([this, searchEdit] {

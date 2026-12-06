@@ -37,6 +37,7 @@
 #include "audio/TranscodeTypes.hpp"
 
 #include "database/objects/Artist.hpp"
+#include "database/objects/Cluster.hpp"
 #include "database/objects/Types.hpp"
 
 #include "explore/Filters.hpp"
@@ -58,11 +59,12 @@ namespace lms::ui::utils
     std::unique_ptr<Wt::WImage> createArtworkImage(db::ArtworkId artworkId, ArtworkResource::DefaultArtworkType type, ArtworkResource::Size size);
     std::unique_ptr<Wt::WImage> createDefaultArtworkImage(ArtworkResource::DefaultArtworkType type);
 
-    // nullptr if the value no longer exists
-    std::unique_ptr<Wt::WInteractWidget> createFilterValue(const Filters::Value& value);
+    // Clicking it selects the value in filters. nullptr if the value no longer exists
+    std::unique_ptr<Wt::WInteractWidget> createTag(const FilterValue& value, Filters& filters);
     // nullptr if one of the values no longer exists
-    std::unique_ptr<Wt::WInteractWidget> createFilter(std::span<const Filters::Value> values, Filters::Match match);
-    std::unique_ptr<Wt::WContainerWidget> createFilterClustersForTrack(const db::Track& track, Filters& filters);
+    std::unique_ptr<Wt::WInteractWidget> createFilter(std::span<const FilterValue> values, Filters::Match match);
+    // A tag per cluster, type by type: params is used to find the clusters of each type
+    void addClusterTags(Wt::WContainerWidget& container, db::Cluster::FindParameters params, Filters& filters);
 
     std::unique_ptr<Wt::WAnchor> createArtistAnchor(const db::Artist& artist, bool setText = true);
     Wt::WLink createReleaseLink(const db::Release& release);

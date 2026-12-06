@@ -45,7 +45,6 @@
 #include "ModalManager.hpp"
 #include "Utils.hpp"
 #include "common/Template.hpp"
-#include "explore/Filters.hpp"
 #include "explore/PlayQueueController.hpp"
 #include "resource/ArtworkResource.hpp"
 #include "resource/DownloadResource.hpp"
@@ -110,9 +109,7 @@ namespace lms::ui::trackListHelpers
         {
             Wt::WContainerWidget* genreContainer{ trackInfo->bindNew<Wt::WContainerWidget>("genres") };
             db::Genre::find(LmsApp->getDbSession(), db::Genre::FindParameters{}.setTrack(trackId), [&](const db::Genre& genre) {
-                const db::GenreId genreId{ genre.getId() };
-                Wt::WInteractWidget* entry{ genreContainer->addWidget(utils::createFilterValue(genreId)) };
-                entry->clicked().connect([&filters, genreId] { filters.set(genreId); });
+                genreContainer->addWidget(utils::createTag(genre.getId(), filters));
             });
             if (const int count{ genreContainer->count() }; count > 0)
             {
@@ -124,9 +121,7 @@ namespace lms::ui::trackListHelpers
         {
             Wt::WContainerWidget* groupingContainer{ trackInfo->bindNew<Wt::WContainerWidget>("groupings") };
             db::Grouping::find(LmsApp->getDbSession(), db::Grouping::FindParameters{}.setTrack(trackId), [&](const db::Grouping& grouping) {
-                const db::GroupingId groupingId{ grouping.getId() };
-                Wt::WInteractWidget* entry{ groupingContainer->addWidget(utils::createFilterValue(groupingId)) };
-                entry->clicked().connect([&filters, groupingId] { filters.set(groupingId); });
+                groupingContainer->addWidget(utils::createTag(grouping.getId(), filters));
             });
             if (const int count{ groupingContainer->count() }; count > 0)
             {
@@ -138,9 +133,7 @@ namespace lms::ui::trackListHelpers
         {
             Wt::WContainerWidget* languageContainer{ trackInfo->bindNew<Wt::WContainerWidget>("languages") };
             db::Language::find(LmsApp->getDbSession(), db::Language::FindParameters{}.setTrack(trackId), [&](const db::Language& language) {
-                const db::LanguageId languageId{ language.getId() };
-                Wt::WInteractWidget* entry{ languageContainer->addWidget(utils::createFilterValue(languageId)) };
-                entry->clicked().connect([&filters, languageId] { filters.set(languageId); });
+                languageContainer->addWidget(utils::createTag(language.getId(), filters));
             });
             if (const int count{ languageContainer->count() }; count > 0)
             {
@@ -152,9 +145,7 @@ namespace lms::ui::trackListHelpers
         {
             Wt::WContainerWidget* moodContainer{ trackInfo->bindNew<Wt::WContainerWidget>("moods") };
             db::Mood::find(LmsApp->getDbSession(), db::Mood::FindParameters{}.setTrack(trackId), [&](const db::Mood& mood) {
-                const db::MoodId moodId{ mood.getId() };
-                Wt::WInteractWidget* entry{ moodContainer->addWidget(utils::createFilterValue(moodId)) };
-                entry->clicked().connect([&filters, moodId] { filters.set(moodId); });
+                moodContainer->addWidget(utils::createTag(mood.getId(), filters));
             });
             if (const int count{ moodContainer->count() }; count > 0)
             {
@@ -163,7 +154,8 @@ namespace lms::ui::trackListHelpers
             }
         }
 
-        Wt::WContainerWidget* clusterContainer{ trackInfo->bindWidget("clusters", utils::createFilterClustersForTrack(*track, filters)) };
+        Wt::WContainerWidget* clusterContainer{ trackInfo->bindNew<Wt::WContainerWidget>("clusters") };
+        utils::addClusterTags(*clusterContainer, db::Cluster::FindParameters{}.setTrack(trackId).setSortMethod(db::ClusterSortMethod::Name).setRange(db::Range{ 0, 3 }), filters);
         if (clusterContainer->count() > 0)
             trackInfo->setCondition("if-has-clusters", true);
 

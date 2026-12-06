@@ -17,6 +17,7 @@
 		<div class="d-flex">
 			${search class="form-control form-control-sm me-1" type="search"}
 			${sort-mode}
+			${add-filter class="ms-1"}
 		</div>
 	</div>
 	${tracks}

@@ -19,17 +19,17 @@
 
 #include "Explore.hpp"
 
+#include <map>
+#include <string>
+
 #include <Wt/WApplication.h>
 #include <Wt/WStackedWidget.h>
 
 #include "ArtistView.hpp"
-#include "ArtistsView.hpp"
+#include "FilteredLists.hpp"
 #include "Filters.hpp"
 #include "ReleaseView.hpp"
-#include "ReleasesView.hpp"
 #include "TrackListView.hpp"
-#include "TrackListsView.hpp"
-#include "TracksView.hpp"
 
 namespace lms::ui
 {
@@ -39,23 +39,20 @@ namespace lms::ui
         {
             enum Idx
             {
-                IdxArtists = 0,
+                IdxFilteredLists = 0,
                 IdxArtist,
-                IdxTrackLists,
-                IdxTrackList,
-                IdxReleases,
                 IdxRelease,
-                IdxTracks,
+                IdxTrackList,
             };
 
             static const std::map<std::string, int> indexes = {
-                { "/artists", IdxArtists },
+                { "/artists", IdxFilteredLists },
+                { "/releases", IdxFilteredLists },
+                { "/tracks", IdxFilteredLists },
+                { "/tracklists", IdxFilteredLists },
                 { "/artist", IdxArtist },
-                { "/tracklists", IdxTrackLists },
-                { "/tracklist", IdxTrackList },
-                { "/releases", IdxReleases },
                 { "/release", IdxRelease },
-                { "/tracks", IdxTracks },
+                { "/tracklist", IdxTrackList },
             };
 
             for (const auto& index : indexes)
@@ -70,7 +67,7 @@ namespace lms::ui
 
     } // namespace
 
-    Explore::Explore(Filters& filters, PlayQueue& playQueue)
+    Explore::Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue)
         : Wt::WTemplate{ Wt::WString::tr("Lms.Explore.template") }
         , _playQueueController{ playQueue }
     {
@@ -80,27 +77,14 @@ namespace lms::ui
         Wt::WStackedWidget* contentsStack{ bindNew<Wt::WStackedWidget>("contents") };
         contentsStack->setOverflow(Wt::Overflow::Visible); // wt makes it hidden by default
 
+        Filters& filters{ *ownedFilters };
+
         // same order as enum Idx
-        auto artists = std::make_unique<Artists>(filters);
-        contentsStack->addWidget(std::move(artists));
-
-        auto artist = std::make_unique<Artist>(filters, _playQueueController);
-        contentsStack->addWidget(std::move(artist));
-
-        auto trackLists{ std::make_unique<TrackLists>(filters) };
-        auto trackList{ std::make_unique<TrackList>(filters, _playQueueController) };
-        trackList->trackListDeleted.connect(trackLists.get(), &TrackLists::onTrackListDeleted);
-        contentsStack->addWidget(std::move(trackLists));
-        contentsStack->addWidget(std::move(trackList));
-
-        auto releases = std::make_unique<Releases>(filters, _playQueueController);
-        contentsStack->addWidget(std::move(releases));
-
-        auto release = std::make_unique<Release>(filters, _playQueueController);
-        contentsStack->addWidget(std::move(release));
-
-        auto tracks = std::make_unique<Tracks>(filters, _playQueueController);
-        contentsStack->addWidget(std::move(tracks));
+        FilteredLists* filteredLists{ contentsStack->addNew<FilteredLists>(std::move(ownedFilters), _playQueueController) };
+        contentsStack->addNew<Artist>(filters, _playQueueController);
+        contentsStack->addNew<Release>(filters, _playQueueController);
+        TrackList* trackList{ contentsStack->addNew<TrackList>(filters, _playQueueController) };
+        trackList->trackListDeleted.connect(filteredLists, &FilteredLists::onTrackListDeleted);
 
         wApp->internalPathChanged().connect(this, [contentsStack] {
             handleContentsPathChange(contentsStack);

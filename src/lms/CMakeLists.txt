@@ -56,6 +56,7 @@ add_executable(lms
 	ui/explore/ArtistsView.cpp
 	ui/explore/DatabaseCollectorBase.cpp
 	ui/explore/Explore.cpp
+	ui/explore/FilteredLists.cpp
 	ui/explore/Filters.cpp
 	ui/explore/PlayQueueController.cpp
 	ui/explore/ReleaseCollector.cpp

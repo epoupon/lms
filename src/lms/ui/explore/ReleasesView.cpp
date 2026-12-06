@@ -44,6 +44,8 @@ namespace lms::ui
         addFunction("tr", &Wt::WTemplate::Functions::tr);
         addFunction("id", &Wt::WTemplate::Functions::id);
 
+        bindWidget("add-filter", filters.createAddFilterButton());
+
         Wt::WLineEdit* searEdit{ bindNew<Wt::WLineEdit>("search") };
         searEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.search-placeholder"));
         searEdit->textInput().connect([this, searEdit] {

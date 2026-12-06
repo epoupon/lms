@@ -5,8 +5,26 @@
 	${contents}
 </message>
 
+<message id="Lms.Explore.template.filtered-lists">
+	${filters class="bg-dark rounded p-2 mb-2"}
+	${lists}
+</message>
+
+<message id="Lms.Explore.template.add-filter-btn">
+	<button type="button" class="btn btn-sm btn-outline-secondary" title="${tr:Lms.Explore.add-filter}" aria-label="${tr:Lms.Explore.add-filter}"><i class="fa fa-filter" aria-hidden="true"></i></button>
+</message>
+
+<message id="Lms.Explore.template.tag">
+	<button type="button" class="btn btn-sm btn-secondary rounded-pill me-1 mb-1 Lms-tag">${name}</button>
+</message>
+
+<message id="Lms.Explore.template.filter">
+	${<if-one-of>}<button type="button" class="btn btn-sm btn-secondary rounded-pill Lms-tag"><i class="fa fa-times-circle" aria-hidden="true"></i> <span class="Lms-filter-type">${type}</span>${text}</button>${</if-one-of>}
+	${<if-none-of>}<button type="button" class="btn btn-sm btn-secondary rounded-pill Lms-tag Lms-filter-none-of"><i class="fa fa-times-circle" aria-hidden="true"></i> <span class="Lms-filter-type">${type}</span>${text}</button>${</if-none-of>}
+</message>
+
 <message id="Lms.Explore.template.filters">
-	${add-filter class="btn btn-sm btn-outline-primary me-2"}${filters class="d-inline-block align-items-center Lms-filters"}
+	${filters class="d-flex flex-wrap gap-1 Lms-filters"}
 </message>
 
 <message id="Lms.Explore.template.add-filter">

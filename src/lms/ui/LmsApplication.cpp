@@ -437,7 +437,6 @@ namespace lms::ui
         navbar->bindNew<Wt::WAnchor>("tracks", Wt::WLink{ Wt::LinkType::InternalPath, "/tracks" }, Wt::WString::tr("Lms.Explore.tracks"));
         navbar->bindNew<Wt::WAnchor>("tracklists", Wt::WLink{ Wt::LinkType::InternalPath, "/tracklists" }, Wt::WString::tr("Lms.Explore.tracklists"));
 
-        Filters* filters{ navbar->bindNew<Filters>("filters") };
         navbar->bindString("username", std::string{ getUserLoginName() }, Wt::TextFormat::Plain);
 
         navbar->bindNew<Wt::WAnchor>("settings-ui", Wt::WLink{ Wt::LinkType::InternalPath, "/settings/ui" }, Wt::WString::tr("Lms.Settings.menu-ui"));
@@ -484,9 +483,11 @@ namespace lms::ui
 
         PathRouter* mainRouter{ main->bindNew<PathRouter>("contents") };
 
+        // The play queue can add filters (THANKS TO track info)
+        auto filters{ std::make_unique<Filters>() };
         _playQueue = mainRouter->add<PlayQueue>("/playqueue", Wt::WString::tr("Lms.PlayQueue.playqueue"), *filters);
 
-        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), *filters, *_playQueue) };
+        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), std::move(filters), *_playQueue) };
         mainRouter->addRoute("/artist", std::nullopt, explore);
         mainRouter->addRoute("/releases", Wt::WString::tr("Lms.Explore.releases"), explore);
         mainRouter->addRoute("/release", std::nullopt, explore);

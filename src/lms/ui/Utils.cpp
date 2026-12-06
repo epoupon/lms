@@ -26,6 +26,7 @@
 
 #include <Wt/WAnchor.h>
 #include <Wt/WContainerWidget.h>
+#include <Wt/WTemplate.h>
 #include <Wt/WText.h>
 
 #include "core/String.hpp"
@@ -92,65 +93,24 @@ namespace lms::ui::utils
             return res;
         }
 
-        std::unique_ptr<Wt::WInteractWidget> createBadge(const Wt::WString& name, const Wt::WString& tooltip, std::string_view colorStyleClass, bool canDelete)
-        {
-            auto res{ std::make_unique<Wt::WContainerWidget>() };
-            res->setInline(true);
-            res->setStyleClass("Lms-badge-cluster badge me-1 " + std::string{ colorStyleClass }); // HACK
-            res->setToolTip(tooltip, Wt::TextFormat::Plain);
-
-            if (canDelete)
-                res->addNew<Wt::WText>("<i class=\"fa fa-times-circle\"></i> ", Wt::TextFormat::XHTML);
-
-            res->addNew<Wt::WText>(name, Wt::TextFormat::Plain);
-
-            return res;
-        }
-
         struct FilterValueDesc
         {
             std::string name;
             Wt::WString typeName;
-            std::string_view colorStyleClass;
         };
 
-        std::string_view getClusterTypeStyleClass(db::ClusterTypeId clusterTypeId)
-        {
-            switch (clusterTypeId.getValue() % 8)
-            {
-            case 0:
-                return "bg-primary";
-            case 1:
-                return "bg-secondary";
-            case 2:
-                return "bg-success";
-            case 3:
-                return "bg-danger";
-            case 4:
-                return "bg-warning text-dark";
-            case 5:
-                return "bg-info text-dark";
-            case 6:
-                return "bg-light text-dark";
-            case 7:
-                return "bg-dark";
-            }
-
-            return "bg-primary";
-        }
-
         template<typename Object, typename Id>
-        std::optional<FilterValueDesc> findFilterValueDesc(Id id, const Wt::WString& typeName, std::string_view colorStyleClass)
+        std::optional<FilterValueDesc> findFilterValueDesc(Id id, const Wt::WString& typeName)
         {
             const auto object{ Object::find(LmsApp->getDbSession(), id) };
             if (!object)
                 return std::nullopt;
 
-            return FilterValueDesc{ std::string{ object->getName() }, typeName, colorStyleClass };
+            return FilterValueDesc{ std::string{ object->getName() }, typeName };
         }
 
         // nullopt if the value no longer exists
-        std::optional<FilterValueDesc> getFilterValueDesc(const Filters::Value& value)
+        std::optional<FilterValueDesc> getFilterValueDesc(const FilterValue& value)
         {
             return std::visit(core::utils::overloads{
                                   [](db::ClusterId id) -> std::optional<FilterValueDesc> {
@@ -159,18 +119,18 @@ namespace lms::ui::utils
                                           return std::nullopt;
 
                                       const std::optional<db::ClusterType> clusterType{ db::ClusterType::find(LmsApp->getDbSession(), cluster->getTypeId()) };
-                                      return FilterValueDesc{ std::string{ cluster->getName() }, Wt::WString::fromUTF8(std::string{ clusterType->getName() }), getClusterTypeStyleClass(clusterType->getId()) };
+                                      return FilterValueDesc{ std::string{ cluster->getName() }, Wt::WString::fromUTF8(std::string{ clusterType->getName() }) };
                                   },
-                                  [](db::MediaLibraryId id) { return findFilterValueDesc<db::MediaLibrary>(id, Wt::WString::tr("Lms.Explore.media-library"), "bg-primary"); },
-                                  [](db::LabelId id) { return findFilterValueDesc<db::Label>(id, Wt::WString::tr("Lms.Explore.label"), "bg-secondary"); },
-                                  [](db::ReleaseTypeId id) { return findFilterValueDesc<db::ReleaseType>(id, Wt::WString::tr("Lms.Explore.release-type"), "bg-dark"); },
+                                  [](db::MediaLibraryId id) { return findFilterValueDesc<db::MediaLibrary>(id, Wt::WString::tr("Lms.Explore.media-library")); },
+                                  [](db::LabelId id) { return findFilterValueDesc<db::Label>(id, Wt::WString::tr("Lms.Explore.label")); },
+                                  [](db::ReleaseTypeId id) { return findFilterValueDesc<db::ReleaseType>(id, Wt::WString::tr("Lms.Explore.release-type")); },
                                   [](core::media::Codec codec) -> std::optional<FilterValueDesc> {
-                                      return FilterValueDesc{ core::media::getCodecDesc(codec).longName.c_str(), Wt::WString::tr("Lms.Explore.codec"), "bg-success" };
+                                      return FilterValueDesc{ core::media::getCodecDesc(codec).longName.c_str(), Wt::WString::tr("Lms.Explore.codec") };
                                   },
-                                  [](db::GenreId id) { return findFilterValueDesc<db::Genre>(id, Wt::WString::trn("Lms.Explore.genre", 1), "bg-info text-dark"); },
-                                  [](db::GroupingId id) { return findFilterValueDesc<db::Grouping>(id, Wt::WString::trn("Lms.Explore.grouping", 1), "bg-secondary"); },
-                                  [](db::LanguageId id) { return findFilterValueDesc<db::Language>(id, Wt::WString::trn("Lms.Explore.language", 1), "bg-primary"); },
-                                  [](db::MoodId id) { return findFilterValueDesc<db::Mood>(id, Wt::WString::trn("Lms.Explore.mood", 1), "bg-warning text-dark"); },
+                                  [](db::GenreId id) { return findFilterValueDesc<db::Genre>(id, Wt::WString::trn("Lms.Explore.genre", 1)); },
+                                  [](db::GroupingId id) { return findFilterValueDesc<db::Grouping>(id, Wt::WString::trn("Lms.Explore.grouping", 1)); },
+                                  [](db::LanguageId id) { return findFilterValueDesc<db::Language>(id, Wt::WString::trn("Lms.Explore.language", 1)); },
+                                  [](db::MoodId id) { return findFilterValueDesc<db::Mood>(id, Wt::WString::trn("Lms.Explore.mood", 1)); },
                               },
                               value);
         }
@@ -226,7 +186,7 @@ namespace lms::ui::utils
         return image;
     }
 
-    std::unique_ptr<Wt::WInteractWidget> createFilterValue(const Filters::Value& value)
+    std::unique_ptr<Wt::WInteractWidget> createTag(const FilterValue& value, Filters& filters)
     {
         auto transaction{ LmsApp->getDbSession().createReadTransaction() };
 
@@ -234,17 +194,22 @@ namespace lms::ui::utils
         if (!desc)
             return {};
 
-        return createBadge(Wt::WString::fromUTF8(desc->name), desc->typeName, desc->colorStyleClass, false);
+        auto tag{ std::make_unique<Wt::WTemplate>(Wt::WString::tr("Lms.Explore.template.tag")) };
+        tag->setInline(true);
+        tag->bindString("name", Wt::WString::fromUTF8(desc->name), Wt::TextFormat::Plain);
+        tag->setToolTip(desc->typeName, Wt::TextFormat::Plain);
+        tag->clicked().connect(&filters, [&filters, value] { filters.select(value); });
+
+        return tag;
     }
 
-    std::unique_ptr<Wt::WInteractWidget> createFilter(std::span<const Filters::Value> values, Filters::Match match)
+    std::unique_ptr<Wt::WInteractWidget> createFilter(std::span<const FilterValue> values, Filters::Match match)
     {
         auto transaction{ LmsApp->getDbSession().createReadTransaction() };
 
         std::optional<Wt::WString> text;
         Wt::WString typeName;
-        std::string_view colorStyleClass;
-        for (const Filters::Value& value : values)
+        for (const FilterValue& value : values)
         {
             const std::optional<FilterValueDesc> desc{ getFilterValueDesc(value) };
             if (!desc)
@@ -253,7 +218,6 @@ namespace lms::ui::utils
             const Wt::WString name{ Wt::WString::fromUTF8(desc->name) };
             text = text ? Wt::WString::tr("Lms.Explore.filter-or").arg(*text).arg(name) : name;
             typeName = desc->typeName;
-            colorStyleClass = desc->colorStyleClass;
         }
 
         if (!text)
@@ -262,32 +226,26 @@ namespace lms::ui::utils
         if (match == Filters::Match::NoneOf)
             text = Wt::WString::tr("Lms.Explore.filter-not").arg(*text);
 
-        auto filter{ createBadge(*text, Wt::WString::tr("Lms.Explore.filter-tooltip").arg(typeName).arg(*text), colorStyleClass, true) };
-        if (match == Filters::Match::NoneOf)
-            filter->addStyleClass("Lms-badge-none-of");
+        auto filter{ std::make_unique<Wt::WTemplate>(Wt::WString::tr("Lms.Explore.template.filter")) };
+        filter->setInline(true);
+        filter->bindString("type", typeName, Wt::TextFormat::Plain);
+        filter->bindString("text", *text, Wt::TextFormat::Plain);
+        filter->setCondition("if-one-of", match == Filters::Match::OneOf);
+        filter->setCondition("if-none-of", match == Filters::Match::NoneOf);
+        filter->setToolTip(Wt::WString::tr("Lms.Explore.filter-tooltip").arg(typeName).arg(*text), Wt::TextFormat::Plain);
 
         return filter;
     }
 
-    std::unique_ptr<Wt::WContainerWidget> createFilterClustersForTrack(const db::Track& track, Filters& filters)
+    void addClusterTags(Wt::WContainerWidget& container, db::Cluster::FindParameters params, Filters& filters)
     {
-        using namespace db;
-
-        std::unique_ptr<Wt::WContainerWidget> clusterContainer{ std::make_unique<Wt::WContainerWidget>() };
-
-        ISession& session{ LmsApp->getDbSession() };
-        for (const ClusterTypeId clusterTypeId : ClusterType::findIds(session))
+        db::ISession& session{ LmsApp->getDbSession() };
+        for (const db::ClusterTypeId clusterTypeId : db::ClusterType::findIds(session))
         {
-            Cluster::find(session, Cluster::FindParameters{}.setTrack(track.getId()).setClusterType(clusterTypeId).setSortMethod(ClusterSortMethod::Name).setRange(Range{ 0, 3 }), [&](const Cluster& cluster) {
-                const ClusterId clusterId{ cluster.getId() };
-                Wt::WInteractWidget* entry{ clusterContainer->addWidget(createFilterValue(clusterId)) };
-                entry->clicked().connect([&filters, clusterId] {
-                    filters.add(clusterId);
-                });
+            db::Cluster::find(session, params.setClusterType(clusterTypeId), [&](const db::Cluster& cluster) {
+                container.addWidget(createTag(cluster.getId(), filters));
             });
         }
-
-        return clusterContainer;
     }
 
     std::unique_ptr<Wt::WContainerWidget> createArtistAnchorList(const std::vector<db::Artist>& artists, std::string_view cssAnchorClass)
