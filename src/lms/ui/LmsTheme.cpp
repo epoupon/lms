@@ -9,12 +9,22 @@
 #include <Wt/WApplication.h>
 #include <Wt/WLinkedCssStyleSheet.h>
 
+#include "core/Version.hpp"
+
 namespace lms::ui
 {
+    namespace
+    {
+        // Wt serves docroot files with max-age=3600: a new URL per version makes browsers fetch them again right after an upgrade
+        std::string addVersion(std::string_view url)
+        {
+            return std::string{ url } + "?v=" + std::string{ core::getVersion() };
+        }
+    } // namespace
 
     void LmsTheme::init(Wt::WApplication* app) const
     {
-        app->require("js/bootstrap.bundle.min.js");
+        app->require(addVersion("js/bootstrap.bundle.min.js"));
     }
 
     std::string LmsTheme::name() const
@@ -30,8 +40,8 @@ namespace lms::ui
     std::vector<Wt::WLinkedCssStyleSheet> LmsTheme::styleSheets() const
     {
         static const std::vector<Wt::WLinkedCssStyleSheet> files{
-            { "css/bootstrap.solar.min.css" }, // TODO parametrize this
-            { "css/lms.css" },
+            { addVersion("css/bootstrap.solar.min.css") }, // TODO parametrize this
+            { addVersion("css/lms.css") },
         };
 
         return files;

@@ -38,6 +38,7 @@
 #include "core/ITraceLogger.hpp"
 #include "core/Service.hpp"
 #include "core/String.hpp"
+#include "core/Version.hpp"
 
 #include "database/IDb.hpp"
 #include "database/ISession.hpp"
@@ -253,7 +254,7 @@ namespace lms::ui
         setTheme(std::make_shared<LmsTheme>());
 
         useStyleSheet("resources/font-awesome/css/font-awesome.min.css");
-        require("js/mediaplayer.js");
+        require("js/mediaplayer.js?v=" + std::string{ core::getVersion() });
 
 #if LMS_WT_HAS_FAVICON
         setFavicon(std::make_unique<Wt::WUrlFavicon>(resolveRelativeUrl(std::string{ core::Service<core::IConfig>::get()->getString("ui-favicon-url", "images/favicon.svg") })));
