@@ -17,7 +17,7 @@
 
 <message id="Lms.check-list.template">
 	${search class="form-control mb-2"}
-	${rows}
+	${rows class="overflow-y-auto Lms-check-list-rows"}
 </message>
 
 <message id="Lms.check-list.template.rows">

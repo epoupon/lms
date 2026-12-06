@@ -119,6 +119,10 @@ body {
     object-fit: contain;
 }
 
+.Lms-check-list-rows {
+	max-height: 15rem;
+}
+
 .Lms-cursor-pointer {
 	cursor: pointer;
 }
