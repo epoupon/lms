@@ -163,10 +163,11 @@ namespace lms::scrobbling::lastFm
         params.emplace("format", "json");
         params["api_sig"] = utils::computeApiSig(params, creds.apiSecret);
 
-        // fire and forget: a stale "now playing" is not worth a retry
+        // sent now or not at all: a late "now playing" would show a track that may no longer play
         core::http::ClientPOSTRequestParameters request;
         request.relativeUrl = "/2.0/";
         request.priority = core::http::ClientRequestParameters::Priority::High;
+        request.dropIfRateLimited = true;
         request.message.addBodyText(utils::buildFormBody(params));
         request.message.addHeader("Content-Type", "application/x-www-form-urlencoded");
         _client.sendPOSTRequest(std::move(request));

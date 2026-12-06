@@ -68,6 +68,7 @@ namespace lms::core::http
         void onClientDoneError(std::unique_ptr<ClientRequest> request, Wt::AsioWrapper::error_code ec);
         void onClientDoneSuccess(std::unique_ptr<ClientRequest> request, const Wt::Http::Message& msg);
         void throttle(std::chrono::seconds duration);
+        void dropRequest(const ClientRequest& request);
 
         const RateLimitPolicy _rateLimitPolicy;
 

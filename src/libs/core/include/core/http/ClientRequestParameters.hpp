@@ -39,6 +39,7 @@ namespace lms::core::http
         };
 
         Priority priority{ Priority::Normal };
+        bool dropIfRateLimited{};                           // for requests only worth sending now: dropped (onFailureFunc called with 429) instead of waiting while sending pauses for the server's rate limit
         std::string relativeUrl;                            // relative to baseUrl used by the client
         std::size_t responseBufferSize{ 10 * 1024 * 1024 }; // only used if onChunkReceived is not set
 

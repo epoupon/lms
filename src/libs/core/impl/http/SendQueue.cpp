@@ -163,6 +163,12 @@ namespace lms::core::http
                 return;
             }
 
+            if (_state == State::Throttled && request->getParameters().dropIfRateLimited)
+            {
+                dropRequest(*request);
+                return;
+            }
+
             _sendQueue[request->getParameters().priority].emplace_back(std::move(request));
 
             if (_state == State::Idle)
@@ -325,7 +331,10 @@ namespace lms::core::http
         bool mustThrottle{};
         if (msg.status() == 429)
         {
-            _sendQueue[requestParameters.priority].emplace_front(std::move(request));
+            if (requestParameters.dropIfRateLimited)
+                dropRequest(*request);
+            else
+                _sendQueue[requestParameters.priority].emplace_front(std::move(request));
             mustThrottle = true;
         }
 
@@ -365,6 +374,17 @@ namespace lms::core::http
         const std::chrono::seconds duration{ std::clamp(requestedDuration, _rateLimitPolicy.minWaitDuration, _rateLimitPolicy.maxWaitDuration) };
         LOG(DEBUG, "Throttling for " << duration.count() << " seconds");
 
+        for (auto& [priority, requests] : _sendQueue)
+        {
+            std::erase_if(requests, [this](const std::unique_ptr<ClientRequest>& request) {
+                if (!request->getParameters().dropIfRateLimited)
+                    return false;
+
+                dropRequest(*request);
+                return true;
+            });
+        }
+
         _throttleTimer.expires_after(duration);
         _throttleTimer.async_wait(boost::asio::bind_executor(_strand, [this](const boost::system::error_code& ec) {
             if (ec == boost::asio::error::operation_aborted)
@@ -378,6 +398,15 @@ namespace lms::core::http
         }));
 
         setState(State::Throttled);
+    }
+
+    void SendQueue::dropRequest(const ClientRequest& request)
+    {
+        assert(_strand.running_in_this_thread());
+
+        LOG(DEBUG, "Dropping request to '" << request.getParameters().relativeUrl << "': sending pauses for the server's rate limit");
+        if (request.getParameters().onFailureFunc)
+            request.getParameters().onFailureFunc(429);
     }
 
     void SendQueue::setState(State state)

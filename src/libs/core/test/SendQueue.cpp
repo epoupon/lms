@@ -110,11 +110,11 @@ namespace lms::core::http::tests
             .maxWaitDuration{ std::chrono::seconds{ 0 } },
         };
 
-        SendQueueTest()
+        explicit SendQueueTest(const RateLimitPolicy& rateLimitPolicy = noWaitRateLimitPolicy)
         {
             auto httpClient{ std::make_unique<StubWtHttpClient>() };
             _httpClient = httpClient.get();
-            _queue = std::make_unique<SendQueue>(_ioContext, "http://example.com", std::move(httpClient), noWaitRateLimitPolicy);
+            _queue = std::make_unique<SendQueue>(_ioContext, "http://example.com", std::move(httpClient), rateLimitPolicy);
         }
 
         ~SendQueueTest() override
@@ -141,6 +141,27 @@ namespace lms::core::http::tests
         boost::asio::io_context _ioContext;
         StubWtHttpClient* _httpClient{};
         std::unique_ptr<SendQueue> _queue;
+    };
+
+    // the queue stays paused for the whole test once the server limits the rate
+    class SendQueuePausedTest : public SendQueueTest
+    {
+    protected:
+        static constexpr RateLimitPolicy oneHourRateLimitPolicy{
+            .defaultWaitDuration{ std::chrono::hours{ 1 } },
+            .minWaitDuration{ std::chrono::hours{ 1 } },
+            .maxWaitDuration{ std::chrono::hours{ 1 } },
+        };
+
+        SendQueuePausedTest()
+            : SendQueueTest{ oneHourRateLimitPolicy } {}
+
+        // runs what is ready only: running until there is no work left would wait for the end of the pause
+        void pump()
+        {
+            _ioContext.restart();
+            _ioContext.poll();
+        }
     };
 
     TEST_F(SendQueueTest, CleanSuccess)
@@ -334,5 +355,73 @@ namespace lms::core::http::tests
         EXPECT_TRUE(successCalled);
         EXPECT_EQ(attemptStartedCount, 2u);
         EXPECT_EQ(streamedBody, "0123456789");
+    }
+
+    TEST_F(SendQueueTest, DropIfRateLimitedNotSentAgainAfter429)
+    {
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
+    }
+
+    TEST_F(SendQueuePausedTest, DropIfRateLimitedNotQueuedWhilePaused)
+    {
+        bool successCalled{};
+        bool failureCalled{};
+        _queue->sendRequest(makeGetRequest("/first", successCalled, failureCalled));
+        pump();
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
+    }
+
+    TEST_F(SendQueuePausedTest, DropIfRateLimitedDroppedWhenPauseStarts)
+    {
+        bool successCalled{};
+        bool failureCalled{};
+        _queue->sendRequest(makeGetRequest("/first", successCalled, failureCalled));
+        pump();
+
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+        ASSERT_FALSE(failureHttpStatus); // waits behind the request being sent
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 } // namespace lms::core::http::tests

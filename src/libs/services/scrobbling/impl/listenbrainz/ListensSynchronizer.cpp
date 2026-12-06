@@ -314,10 +314,11 @@ namespace lms::scrobbling::listenBrainz
         if (listenBrainzToken.empty())
             return;
 
-        // fire and forget: a stale "playing now" is not worth a retry
+        // sent now or not at all: a late "playing now" would show a track that may no longer play
         core::http::ClientPOSTRequestParameters request;
         request.relativeUrl = "/1/submit-listens";
         request.priority = core::http::ClientRequestParameters::Priority::High;
+        request.dropIfRateLimited = true;
         request.message.addBodyText(bodyText);
         request.message.addHeader("Authorization", "Token " + listenBrainzToken);
         request.message.addHeader("Content-Type", "application/json");
