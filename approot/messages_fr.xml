@@ -56,7 +56,7 @@
 <message id="Lms.Error.error-occurred">Une erreur est survenue!</message>
 <message id="Lms.Error.go-home">Retour à l'accueil</message>
 <message id="Lms.Error.release-not-found">Cet album n'existe pas</message>
-<message id="Lms.Error.tracklist-not-found">Cette liste de lecture n'existe pas</message>
+<message id="Lms.Error.tracklist-not-found">Cette playlist n'existe pas</message>
 <message id="Lms.Error.user-not-allowed">Vous n'avez pas les droits pour effectuer cette opération</message>
 <message id="Lms.Error.user-not-found">L'utilisateur n'existe pas</message>
 
@@ -125,7 +125,7 @@
 <message id="Lms.Admin.ScannerController.cannot-read-file">Impossible de lire le fichier ({1})</message>
 <message id="Lms.Admin.ScannerController.cannot-read-image-file">Impossible d'analyser le fichier image : {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-lyrics-file">Impossible d'analyser le fichier de paroles</message>
-<message id="Lms.Admin.ScannerController.cannot-read-playlist-file">Impossible d'analyser le fichier de liste de lecture</message>
+<message id="Lms.Admin.ScannerController.cannot-read-playlist-file">Impossible d'analyser le fichier de playlist</message>
 <message id="Lms.Admin.ScannerController.compact">Compacter la base de données. <strong>Attention :</strong> cette opération peut prendre du temps et va vérouiller l'application pendant toute l'étape de compactage!</message>
 <message id="Lms.Admin.ScannerController.duplicates-header">{1} fichiers dupliqués :</message>
 <message id="Lms.Admin.ScannerController.errors-header">{1} erreurs :</message>
@@ -150,8 +150,8 @@
 <message id="Lms.Admin.ScannerController.status-in-progress">En cours de scan : étape {1}/{2}</message>
 <message id="Lms.Admin.ScannerController.step-associating-artist-images">Association des images des artistes: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-external-lyrics">Association des paroles externes: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-images">Association des images des listes de lectures: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Association des pistes des listes de lectures: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-images">Association des images des playlists: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Association des pistes des playlists: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-release-images">Association des images des albums: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-track-images">Association des images des pistes: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-checking-for-duplicate-files">Vérification des fichiers dupliqués... {1} fichiers</message>
@@ -344,12 +344,12 @@
 <message id="Lms.Explore.Release.type-secondary-spokenword">Création parlée</message>
 
 <!--Explore:TrackList-->
-<message id="Lms.Explore.TrackList.empty">Cette liste de lecture est vide</message>
+<message id="Lms.Explore.TrackList.empty">Cette playlist est vide</message>
 
 <!--Explore:TrackLists-->
-<message id="Lms.Explore.TrackLists.del-tracklist-confirm">Supprimer la liste de lecture ?</message>
-<message id="Lms.Explore.TrackLists.type-owned">Mes listes</message>
-<message id="Lms.Explore.TrackLists.type-shared">Listes partagées</message>
+<message id="Lms.Explore.TrackLists.del-tracklist-confirm">Supprimer la playlist ?</message>
+<message id="Lms.Explore.TrackLists.type-owned">Mes playlists</message>
+<message id="Lms.Explore.TrackLists.type-shared">Playlists partagées</message>
 
 <!--Explore:Search-->
 <message id="Lms.Explore.Search.all-results">Tous les résultats</message>
@@ -372,12 +372,12 @@
 
 <!--Playqueue-->
 <message id="Lms.PlayQueue.clear">Effacer</message>
-<message id="Lms.PlayQueue.create-tracklist">Créer une nouvelle liste de lecture</message>
-<message id="Lms.PlayQueue.playqueue">Liste de lecture</message>
-<message id="Lms.PlayQueue.queue-is-empty">Votre liste de lecture est vide</message>
+<message id="Lms.PlayQueue.create-tracklist">Créer une nouvelle playlist</message>
+<message id="Lms.PlayQueue.playqueue">File d'attente</message>
+<message id="Lms.PlayQueue.queue-is-empty">Votre file d'attente est vide</message>
 <message id="Lms.PlayQueue.radio-mode">Mode radio</message>
-<message id="Lms.PlayQueue.repeat">Repéter</message>
-<message id="Lms.PlayQueue.replace-tracklist">Remplacer une liste de lecture existante</message>
+<message id="Lms.PlayQueue.repeat">Répéter</message>
+<message id="Lms.PlayQueue.replace-tracklist">Remplacer une playlist existante</message>
 <message id="Lms.PlayQueue.shuffle">Mélanger</message>
 
 <!--PlayHistory-->

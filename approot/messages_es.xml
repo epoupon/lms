@@ -109,7 +109,7 @@
 <message id="Lms.Admin.Database.scan-complete">Escaneo terminado : {1} ficheros, {2} añadidos, {3} actualizados, {4} eliminados, {5} duplicados, {6} errores</message>
 <message id="Lms.Admin.Database.scan-launched">¡Escaneo comenzado!</message>
 <message id="Lms.Admin.Database.scan-settings">Opciones de escaneo</message>
-<message id="Lms.Admin.Database.skip-single-release-playlists">Ignorar las lista de reproducción que contienen pistas del mismo álbum</message>
+<message id="Lms.Admin.Database.skip-single-release-playlists">Ignorar las listas de reproducción que contienen pistas del mismo álbum</message>
 <message id="Lms.Admin.Database.tag-delimiter-must-not-contain-only-spaces">Los delimitadores de las etiquetas no deben consistir solo en espacios</message>
 <message id="Lms.Admin.Database.tag-parsing">Análisis de las etiquetas</message>
 <message id="Lms.Admin.Database.update-period">Frecuencia de la actualización</message>
@@ -125,7 +125,7 @@
 <message id="Lms.Admin.ScannerController.cannot-read-file">No ha sido posible leer el fichero ({1})</message>
 <message id="Lms.Admin.ScannerController.cannot-read-image-file">No ha sido posible analizar del fichero de imagen : {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-lyrics-file">No ha sido posible analizar el fichero de letras</message>
-<message id="Lms.Admin.ScannerController.cannot-read-playlist-file">No ha sido posible analizar el fichero de la lista de distribución</message>
+<message id="Lms.Admin.ScannerController.cannot-read-playlist-file">No ha sido posible analizar el fichero de la lista de reproducción</message>
 <message id="Lms.Admin.ScannerController.compact">Compactar la base de datos. <strong>¡Atención!:</strong> esta operación puede tardar bastante tiempo y la aplicación se bloqueará mientras dura la operación de compactación</message>
 <message id="Lms.Admin.ScannerController.duplicates-header">{1} ficheros duplicados:</message>
 <message id="Lms.Admin.ScannerController.errors-header">{1} errores :</message>
@@ -151,7 +151,7 @@
 <message id="Lms.Admin.ScannerController.step-associating-artist-images">Association des images des artistes: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-external-lyrics">Association des paroles externes: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-playlist-images">Asignando imágenes de las listas de reproducción: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Association des pistes des listes de lectures: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Asociando pistas de las listas de reproducción: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-release-images">Asignando imágenes de los álbumes: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-track-images">Asignando imágenes de las pistas: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-checking-for-duplicate-files">Comprobando ficheros duplicados ... {1} ficheros</message>
@@ -371,13 +371,13 @@
 <message id="Lms.Player.volume">Volumen</message>
 
 <!--Playqueue-->
-<message id="Lms.PlayQueue.clear">Vaciar la lista</message>
+<message id="Lms.PlayQueue.clear">Vaciar la cola</message>
 <message id="Lms.PlayQueue.create-tracklist">Crear una nueva lista de reproducción</message>
-<message id="Lms.PlayQueue.playqueue">Lista de reproducción</message>
-<message id="Lms.PlayQueue.queue-is-empty">Tu lista de reproducción está vacía</message>
+<message id="Lms.PlayQueue.playqueue">Cola de reproducción</message>
+<message id="Lms.PlayQueue.queue-is-empty">Tu cola está vacía</message>
 <message id="Lms.PlayQueue.radio-mode">Modo radio</message>
 <message id="Lms.PlayQueue.repeat">Repetir</message>
-<message id="Lms.PlayQueue.replace-tracklist">Reemplazar una lista de distribución existente</message>
+<message id="Lms.PlayQueue.replace-tracklist">Reemplazar una lista de reproducción existente</message>
 <message id="Lms.PlayQueue.shuffle">Modo aleatorio</message>
 
 <!--PlayHistory-->
