@@ -15,7 +15,7 @@
 			<h2 class="text-break">${name}${<if-has-release-comment>}<span class="ms-1 text-muted">[${comment}]</span>${</if-has-release-comment>}</h2>
 			${<if-has-release-artists>}${artists class="text-break"}${</if-has-release-artists>}
 			<div class="small text-muted">${<if-has-year>}${year} · ${</if-has-year>}${duration}</div>
-			${clusters class="mb-2"}
+			${<if-has-clusters>}${clusters class="d-flex flex-wrap gap-1 my-2"}${</if-has-clusters>}
 			<div class="btn-group">
 				${play-btn class="btn btn-primary"}
 				<button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${tr:Lms.more}"/>
@@ -46,8 +46,11 @@
 	${other-versions class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 gx-2 gy-4"}
 	${</if-has-other-versions>}
 	${<if-has-related-releases>}
-	<h3>${tr:Lms.Explore.Release.related-releases}</h3>
-	${related-releases class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 gx-2 gy-4"}
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h3 class="mb-0 me-auto">${tr:Lms.Explore.Release.related-releases}</h3>
+		${scroll-buttons class="btn-group btn-group-sm"}
+	</div>
+	${related-releases class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto Lms-scrolling-row"}
 	${</if-has-related-releases>}
 </message>
 

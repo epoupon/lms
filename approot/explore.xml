@@ -14,8 +14,13 @@
 	<button type="button" class="btn btn-sm btn-outline-secondary" title="${tr:Lms.Explore.add-filter}" aria-label="${tr:Lms.Explore.add-filter}"><i class="fa fa-filter" aria-hidden="true"></i></button>
 </message>
 
+<message id="Lms.Explore.template.scroll-buttons">
+	<button type="button" class="btn btn-outline-secondary" aria-label="${tr:Lms.previous}"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+	<button type="button" class="btn btn-outline-secondary" aria-label="${tr:Lms.next}"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+</message>
+
 <message id="Lms.Explore.template.tag">
-	<button type="button" class="btn btn-sm btn-secondary rounded-pill me-1 mb-1 Lms-tag">${name}</button>
+	<button type="button" class="btn btn-sm btn-secondary rounded-pill Lms-tag">${name}</button>
 </message>
 
 <message id="Lms.Explore.template.filter">

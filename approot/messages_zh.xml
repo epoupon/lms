@@ -6,6 +6,7 @@
 <message id="Lms.add">添加</message>
 <message id="Lms.administration">管理</message>
 <message id="Lms.cancel">取消</message>
+<message id="Lms.close">关闭</message>
 <message id="Lms.copy">复制</message>
 <message id="Lms.clusters">标签</message>
 <message id="Lms.create">新建</message>
@@ -18,7 +19,9 @@
 <message id="Lms.loading">加载中...</message>
 <message id="Lms.login">登陆</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> 注销</message>
+<message id="Lms.menu">菜单</message>
 <message id="Lms.more">更多...</message>
+<message id="Lms.next">下一页</message>
 <message id="Lms.ok">确定</message>
 <message id="Lms.password">密码</message>
 <message id="Lms.password-bad-login-combination">用户名或密码无效</message>
@@ -30,6 +33,7 @@
 <message id="Lms.password-too-weak">密码太弱</message>
 <message id="Lms.passwords-dont-match">密码不匹配</message>
 <message id="Lms.play-item">播放 {1}</message>
+<message id="Lms.previous">上一页</message>
 <message id="Lms.quit-other-session">另一个会话已打开，重新打开这一个？</message>
 <message id="Lms.save">保存</message>
 <message id="Lms.settings-saved">设置已保存！</message>
@@ -349,7 +353,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">共享播放列表</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">全部结果</message>
+<message id="Lms.Explore.Search.artists-placeholder">搜索歌手...</message>
+<message id="Lms.Explore.Search.global-placeholder">搜索专辑、歌手、音轨...</message>
+<message id="Lms.Explore.Search.releases-placeholder">搜索专辑...</message>
 <message id="Lms.Explore.Search.search-placeholder">搜索...</message>
+<message id="Lms.Explore.Search.show-all">显示全部 ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">搜索播放列表...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">搜索音轨...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">转码已启用（{1}，{2} kbps）</message>

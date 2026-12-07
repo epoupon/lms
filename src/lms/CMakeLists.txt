@@ -38,6 +38,7 @@ add_executable(lms
 	ui/admin/UserView.cpp
 	ui/admin/UsersView.cpp
 	ui/common/CheckList.cpp
+	ui/common/CollapsibleSearchField.cpp
 	ui/common/DoubleValidator.cpp
 	ui/common/PathRouter.cpp
 	ui/common/InfiniteScrollingContainer.cpp
@@ -64,6 +65,7 @@ add_executable(lms
 	ui/explore/ReleasesView.cpp
 	ui/explore/ReleaseView.cpp
 	ui/explore/ReleaseTypes.cpp
+	ui/explore/SearchView.cpp
 	ui/explore/TrackArtistTypeSelector.cpp
 	ui/explore/TrackCollector.cpp
 	ui/explore/TrackListHelpers.cpp

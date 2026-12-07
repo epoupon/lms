@@ -108,6 +108,7 @@ namespace lms::ui
             res->use(appRoot + "playqueue");
             res->use(appRoot + "release");
             res->use(appRoot + "releases");
+            res->use(appRoot + "search");
             res->use(appRoot + "settings-audio");
             res->use(appRoot + "settings-lastfm");
             res->use(appRoot + "settings-listenbrainz");
@@ -254,6 +255,7 @@ namespace lms::ui
         setTheme(std::make_shared<LmsTheme>());
 
         useStyleSheet("resources/font-awesome/css/font-awesome.min.css");
+        require("js/lms.js?v=" + std::string{ core::getVersion() });
         require("js/mediaplayer.js?v=" + std::string{ core::getVersion() });
 
 #if LMS_WT_HAS_FAVICON
@@ -404,21 +406,6 @@ namespace lms::ui
 
         _artworkResource = std::make_shared<ArtworkResource>();
 
-        declareJavaScriptFunction("onLoadCover", "function(id) { id.className += \" Lms-cover-loaded\"}");
-        declareJavaScriptFunction("updateActiveNav",
-                                  R"(function(current) {
-    const menuItems = document.querySelectorAll('.nav-item a[href]:not([href=""])');
-    for (const menuItem of menuItems) {
-        if (menuItem.getAttribute("href") === current) {
-            menuItem.classList.add('active');
-        }
-        else {
-            menuItem.classList.remove('active');
-        }
-
-    }
-})");
-
         Wt::WTemplate* main{ root()->addWidget(std::make_unique<Wt::WTemplate>(Wt::WString::tr("Lms.main.template"))) };
         main->addFunction("tr", &Wt::WTemplate::Functions::tr);
 
@@ -432,10 +419,13 @@ namespace lms::ui
         _mediaPlayer = main->bindNew<MediaPlayer>("player");
 
         navbar->bindNew<Wt::WAnchor>("title", Wt::WLink{ Wt::LinkType::InternalPath, defaultPath }, "LMS");
-        navbar->bindNew<Wt::WAnchor>("artists", Wt::WLink{ Wt::LinkType::InternalPath, "/artists" }, Wt::WString::tr("Lms.Explore.artists"));
-        navbar->bindNew<Wt::WAnchor>("releases", Wt::WLink{ Wt::LinkType::InternalPath, "/releases" }, Wt::WString::tr("Lms.Explore.releases"));
-        navbar->bindNew<Wt::WAnchor>("tracks", Wt::WLink{ Wt::LinkType::InternalPath, "/tracks" }, Wt::WString::tr("Lms.Explore.tracks"));
-        navbar->bindNew<Wt::WAnchor>("tracklists", Wt::WLink{ Wt::LinkType::InternalPath, "/tracklists" }, Wt::WString::tr("Lms.Explore.tracklists"));
+        navbar->bindNew<Wt::WAnchor>("artists", Wt::WLink{ Wt::LinkType::InternalPath, "/artists" }, Wt::WString::tr("Lms.main.template.navbar.artists").arg(Wt::WString::tr("Lms.Explore.artists")));
+        navbar->bindNew<Wt::WAnchor>("releases", Wt::WLink{ Wt::LinkType::InternalPath, "/releases" }, Wt::WString::tr("Lms.main.template.navbar.releases").arg(Wt::WString::tr("Lms.Explore.releases")));
+        navbar->bindNew<Wt::WAnchor>("tracks", Wt::WLink{ Wt::LinkType::InternalPath, "/tracks" }, Wt::WString::tr("Lms.main.template.navbar.tracks").arg(Wt::WString::tr("Lms.Explore.tracks")));
+        navbar->bindNew<Wt::WAnchor>("tracklists", Wt::WLink{ Wt::LinkType::InternalPath, "/tracklists" }, Wt::WString::tr("Lms.main.template.navbar.tracklists").arg(Wt::WString::tr("Lms.Explore.tracklists")));
+
+        Wt::WLineEdit* searchEdit{ navbar->bindNew<Wt::WLineEdit>("search") };
+        searchEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.global-placeholder"));
 
         navbar->bindString("username", std::string{ getUserLoginName() }, Wt::TextFormat::Plain);
 
@@ -487,13 +477,14 @@ namespace lms::ui
         auto filters{ std::make_unique<Filters>() };
         _playQueue = mainRouter->add<PlayQueue>("/playqueue", Wt::WString::tr("Lms.PlayQueue.playqueue"), *filters);
 
-        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), std::move(filters), *_playQueue) };
+        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), std::move(filters), *_playQueue, *searchEdit) };
         mainRouter->addRoute("/artist", std::nullopt, explore);
         mainRouter->addRoute("/releases", Wt::WString::tr("Lms.Explore.releases"), explore);
         mainRouter->addRoute("/release", std::nullopt, explore);
         mainRouter->addRoute("/tracks", Wt::WString::tr("Lms.Explore.tracks"), explore);
         mainRouter->addRoute("/tracklists", Wt::WString::tr("Lms.Explore.tracklists"), explore);
         mainRouter->addRoute("/tracklist", std::nullopt, explore);
+        mainRouter->addRoute("/search", Wt::WString::tr("Lms.Explore.search"), explore);
 
         mainRouter->add<SettingsView>("/settings", std::nullopt);
 
@@ -556,7 +547,7 @@ namespace lms::ui
 
         internalPathChanged().connect([this] {
             LMS_LOG(UI, DEBUG, "Internal path changed to '" << wApp->internalPath() << "'");
-            doJavaScript(javaScriptClass() + ".updateActiveNav('" + core::stringUtils::jsEscape(wApp->internalPath()) + "')");
+            doJavaScript("LMS.updateActiveNav('" + core::stringUtils::jsEscape(wApp->internalPath()) + "')");
         });
 
         mainRouter->noMatch().connect([] {
@@ -564,7 +555,7 @@ namespace lms::ui
         });
 
         mainRouter->activate();
-        doJavaScript(javaScriptClass() + ".updateActiveNav('" + core::stringUtils::jsEscape(wApp->internalPath()) + "')");
+        doJavaScript("LMS.updateActiveNav('" + core::stringUtils::jsEscape(wApp->internalPath()) + "')");
     }
 
     void LmsApplication::notify(const Wt::WEvent& event)

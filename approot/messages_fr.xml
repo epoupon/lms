@@ -6,6 +6,7 @@
 <message id="Lms.add">Ajouter</message>
 <message id="Lms.administration">Administration</message>
 <message id="Lms.cancel">Annuler</message>
+<message id="Lms.close">Fermer</message>
 <message id="Lms.copy">Copier</message>
 <message id="Lms.clusters">Tags</message>
 <message id="Lms.create">Créer</message>
@@ -18,7 +19,9 @@
 <message id="Lms.loading">Chargement...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Quitter</message>
+<message id="Lms.menu">Menu</message>
 <message id="Lms.more">Plus...</message>
+<message id="Lms.next">Suivant</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Mot de passe</message>
 <message id="Lms.password-bad-login-combination">Mauvaise combinaison login / mot de passe</message>
@@ -30,6 +33,7 @@
 <message id="Lms.password-too-weak">Mot de passe trop faible</message>
 <message id="Lms.passwords-dont-match">Les mots de passe ne correspondent pas</message>
 <message id="Lms.play-item">Lire {1}</message>
+<message id="Lms.previous">Précédent</message>
 <message id="Lms.quit-other-session">Une autre session a été ouverte. Reouvrir celle-ci ?</message>
 <message id="Lms.save">Sauvegarder</message>
 <message id="Lms.settings-saved">Paramètres sauvegardés!</message>
@@ -348,7 +352,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">Listes partagées</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">Tous les résultats</message>
+<message id="Lms.Explore.Search.artists-placeholder">Rechercher des artistes...</message>
+<message id="Lms.Explore.Search.global-placeholder">Rechercher albums, artistes, pistes...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Rechercher des albums...</message>
 <message id="Lms.Explore.Search.search-placeholder">Rechercher...</message>
+<message id="Lms.Explore.Search.show-all">Tout afficher ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Rechercher des playlists...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Rechercher des pistes...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transcodage actif ({1}, {2} kbps)</message>

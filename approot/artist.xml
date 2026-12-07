@@ -9,7 +9,7 @@
 		</div>
 		<div class="col">
 			<h2 class="text-break">${name}</h2>
-			${clusters class="mb-2"}
+			${<if-has-clusters>}${clusters class="d-flex flex-wrap gap-1 my-2"}${</if-has-clusters>}
 			${<if-has-biography>}
 			${biography class="mb-2 Lms-multiline-clamp Lms-cursor-pointer"}
 			${</if-has-biography>}
@@ -38,8 +38,11 @@
 	${tracks class="mb-3"}
 	${</if-has-non-release-tracks>}
 	${<if-has-related-artists>}
-	<h3>${tr:Lms.Explore.Artist.related-artists}</h3>
-	${related-artists class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-6 gx-2 gy-4"}
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h3 class="mb-0 me-auto">${tr:Lms.Explore.Artist.related-artists}</h3>
+		${scroll-buttons class="btn-group btn-group-sm"}
+	</div>
+	${related-artists class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto Lms-scrolling-row"}
 	${</if-has-related-artists>}
 </message>
 

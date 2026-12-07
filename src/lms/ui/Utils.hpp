@@ -31,6 +31,7 @@
 #include <Wt/WImage.h>
 #include <Wt/WInteractWidget.h>
 #include <Wt/WString.h>
+#include <Wt/WTemplate.h>
 
 #include "core/EnumSet.hpp"
 
@@ -54,6 +55,9 @@ namespace lms::ui::utils
 {
     std::string durationToString(std::chrono::milliseconds msDuration);
 
+    // The words of a search text, without the empty ones (several spaces): they would match everything
+    std::vector<std::string_view> splitSearchKeywords(std::string_view searchText);
+
     void showArtworkModal(Wt::WLink image);
 
     std::unique_ptr<Wt::WImage> createArtworkImage(db::ArtworkId artworkId, ArtworkResource::DefaultArtworkType type, ArtworkResource::Size size);
@@ -65,6 +69,10 @@ namespace lms::ui::utils
     std::unique_ptr<Wt::WInteractWidget> createFilter(std::span<const FilterValue> values, Filters::Match match);
     // A tag per cluster, type by type: params is used to find the clusters of each type
     void addClusterTags(Wt::WContainerWidget& container, db::Cluster::FindParameters params, Filters& filters);
+
+    // Binds "scroll-buttons" in t: they scroll row, a row that scrolls sideways, by its width, and are disabled at its ends
+    // Each time the contents of row change, it goes back to its start
+    void bindScrollButtons(Wt::WTemplate& t, Wt::WContainerWidget& row);
 
     std::unique_ptr<Wt::WAnchor> createArtistAnchor(const db::Artist& artist, bool setText = true);
     Wt::WLink createReleaseLink(const db::Release& release);

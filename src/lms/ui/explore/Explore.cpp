@@ -29,6 +29,7 @@
 #include "FilteredLists.hpp"
 #include "Filters.hpp"
 #include "ReleaseView.hpp"
+#include "SearchView.hpp"
 #include "TrackListView.hpp"
 
 namespace lms::ui
@@ -43,6 +44,7 @@ namespace lms::ui
                 IdxArtist,
                 IdxRelease,
                 IdxTrackList,
+                IdxSearch,
             };
 
             static const std::map<std::string, int> indexes = {
@@ -53,6 +55,7 @@ namespace lms::ui
                 { "/artist", IdxArtist },
                 { "/release", IdxRelease },
                 { "/tracklist", IdxTrackList },
+                { "/search", IdxSearch },
             };
 
             for (const auto& index : indexes)
@@ -67,7 +70,7 @@ namespace lms::ui
 
     } // namespace
 
-    Explore::Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue)
+    Explore::Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue, Wt::WLineEdit& searchEdit)
         : Wt::WTemplate{ Wt::WString::tr("Lms.Explore.template") }
         , _playQueueController{ playQueue }
     {
@@ -85,6 +88,7 @@ namespace lms::ui
         contentsStack->addNew<Release>(filters, _playQueueController);
         TrackList* trackList{ contentsStack->addNew<TrackList>(filters, _playQueueController) };
         trackList->trackListDeleted.connect(filteredLists, &FilteredLists::onTrackListDeleted);
+        contentsStack->addNew<Search>(searchEdit, filters, _playQueueController);
 
         wApp->internalPathChanged().connect(this, [contentsStack] {
             handleContentsPathChange(contentsStack);

@@ -6,7 +6,7 @@
 	<div class="mb-3">
 		<h2 class="text-break">${name}</h2>
 		<div class="small text-muted">${track-count} · ${duration}</div>
-		${clusters class="mb-2"}
+		${<if-has-clusters>}${clusters class="d-flex flex-wrap gap-1 my-2"}${</if-has-clusters>}
 		<div class="btn-group">
 			${play-btn class="btn btn-primary"}
 			<button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"/>

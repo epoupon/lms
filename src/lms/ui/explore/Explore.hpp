@@ -25,6 +25,11 @@
 
 #include "PlayQueueController.hpp"
 
+namespace Wt
+{
+    class WLineEdit;
+}
+
 namespace lms::ui
 {
     class Filters;
@@ -33,7 +38,7 @@ namespace lms::ui
     class Explore : public Wt::WTemplate
     {
     public:
-        Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue);
+        Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue, Wt::WLineEdit& searchEdit);
 
     private:
         PlayQueueController _playQueueController;

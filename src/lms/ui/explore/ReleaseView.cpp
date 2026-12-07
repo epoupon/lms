@@ -261,7 +261,7 @@ namespace lms::ui
         if (!releaseId)
             throw ReleaseNotFoundException{};
 
-        const auto similarReleases{ core::Service<recommendation::IRecommendationService>::get()->findSimilarReleases(*releaseId, 5) };
+        const auto similarReleases{ core::Service<recommendation::IRecommendationService>::get()->findSimilarReleases(*releaseId, 12) };
         std::vector<db::ReleaseId> similarReleasesIds;
         similarReleasesIds.reserve(similarReleases.size());
         std::transform(std::cbegin(similarReleases), std::cend(similarReleases), std::back_inserter(similarReleasesIds), [](const auto& result) {
@@ -325,6 +325,8 @@ namespace lms::ui
 
             utils::addClusterTags(*clusterContainers, db::Cluster::FindParameters{}.setRelease(release.getId()).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), _filters);
         }
+        // An empty one would keep its margins; a condition, as setHidden cannot override d-flex
+        setCondition("if-has-clusters", clusterContainers->count() > 0);
 
         const auto discInfoList{ createDiscInfoList(release) };
         _trackIds.clear();
@@ -770,6 +772,7 @@ namespace lms::ui
 
         setCondition("if-has-related-releases", true);
         auto* similarReleasesContainer{ bindNew<Wt::WContainerWidget>("related-releases") };
+        utils::bindScrollButtons(*this, *similarReleasesContainer);
 
         for (const db::ReleaseId id : similarReleaseIds)
         {

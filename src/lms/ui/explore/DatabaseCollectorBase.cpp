@@ -21,8 +21,7 @@
 
 #include <algorithm>
 
-#include "core/String.hpp"
-
+#include "Utils.hpp"
 #include "explore/Filters.hpp"
 
 namespace lms::ui
@@ -58,10 +57,7 @@ namespace lms::ui
     void DatabaseCollectorBase::setSearch(std::string_view searchText)
     {
         _searchText = searchText;
-        if (!searchText.empty())
-            _searchKeywords = core::stringUtils::splitString(_searchText, ' ');
-        else
-            _searchKeywords.clear();
+        _searchKeywords = utils::splitSearchKeywords(_searchText);
     }
 
 } // namespace lms::ui

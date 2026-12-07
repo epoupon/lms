@@ -100,6 +100,8 @@ namespace lms::ui
         {
             utils::addClusterTags(*clusterContainers, db::Cluster::FindParameters{}.setTrackList(trackList->getId()).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, 3 }), _filters);
         }
+        // An empty one would keep its margins; a condition, as setHidden cannot override d-flex
+        setCondition("if-has-clusters", clusterContainers->count() > 0);
 
         _trackIds = db::Track::findIds(LmsApp->getDbSession(), db::Track::FindParameters{}.setTrackList(trackList->getId()).setRange(db::Range{ 0, _maxCount }));
 

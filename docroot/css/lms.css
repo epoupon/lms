@@ -246,3 +246,17 @@ body {
 	margin-right: .45rem;
 	vertical-align: -0.125em;
 }
+
+.Lms-list-search {
+	max-width: 15rem;
+}
+
+/* Rows that scroll sideways: their scroll buttons and swiping replace the scrollbar */
+.Lms-scrolling-row {
+	scrollbar-width: none;
+	scroll-snap-type: x mandatory;
+}
+
+.Lms-scrolling-row > * {
+	scroll-snap-align: start;
+}

@@ -6,6 +6,7 @@
 <message id="Lms.add">Add</message>
 <message id="Lms.administration">Administration</message>
 <message id="Lms.cancel">Cancel</message>
+<message id="Lms.close">Close</message>
 <message id="Lms.copy">Copy</message>
 <message id="Lms.clusters">Tags</message>
 <message id="Lms.create">Create</message>
@@ -18,7 +19,9 @@
 <message id="Lms.loading">Loading...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Logout</message>
+<message id="Lms.menu">Menu</message>
 <message id="Lms.more">More...</message>
+<message id="Lms.next">Next</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Password</message>
 <message id="Lms.password-bad-login-combination">Bad login / password combination</message>
@@ -30,6 +33,7 @@
 <message id="Lms.password-too-weak">Password too weak</message>
 <message id="Lms.passwords-dont-match">Passwords don't match</message>
 <message id="Lms.play-item">Play {1}</message>
+<message id="Lms.previous">Previous</message>
 <message id="Lms.quit-other-session">Another session has been open. Reopen this one?</message>
 <message id="Lms.save">Save</message>
 <message id="Lms.settings-saved">Settings saved!</message>
@@ -348,7 +352,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">Shared playlists</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">All results</message>
+<message id="Lms.Explore.Search.artists-placeholder">Search artists...</message>
+<message id="Lms.Explore.Search.global-placeholder">Search albums, artists, tracks...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Search albums...</message>
 <message id="Lms.Explore.Search.search-placeholder">Search...</message>
+<message id="Lms.Explore.Search.show-all">Show all ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Search playlists...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Search tracks...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transcoding active ({1}, {2} kbps)</message>

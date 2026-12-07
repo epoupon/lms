@@ -64,8 +64,8 @@ namespace lms::ui::utils
         std::unique_ptr<Wt::WImage> createArtworkImage()
         {
             auto image{ std::make_unique<Wt::WImage>() };
-            image->setStyleClass("Lms-cover img-fluid");                                          // HACK
-            image->setAttributeValue("onload", LmsApp->javaScriptClass() + ".onLoadCover(this)"); // HACK
+            image->setStyleClass("Lms-cover img-fluid");                 // HACK
+            image->setAttributeValue("onload", "LMS.onLoadCover(this)"); // HACK
             image->setAlternateText(Wt::WString::tr("Lms.Explore.cover-art"));
 
             return image;
@@ -135,6 +135,13 @@ namespace lms::ui::utils
                               value);
         }
     } // namespace
+
+    std::vector<std::string_view> splitSearchKeywords(std::string_view searchText)
+    {
+        std::vector<std::string_view> keywords{ core::stringUtils::splitString(searchText, ' ') };
+        std::erase_if(keywords, [](std::string_view keyword) { return keyword.empty(); });
+        return keywords;
+    }
 
     std::string durationToString(std::chrono::milliseconds msDuration)
     {
@@ -246,6 +253,13 @@ namespace lms::ui::utils
                 container.addWidget(createTag(cluster.getId(), filters));
             });
         }
+    }
+
+    void bindScrollButtons(Wt::WTemplate& t, Wt::WContainerWidget& row)
+    {
+        auto* buttons{ t.bindNew<Wt::WTemplate>("scroll-buttons", Wt::WString::tr("Lms.Explore.template.scroll-buttons")) };
+        buttons->addFunction("tr", &Wt::WTemplate::Functions::tr);
+        row.doJavaScript("LMS.setupScrollButtons(" + row.jsRef() + "," + buttons->jsRef() + ")");
     }
 
     std::unique_ptr<Wt::WContainerWidget> createArtistAnchorList(const std::vector<db::Artist>& artists, std::string_view cssAnchorClass)

@@ -14,8 +14,8 @@
 				<li>${play-shuffled class="dropdown-item"}</li>
 			</ul>
 		</div>
-		<div class="d-flex">
-			${search class="form-control form-control-sm me-1" type="search"}
+		<div class="d-flex flex-grow-1 justify-content-end ms-1">
+			${search class="d-flex flex-grow-1 justify-content-end me-1 Lms-list-search"}
 			${sort-mode}
 			${add-filter class="ms-1"}
 		</div>
@@ -88,7 +88,7 @@
 								${genres-label}
 							</div>
 							<div class="col">
-								${genres}
+								${genres class="d-flex flex-wrap gap-1"}
 							</div>
 						</div>
 						${</if-has-genres>}
@@ -98,7 +98,7 @@
 								${groupings-label}
 							</div>
 							<div class="col">
-								${groupings}
+								${groupings class="d-flex flex-wrap gap-1"}
 							</div>
 						</div>
 						${</if-has-groupings>}
@@ -108,7 +108,7 @@
 								${languages-label}
 							</div>
 							<div class="col">
-								${languages}
+								${languages class="d-flex flex-wrap gap-1"}
 							</div>
 						</div>
 						${</if-has-languages>}
@@ -118,7 +118,7 @@
 								${moods-label}
 							</div>
 							<div class="col">
-								${moods}
+								${moods class="d-flex flex-wrap gap-1"}
 							</div>
 						</div>
 						${</if-has-moods>}
@@ -128,7 +128,7 @@
 								${tr:Lms.clusters}
 							</div>
 							<div class="col">
-								${clusters}
+								${clusters class="d-flex flex-wrap gap-1"}
 							</div>
 						</div>
 						${</if-has-clusters>}

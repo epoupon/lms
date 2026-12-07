@@ -6,6 +6,7 @@
 <message id="Lms.add">Añadir</message>
 <message id="Lms.administration">Administración</message>
 <message id="Lms.cancel">Cancelar</message>
+<message id="Lms.close">Cerrar</message>
 <message id="Lms.copy">Copiar</message>
 <message id="Lms.clusters">Etiquetas</message>
 <message id="Lms.create">Crear</message>
@@ -18,7 +19,9 @@
 <message id="Lms.loading">Cargando...</message>
 <message id="Lms.login">Usuario</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Salir</message>
+<message id="Lms.menu">Menú</message>
 <message id="Lms.more">Más...</message>
+<message id="Lms.next">Siguiente</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Contraseña</message>
 <message id="Lms.password-bad-login-combination">Combinación incorrecta de usuario / contraseña</message>
@@ -30,6 +33,7 @@
 <message id="Lms.password-too-weak">La contraseña es demasiado débil</message>
 <message id="Lms.passwords-dont-match">Las contraseñas no coinciden</message>
 <message id="Lms.play-item">Reproducir {1}</message>
+<message id="Lms.previous">Anterior</message>
 <message id="Lms.quit-other-session">Se ha abierto otra sesión. ¿Reabrir la actúal?</message>
 <message id="Lms.save">Guardar</message>
 <message id="Lms.settings-saved">¡Ajustes guardados!</message>
@@ -302,7 +306,7 @@
 </message>
 <message id="Lms.Explore.track-info">Información sobre la pista</message>
 <message id="Lms.Explore.track-lyrics">Letras</message>
-<message id="Lms.Explore.tracklists">Listas de reproducción</message>
+<message id="Lms.Explore.tracklists">Listas</message>
 <message id="Lms.Explore.tracks">Pistas</message>
 <message id="Lms.Explore.type">Type</message>
 <message id="Lms.Explore.unstar">Eliminar de favoritos</message>
@@ -348,7 +352,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">Listas compartidas</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">Todos los resultados</message>
+<message id="Lms.Explore.Search.artists-placeholder">Buscar artistas...</message>
+<message id="Lms.Explore.Search.global-placeholder">Buscar álbumes, artistas, pistas...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Buscar álbumes...</message>
 <message id="Lms.Explore.Search.search-placeholder">Buscar...</message>
+<message id="Lms.Explore.Search.show-all">Mostrar todo ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Buscar listas...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Buscar pistas...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transcodificación activa ({1}, {2} kbps)</message>
