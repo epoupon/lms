@@ -53,6 +53,7 @@ namespace lms::ui
             Wt::WTemplate* section{};
             Wt::WAnchor* showAll{};
             Wt::WContainerWidget* preview{};
+            std::size_t previewCount{};
         };
 
         void handlePathChange();

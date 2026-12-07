@@ -85,26 +85,25 @@ namespace lms::ui
         , _searchEdit{ searchEdit }
     {
         _searchEdit.textInput().connect(this, [this] {
-            if (LmsApp->internalPathMatches(std::string{ paths[0] }))
-            {
-                refreshView();
-                return;
-            }
+            const bool isSearchShown{ LmsApp->internalPathMatches(std::string{ paths[0] }) };
 
             // Spaces only away from the search: nothing to show, and the last search stays for Back
-            if (utils::splitSearchKeywords(_searchEdit.text().toUTF8()).empty())
+            if (!isSearchShown && utils::splitSearchKeywords(_searchEdit.text().toUTF8()).empty())
                 return;
 
             refreshView();
-            LmsApp->setInternalPath(std::string{ paths[0] }, true);
+            // Also from the page of a single type: the new search may only match the other types
+            if (!isSearchShown || _stack->currentIndex() != 0)
+                LmsApp->setInternalPath(std::string{ paths[0] }, true);
         });
 
         _stack = bindNew<Wt::WStackedWidget>("contents");
         _stack->setOverflow(Wt::Overflow::Visible); // wt makes it hidden by default
 
         Wt::WTemplate* overview{ _stack->addNew<Wt::WTemplate>(Wt::WString::tr("Lms.Explore.Search.template.overview")) };
-        const auto addSection{ [&](const std::string& varName, const char* templateKey, std::string_view showAllPath) {
+        const auto addSection{ [&](const std::string& varName, const char* templateKey, std::string_view showAllPath, std::size_t previewCount) {
             Section section;
+            section.previewCount = previewCount;
             section.section = overview->bindNew<Wt::WTemplate>(varName, Wt::WString::tr(templateKey));
             section.section->addFunction("tr", &Wt::WTemplate::Functions::tr);
             section.section->setHidden(true);
@@ -112,9 +111,9 @@ namespace lms::ui
             section.preview = section.section->bindNew<Wt::WContainerWidget>("preview");
             return section;
         } };
-        _releasesSection = addSection("releases", "Lms.Explore.Search.template.releases-section", paths[1]);
-        _artistsSection = addSection("artists", "Lms.Explore.Search.template.artists-section", paths[2]);
-        _tracksSection = addSection("tracks", "Lms.Explore.Search.template.tracks-section", paths[3]);
+        _releasesSection = addSection("releases", "Lms.Explore.Search.template.releases-section", paths[1], _rowPreviewCount);
+        _artistsSection = addSection("artists", "Lms.Explore.Search.template.artists-section", paths[2], _rowPreviewCount);
+        _tracksSection = addSection("tracks", "Lms.Explore.Search.template.tracks-section", paths[3], _trackPreviewCount);
         utils::bindScrollButtons(*_releasesSection.section, *_releasesSection.preview);
         utils::bindScrollButtons(*_artistsSection.section, *_artistsSection.preview);
         _noResults = overview->bindNew<Wt::WTemplate>("no-results", Wt::WString::tr("Lms.Explore.Search.template.no-results"));
@@ -168,6 +167,7 @@ namespace lms::ui
         const db::Range countRange{ 0, _maxDisplayedCount + 1 };
         const auto updateSection{ [](Section& section, std::size_t count) {
             section.section->setHidden(count == 0);
+            section.showAll->setHidden(count <= section.previewCount);
             section.showAll->setText(Wt::WString::tr("Lms.Explore.Search.show-all").arg(toDisplayedCount(count, _maxDisplayedCount)));
         } };
 
@@ -187,13 +187,13 @@ namespace lms::ui
                 params.setSortMethod(db::ReleaseSortMethod::SortName);
                 params.setRange(countRange);
                 const std::vector<db::ReleaseId> ids{ db::Release::findIds(session, params) };
-                for (const db::ReleaseId id : std::span{ ids }.first(std::min(ids.size(), _rowPreviewCount)))
+                for (const db::ReleaseId id : std::span{ ids }.first(std::min(ids.size(), _releasesSection.previewCount)))
                 {
                     if (const auto release{ db::Release::find(session, id) })
                         _releasesSection.preview->addWidget(releaseListHelpers::createEntry(*release, { releaseListHelpers::DisplayOptions::ShowArtist }));
                 }
                 updateSection(_releasesSection, ids.size());
-                if (ids.size() > _rowPreviewCount)
+                if (ids.size() > _releasesSection.previewCount)
                     _releasesSection.preview->addWidget(createShowAllEntry(*_releasesSection.showAll));
                 totalCount += ids.size();
             }
@@ -204,13 +204,13 @@ namespace lms::ui
                 params.setSortMethod(db::ArtistSortMethod::SortName);
                 params.setRange(countRange);
                 const std::vector<db::ArtistId> ids{ db::Artist::findIds(session, params) };
-                for (const db::ArtistId id : std::span{ ids }.first(std::min(ids.size(), _rowPreviewCount)))
+                for (const db::ArtistId id : std::span{ ids }.first(std::min(ids.size(), _artistsSection.previewCount)))
                 {
                     if (const auto artist{ db::Artist::find(session, id) })
                         _artistsSection.preview->addWidget(artistListHelpers::createEntry(*artist));
                 }
                 updateSection(_artistsSection, ids.size());
-                if (ids.size() > _rowPreviewCount)
+                if (ids.size() > _artistsSection.previewCount)
                     _artistsSection.preview->addWidget(createShowAllEntry(*_artistsSection.showAll));
                 totalCount += ids.size();
             }
@@ -221,7 +221,7 @@ namespace lms::ui
                 params.setSortMethod(db::TrackSortMethod::Name);
                 params.setRange(countRange);
                 const std::vector<db::TrackId> ids{ db::Track::findIds(session, params) };
-                for (const db::TrackId id : std::span{ ids }.first(std::min(ids.size(), _trackPreviewCount)))
+                for (const db::TrackId id : std::span{ ids }.first(std::min(ids.size(), _tracksSection.previewCount)))
                 {
                     if (const auto track{ db::Track::find(session, id) })
                         _tracksSection.preview->addWidget(trackListHelpers::createEntry(*track, _playQueueController, _filters));
