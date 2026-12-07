@@ -418,7 +418,6 @@ namespace lms::ui
         // MediaPlayer
         _mediaPlayer = main->bindNew<MediaPlayer>("player");
 
-        navbar->bindNew<Wt::WAnchor>("title", Wt::WLink{ Wt::LinkType::InternalPath, defaultPath }, "LMS");
         navbar->bindNew<Wt::WAnchor>("artists", Wt::WLink{ Wt::LinkType::InternalPath, "/artists" }, Wt::WString::tr("Lms.main.template.navbar.artists").arg(Wt::WString::tr("Lms.Explore.artists")));
         navbar->bindNew<Wt::WAnchor>("releases", Wt::WLink{ Wt::LinkType::InternalPath, "/releases" }, Wt::WString::tr("Lms.main.template.navbar.releases").arg(Wt::WString::tr("Lms.Explore.releases")));
         navbar->bindNew<Wt::WAnchor>("tracks", Wt::WLink{ Wt::LinkType::InternalPath, "/tracks" }, Wt::WString::tr("Lms.main.template.navbar.tracks").arg(Wt::WString::tr("Lms.Explore.tracks")));
