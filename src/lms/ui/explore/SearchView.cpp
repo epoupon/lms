@@ -184,7 +184,7 @@ namespace lms::ui
             {
                 db::Release::FindParameters params;
                 params.setKeywords(_keywords);
-                params.setSortMethod(db::ReleaseSortMethod::SortName);
+                params.setSortMethod(db::ReleaseSortMethod::KeywordRelevance);
                 params.setRange(countRange);
                 const std::vector<db::ReleaseId> ids{ db::Release::findIds(session, params) };
                 for (const db::ReleaseId id : std::span{ ids }.first(std::min(ids.size(), _releasesSection.previewCount)))
@@ -201,7 +201,7 @@ namespace lms::ui
             {
                 db::Artist::FindParameters params;
                 params.setKeywords(_keywords);
-                params.setSortMethod(db::ArtistSortMethod::SortName);
+                params.setSortMethod(db::ArtistSortMethod::KeywordRelevance);
                 params.setRange(countRange);
                 const std::vector<db::ArtistId> ids{ db::Artist::findIds(session, params) };
                 for (const db::ArtistId id : std::span{ ids }.first(std::min(ids.size(), _artistsSection.previewCount)))
@@ -218,7 +218,7 @@ namespace lms::ui
             {
                 db::Track::FindParameters params;
                 params.setKeywords(_keywords);
-                params.setSortMethod(db::TrackSortMethod::Name);
+                params.setSortMethod(db::TrackSortMethod::KeywordRelevance);
                 params.setRange(countRange);
                 const std::vector<db::TrackId> ids{ db::Track::findIds(session, params) };
                 for (const db::TrackId id : std::span{ ids }.first(std::min(ids.size(), _tracksSection.previewCount)))
@@ -253,7 +253,7 @@ namespace lms::ui
 
             db::Release::FindParameters params;
             params.setKeywords(_keywords);
-            params.setSortMethod(db::ReleaseSortMethod::SortName);
+            params.setSortMethod(db::ReleaseSortMethod::KeywordRelevance);
             params.setRange(db::Range{ _releases->getCount(), _batchSize });
             db::Release::find(session, params, [&](const db::Release& release) {
                 _releases->add(releaseListHelpers::createEntry(release, { releaseListHelpers::DisplayOptions::ShowArtist }));
@@ -273,7 +273,7 @@ namespace lms::ui
 
             db::Artist::FindParameters params;
             params.setKeywords(_keywords);
-            params.setSortMethod(db::ArtistSortMethod::SortName);
+            params.setSortMethod(db::ArtistSortMethod::KeywordRelevance);
             params.setRange(db::Range{ _artists->getCount(), _batchSize });
             db::Artist::find(session, params, [&](const db::Artist& artist) {
                 _artists->add(artistListHelpers::createEntry(artist));
@@ -293,7 +293,7 @@ namespace lms::ui
 
             db::Track::FindParameters params;
             params.setKeywords(_keywords);
-            params.setSortMethod(db::TrackSortMethod::Name);
+            params.setSortMethod(db::TrackSortMethod::KeywordRelevance);
             params.setRange(db::Range{ _tracks->getCount(), _batchSize });
             db::Track::find(session, params, [&](const db::Track& track) {
                 _tracks->add(trackListHelpers::createEntry(track, _playQueueController, _filters));

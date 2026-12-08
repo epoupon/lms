@@ -34,6 +34,11 @@ namespace lms::db::utils
         return "%" + escapeForLikeKeyword(core::stringUtils::foldForComparison(keyword)) + "%";
     }
 
+    std::string createFoldedStartsWithPattern(std::string_view keyword)
+    {
+        return escapeForLikeKeyword(core::stringUtils::foldForComparison(keyword)) + "%";
+    }
+
     Wt::WDateTime normalizeDateTime(const Wt::WDateTime& dateTime)
     {
         // force second resolution

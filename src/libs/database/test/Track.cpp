@@ -408,6 +408,32 @@ namespace lms::db::tests
         }
     }
 
+    TEST_F(DatabaseFixture, Track_sortKeywordRelevance)
+    {
+        ScopedTrack trackContains{ session };
+        ScopedTrack trackName{ session };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+
+            std::optional<Track> updatedTrackContains{ trackContains.get() };
+            updatedTrackContains->setName("Glove");
+            Track::update(session, *updatedTrackContains);
+            std::optional<Track> updatedTrackName{ trackName.get() };
+            updatedTrackName->setName("Love Me Do");
+            Track::update(session, *updatedTrackName);
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            const auto tracks{ Track::findIds(session, Track::FindParameters{}.setKeywords({ "love" }).setSortMethod(TrackSortMethod::KeywordRelevance)) };
+            ASSERT_EQ(tracks.size(), 2);
+            EXPECT_EQ(tracks[0], trackName.getId());
+            EXPECT_EQ(tracks[1], trackContains.getId());
+        }
+    }
+
     TEST_F(DatabaseFixture, MultipleTracksSearchByFilterWithBackslash)
     {
         ScopedTrack track1{ session };

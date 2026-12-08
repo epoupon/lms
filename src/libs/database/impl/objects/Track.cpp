@@ -181,6 +181,7 @@ namespace lms::db
             case TrackSortMethod::AddedDesc:
             case TrackSortMethod::AbsoluteFilePath:
             case TrackSortMethod::Name:
+            case TrackSortMethod::KeywordRelevance:
             case TrackSortMethod::TrackNumber:
                 break;
             }
@@ -218,6 +219,10 @@ namespace lms::db
                 break;
             case TrackSortMethod::Name:
                 query.orderBy("t.folded_name, t.id");
+                break;
+            case TrackSortMethod::KeywordRelevance:
+                assert(!params.keywords.empty());
+                query.orderBy("t.folded_name LIKE ? ESCAPE '" ESCAPE_CHAR_STR "' DESC, t.folded_name, t.id").bind(utils::createFoldedStartsWithPattern(params.keywords.front()));
                 break;
             case TrackSortMethod::AbsoluteFilePath:
                 query.orderBy("t.absolute_file_path COLLATE NOCASE");

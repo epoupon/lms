@@ -41,6 +41,7 @@ namespace lms::db
         Id,
         Name,
         SortName,
+        KeywordRelevance, // first keyword at the start of the name or sort name, then by sort name
         Random,
         LastWrittenDesc,
         AddedDesc,
@@ -122,6 +123,7 @@ namespace lms::db
         Id,
         Name,
         SortName,
+        KeywordRelevance, // first keyword at the start of the name or sort name, then by sort name
         ArtistNameThenName,
         DateAsc,
         DateDesc,
@@ -171,6 +173,7 @@ namespace lms::db
         FeedbackDateDesc,
         AbsoluteFilePath,
         Name,
+        KeywordRelevance, // first keyword at the start of the name, then by name
         DateDescAndRelease,
         OriginalDateDescAndRelease,
         Release, // order by disc/track number

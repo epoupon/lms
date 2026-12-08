@@ -203,6 +203,7 @@ namespace lms::db
             case ArtistSortMethod::Id:
             case ArtistSortMethod::Name:
             case ArtistSortMethod::SortName:
+            case ArtistSortMethod::KeywordRelevance:
             case ArtistSortMethod::Random:
                 return std::nullopt;
             }
@@ -305,6 +306,13 @@ namespace lms::db
             case ArtistSortMethod::SortName:
                 query.orderBy("COALESCE(NULLIF(a.folded_sort_name, ''), a.folded_name), a.id");
                 break;
+            case ArtistSortMethod::KeywordRelevance:
+                {
+                    assert(!params.keywords.empty());
+                    const std::string pattern{ utils::createFoldedStartsWithPattern(params.keywords.front()) };
+                    query.orderBy("(a.folded_name LIKE ? ESCAPE '" ESCAPE_CHAR_STR "' OR a.folded_sort_name LIKE ? ESCAPE '" ESCAPE_CHAR_STR "') DESC, COALESCE(NULLIF(a.folded_sort_name, ''), a.folded_name), a.id").bind(pattern).bind(pattern);
+                    break;
+                }
             case ArtistSortMethod::Random:
                 query.orderBy("RANDOM()");
                 break;
