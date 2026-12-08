@@ -255,6 +255,7 @@ namespace lms::ui
         setTheme(std::make_shared<LmsTheme>());
 
         useStyleSheet("resources/font-awesome/css/font-awesome.min.css");
+        // lms.js first: mediaplayer.js adds to LMS
         require("js/lms.js?v=" + std::string{ core::getVersion() });
         require("js/mediaplayer.js?v=" + std::string{ core::getVersion() });
 
