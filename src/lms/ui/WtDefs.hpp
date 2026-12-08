@@ -21,4 +21,8 @@
 
 #include <Wt/WConfig.h>
 
-#define LMS_WT_HAS_FAVICON (WT_VERSION >= 0x040D0000) // >= 4.13.0
+#define LMS_WT_VERSION(series, major, minor) (((series) << 24) | ((major) << 16) | ((minor) << 8))
+
+#define LMS_WT_HAS_FAVICON (WT_VERSION >= LMS_WT_VERSION(4, 13, 0))
+#define LMS_WT_HAS_THEME_COLOR_MODE (WT_VERSION >= LMS_WT_VERSION(4, 14, 0))
+#define LMS_WT_HAS_THEME_FUNCTIONAL_STYLING (WT_VERSION >= LMS_WT_VERSION(4, 12, 1))
