@@ -94,7 +94,7 @@ endif()
 if (OnnxRuntime_FOUND)
     target_sources(lmsaudio PRIVATE
 		impl/musicnn/MusicNNEmbeddingExtractor.cpp
-        impl/musicnn/MusicNNModel.cpp
+		impl/musicnn/MusicNNModel.cpp
     )
     target_link_libraries(lmsaudio PRIVATE PkgConfig::OnnxRuntime)
     message(STATUS "Using ONNX Runtime (${OnnxRuntime_VERSION})")

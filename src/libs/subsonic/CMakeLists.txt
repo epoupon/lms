@@ -1,6 +1,5 @@
 
 add_library(lmssubsonic STATIC
-	impl/AuthUtils.cpp
 	impl/endpoints/transcoding/AudioFileInfo.cpp
 	impl/endpoints/transcoding/TranscodeDecision.cpp
 	impl/endpoints/transcoding/TranscodeDecisionTracker.cpp
@@ -25,9 +24,9 @@ add_library(lmssubsonic STATIC
 	impl/responses/Bookmark.cpp
 	impl/responses/Contributor.cpp
 	impl/responses/DiscTitle.cpp
+	impl/responses/Genre.cpp
 	impl/responses/ItemDate.cpp
 	impl/responses/ItemGenre.cpp
-	impl/responses/Genre.cpp
 	impl/responses/Lyrics.cpp
 	impl/responses/Playlist.cpp
 	impl/responses/Podcast.cpp
@@ -35,10 +34,11 @@ add_library(lmssubsonic STATIC
 	impl/responses/ReplayGain.cpp
 	impl/responses/Song.cpp
 	impl/responses/User.cpp
+	impl/AuthUtils.cpp
+	impl/ParameterParsing.cpp
+	impl/ProtocolVersion.cpp
 	impl/RequestContext.cpp
 	impl/ResponseFormat.cpp
-	impl/ProtocolVersion.cpp
-	impl/ParameterParsing.cpp
 	impl/SubsonicId.cpp
 	impl/SubsonicResource.cpp
 	impl/SubsonicResourceConfig.cpp

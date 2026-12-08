@@ -1,7 +1,7 @@
 
 add_library(lmsartwork STATIC
-	impl/ImageCache.cpp
 	impl/ArtworkService.cpp
+	impl/ImageCache.cpp
 	)
 
 target_include_directories(lmsartwork INTERFACE

@@ -1,7 +1,7 @@
 add_executable(bench-audio
+	../test/TestData.cpp
 	Audio.cpp
 	AudioFileInfoParser.cpp
-	../test/TestData.cpp
 	)
 
 if (OnnxRuntime_FOUND)

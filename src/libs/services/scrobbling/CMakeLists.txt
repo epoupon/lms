@@ -5,9 +5,9 @@ add_library(lmsscrobbling STATIC
 	impl/lastfm/ScrobblingsSynchronizer.cpp
 	impl/listenbrainz/ListenBrainzBackend.cpp
 	impl/listenbrainz/ListenBrainzUtils.cpp
-	impl/listenbrainz/ListenTypes.cpp
 	impl/listenbrainz/ListensParser.cpp
 	impl/listenbrainz/ListensSynchronizer.cpp
+	impl/listenbrainz/ListenTypes.cpp
 	impl/ScrobblingService.cpp
 	impl/Utils.cpp
 	)

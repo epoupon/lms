@@ -5,7 +5,8 @@ add_library(lmsfeedback STATIC
 	impl/listenbrainz/FeedbackTypes.cpp
 	impl/listenbrainz/ListenBrainzBackend.cpp
 	impl/listenbrainz/ListenBrainzUtils.cpp
-	impl/FeedbackService.cpp	)
+	impl/FeedbackService.cpp
+	)
 
 target_include_directories(lmsfeedback INTERFACE
 	include
