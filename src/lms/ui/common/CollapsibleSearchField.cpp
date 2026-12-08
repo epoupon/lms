@@ -19,7 +19,7 @@
 
 #include "CollapsibleSearchField.hpp"
 
-#include <Wt/WLineEdit.h>
+#include "SearchField.hpp"
 
 namespace lms::ui
 {
@@ -28,10 +28,10 @@ namespace lms::ui
     {
         bindString("title", placeholder, Wt::TextFormat::Plain);
 
-        Wt::WLineEdit* edit{ bindNew<Wt::WLineEdit>("edit") };
-        edit->setPlaceholderText(placeholder);
-        edit->textInput().connect(this, [this, edit] {
-            searchChanged.emit(edit->text());
+        SearchField* field{ bindNew<SearchField>("edit") };
+        field->setPlaceholderText(placeholder);
+        field->searchChanged.connect(this, [this](const Wt::WString& text) {
+            searchChanged.emit(text);
         });
 
         // In the browser, with no server round trip, to please all browsers

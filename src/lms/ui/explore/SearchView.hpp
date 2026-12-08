@@ -29,7 +29,6 @@ namespace Wt
 {
     class WAnchor;
     class WContainerWidget;
-    class WLineEdit;
     class WStackedWidget;
 } // namespace Wt
 
@@ -38,14 +37,15 @@ namespace lms::ui
     class Filters;
     class InfiniteScrollingContainer;
     class PlayQueueController;
+    class SearchField;
 
-    // Searches the whole library for what is typed in searchEdit, by name: filters don't apply
+    // Searches the whole library for what is typed in searchField, by name: filters don't apply
     // An overview shows the first results of each type, and each type can be shown alone ("Show all")
-    // searchEdit shows the search only on this view: it is emptied when leaving it, and filled again when coming back
+    // searchField shows the search only on this view: it is emptied when leaving it, and filled again when coming back
     class Search : public Wt::WTemplate
     {
     public:
-        Search(Wt::WLineEdit& searchEdit, Filters& filters, PlayQueueController& playQueueController);
+        Search(SearchField& searchField, Filters& filters, PlayQueueController& playQueueController);
 
     private:
         struct Section
@@ -70,7 +70,7 @@ namespace lms::ui
 
         Filters& _filters;
         PlayQueueController& _playQueueController;
-        Wt::WLineEdit& _searchEdit;
+        SearchField& _searchField;
         Wt::WStackedWidget* _stack{};
         bool _isShown{};
 

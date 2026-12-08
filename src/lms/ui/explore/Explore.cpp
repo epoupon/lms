@@ -70,7 +70,7 @@ namespace lms::ui
 
     } // namespace
 
-    Explore::Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue, Wt::WLineEdit& searchEdit)
+    Explore::Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue, SearchField& searchField)
         : Wt::WTemplate{ Wt::WString::tr("Lms.Explore.template") }
         , _playQueueController{ playQueue }
     {
@@ -88,7 +88,7 @@ namespace lms::ui
         contentsStack->addNew<Release>(filters, _playQueueController);
         TrackList* trackList{ contentsStack->addNew<TrackList>(filters, _playQueueController) };
         trackList->trackListDeleted.connect(filteredLists, &FilteredLists::onTrackListDeleted);
-        contentsStack->addNew<Search>(searchEdit, filters, _playQueueController);
+        contentsStack->addNew<Search>(searchField, filters, _playQueueController);
 
         wApp->internalPathChanged().connect(this, [contentsStack] {
             handleContentsPathChange(contentsStack);

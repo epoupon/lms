@@ -26,6 +26,54 @@ const LMS = {
 				button.hidden = false;
 			}
 		});
+		// Closes at once, like a find bar: keyup comes after the clearing on keydown
+		field.addEventListener("keyup", (event) => {
+			if (event.key === "Escape" && field.value === "") {
+				field.blur();
+			}
+		});
+	},
+
+	// Searches once typing pauses, or at once on Enter and on leaving (before the click that left the field)
+	// Escape clears, then leaves (for the player shortcuts)
+	setupSearchField(field) {
+		let timer = null;
+		const search = () => {
+			clearTimeout(timer);
+			timer = null;
+			Wt.emit(field, "textChanged");
+		};
+		const searchIfPending = () => {
+			if (timer !== null) {
+				search();
+			}
+		};
+		field.addEventListener("input", () => {
+			clearTimeout(timer);
+			timer = setTimeout(search, 150);
+		});
+		field.addEventListener("blur", searchIfPending);
+		// Back/Forward leave without a blur: a search coming after would undo them
+		window.addEventListener("popstate", () => {
+			clearTimeout(timer);
+			timer = null;
+		});
+		field.addEventListener("keydown", (event) => {
+			if (event.isComposing) {
+				return;
+			}
+			if (event.key === "Enter") {
+				searchIfPending();
+			} else if (event.key === "Escape") {
+				event.preventDefault(); // some browsers clear search fields themselves
+				if (field.value !== "") {
+					field.value = "";
+					search();
+				} else {
+					field.blur();
+				}
+			}
+		});
 	},
 
 	setupScrollButtons(row, buttons) {

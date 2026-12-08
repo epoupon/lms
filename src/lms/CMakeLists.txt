@@ -1,6 +1,68 @@
 
 add_executable(lms
-	main.cpp
+	ui/admin/debug/AudioDecodingBenchmark.cpp
+	ui/admin/debug/AudioDecodingStats.cpp
+	ui/admin/debug/Database.cpp
+	ui/admin/debug/Tracing.cpp
+	ui/admin/About.cpp
+	ui/admin/AdminView.cpp
+	ui/admin/DebugToolsView.cpp
+	ui/admin/InitWizardView.cpp
+	ui/admin/MediaLibrariesView.cpp
+	ui/admin/MediaLibraryModal.cpp
+	ui/admin/ScannerController.cpp
+	ui/admin/ScannerReportResource.cpp
+	ui/admin/ScanSettingsView.cpp
+	ui/admin/UsersView.cpp
+	ui/admin/UserView.cpp
+	ui/common/CheckList.cpp
+	ui/common/CollapsibleSearchField.cpp
+	ui/common/DoubleValidator.cpp
+	ui/common/InfiniteScrollingContainer.cpp
+	ui/common/LoadingIndicator.cpp
+	ui/common/LoginNameValidator.cpp
+	ui/common/MandatoryValidator.cpp
+	ui/common/PasswordValidator.cpp
+	ui/common/PathRouter.cpp
+	ui/common/SearchField.cpp
+	ui/common/Template.cpp
+	ui/common/TranscodingOutputFormatModel.cpp
+	ui/common/UppercaseValidator.cpp
+	ui/common/UUIDValidator.cpp
+	ui/explore/ArtistCollector.cpp
+	ui/explore/ArtistListHelpers.cpp
+	ui/explore/ArtistsView.cpp
+	ui/explore/ArtistType.cpp
+	ui/explore/ArtistView.cpp
+	ui/explore/DatabaseCollectorBase.cpp
+	ui/explore/Explore.cpp
+	ui/explore/FilteredLists.cpp
+	ui/explore/Filters.cpp
+	ui/explore/PlayQueueController.cpp
+	ui/explore/ReleaseCollector.cpp
+	ui/explore/ReleaseHelpers.cpp
+	ui/explore/ReleasesView.cpp
+	ui/explore/ReleaseTypes.cpp
+	ui/explore/ReleaseView.cpp
+	ui/explore/SearchView.cpp
+	ui/explore/TrackArtistTypeSelector.cpp
+	ui/explore/TrackCollector.cpp
+	ui/explore/TrackListHelpers.cpp
+	ui/explore/TrackListsView.cpp
+	ui/explore/TrackListView.cpp
+	ui/explore/TracksView.cpp
+	ui/resource/ArtworkResource.cpp
+	ui/resource/AudioFileResource.cpp
+	ui/resource/AudioTranscodingResource.cpp
+	ui/resource/DownloadResource.cpp
+	ui/settings/AudioSettingsView.cpp
+	ui/settings/LastFmSettingsView.cpp
+	ui/settings/ListenBrainzSettingsView.cpp
+	ui/settings/PasswordSettingsView.cpp
+	ui/settings/SettingsView.cpp
+	ui/settings/SettingsViewUtils.cpp
+	ui/settings/SubsonicSettingsView.cpp
+	ui/settings/UISettingsView.cpp
 	ui/Auth.cpp
 	ui/LmsApplication.cpp
 	ui/LmsApplicationManager.cpp
@@ -10,72 +72,11 @@ add_executable(lms
 	ui/ModalManager.cpp
 	ui/NotificationContainer.cpp
 	ui/PlayQueue.cpp
-	ui/settings/AudioSettingsView.cpp
-	ui/settings/LastFmSettingsView.cpp
-	ui/settings/ListenBrainzSettingsView.cpp
-	ui/settings/PasswordSettingsView.cpp
-	ui/settings/SettingsView.cpp
-	ui/settings/SettingsViewUtils.cpp
-	ui/settings/SubsonicSettingsView.cpp
-	ui/settings/UISettingsView.cpp
 	ui/State.cpp
 	ui/Tooltip.cpp
 	ui/Utils.cpp
 	ui/WebStorage.cpp
-	ui/admin/AdminView.cpp
-	ui/admin/debug/Database.cpp
-	ui/admin/debug/AudioDecodingBenchmark.cpp
-	ui/admin/debug/AudioDecodingStats.cpp
-	ui/admin/debug/Tracing.cpp
-	ui/admin/About.cpp
-	ui/admin/DebugToolsView.cpp
-	ui/admin/InitWizardView.cpp
-	ui/admin/MediaLibrariesView.cpp
-	ui/admin/MediaLibraryModal.cpp
-	ui/admin/ScannerController.cpp
-	ui/admin/ScannerReportResource.cpp
-	ui/admin/ScanSettingsView.cpp
-	ui/admin/UserView.cpp
-	ui/admin/UsersView.cpp
-	ui/common/CheckList.cpp
-	ui/common/CollapsibleSearchField.cpp
-	ui/common/DoubleValidator.cpp
-	ui/common/PathRouter.cpp
-	ui/common/InfiniteScrollingContainer.cpp
-	ui/common/LoadingIndicator.cpp
-	ui/common/LoginNameValidator.cpp
-	ui/common/MandatoryValidator.cpp
-	ui/common/PasswordValidator.cpp
-	ui/common/Template.cpp
-	ui/common/TranscodingOutputFormatModel.cpp
-	ui/common/UppercaseValidator.cpp
-	ui/common/UUIDValidator.cpp
-	ui/explore/ArtistCollector.cpp
-	ui/explore/ArtistListHelpers.cpp
-	ui/explore/ArtistType.cpp
-	ui/explore/ArtistView.cpp
-	ui/explore/ArtistsView.cpp
-	ui/explore/DatabaseCollectorBase.cpp
-	ui/explore/Explore.cpp
-	ui/explore/FilteredLists.cpp
-	ui/explore/Filters.cpp
-	ui/explore/PlayQueueController.cpp
-	ui/explore/ReleaseCollector.cpp
-	ui/explore/ReleaseHelpers.cpp
-	ui/explore/ReleasesView.cpp
-	ui/explore/ReleaseView.cpp
-	ui/explore/ReleaseTypes.cpp
-	ui/explore/SearchView.cpp
-	ui/explore/TrackArtistTypeSelector.cpp
-	ui/explore/TrackCollector.cpp
-	ui/explore/TrackListHelpers.cpp
-	ui/explore/TrackListView.cpp
-	ui/explore/TrackListsView.cpp
-	ui/explore/TracksView.cpp
-	ui/resource/AudioFileResource.cpp
-	ui/resource/AudioTranscodingResource.cpp
-	ui/resource/ArtworkResource.cpp
-	ui/resource/DownloadResource.cpp
+	main.cpp
 	)
 
 target_include_directories(lms PRIVATE

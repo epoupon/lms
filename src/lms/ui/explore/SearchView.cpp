@@ -25,7 +25,6 @@
 
 #include <Wt/WAnchor.h>
 #include <Wt/WContainerWidget.h>
-#include <Wt/WLineEdit.h>
 #include <Wt/WStackedWidget.h>
 
 #include "database/ISession.hpp"
@@ -36,6 +35,7 @@
 #include "LmsApplication.hpp"
 #include "Utils.hpp"
 #include "common/InfiniteScrollingContainer.hpp"
+#include "common/SearchField.hpp"
 #include "explore/ArtistListHelpers.hpp"
 #include "explore/ReleaseHelpers.hpp"
 #include "explore/TrackListHelpers.hpp"
@@ -78,17 +78,17 @@ namespace lms::ui
         }
     } // namespace
 
-    Search::Search(Wt::WLineEdit& searchEdit, Filters& filters, PlayQueueController& playQueueController)
+    Search::Search(SearchField& searchField, Filters& filters, PlayQueueController& playQueueController)
         : Wt::WTemplate{ Wt::WString::tr("Lms.Explore.Search.template") }
         , _filters{ filters }
         , _playQueueController{ playQueueController }
-        , _searchEdit{ searchEdit }
+        , _searchField{ searchField }
     {
-        _searchEdit.textInput().connect(this, [this] {
+        _searchField.searchChanged.connect(this, [this] {
             const bool isSearchShown{ LmsApp->internalPathMatches(std::string{ paths[0] }) };
 
             // Spaces only away from the search: nothing to show, and the last search stays for Back
-            if (!isSearchShown && utils::splitSearchKeywords(_searchEdit.text().toUTF8()).empty())
+            if (!isSearchShown && utils::splitSearchKeywords(_searchField.text().toUTF8()).empty())
                 return;
 
             refreshView();
@@ -137,7 +137,7 @@ namespace lms::ui
         if (!LmsApp->internalPathMatches(std::string{ paths[0] }))
         {
             if (_isShown)
-                _searchEdit.setText({});
+                _searchField.setText({});
             _isShown = false;
             return;
         }
@@ -153,14 +153,14 @@ namespace lms::ui
 
         // Not when typing in it: setting the same text would disturb what is being typed
         const Wt::WString searchText{ Wt::WString::fromUTF8(_searchText) };
-        if (_searchEdit.text() != searchText)
-            _searchEdit.setText(searchText);
+        if (_searchField.text() != searchText)
+            _searchField.setText(searchText);
         _isShown = true;
     }
 
     void Search::refreshView()
     {
-        _searchText = _searchEdit.text().toUTF8();
+        _searchText = _searchField.text().toUTF8();
         _keywords = utils::splitSearchKeywords(_searchText);
 
         // One more than displayed, to tell there are more

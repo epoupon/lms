@@ -25,7 +25,6 @@
 
 #include <Wt/WAnchor.h>
 #include <Wt/WEnvironment.h>
-#include <Wt/WLineEdit.h>
 #include <Wt/WPushButton.h>
 #include <Wt/WServer.h>
 #include <Wt/WStackedWidget.h>
@@ -66,6 +65,7 @@
 #include "admin/AdminView.hpp"
 #include "admin/InitWizardView.hpp"
 #include "common/PathRouter.hpp"
+#include "common/SearchField.hpp"
 #include "common/Template.hpp"
 #include "explore/Explore.hpp"
 #include "explore/Filters.hpp"
@@ -423,8 +423,8 @@ namespace lms::ui
         navbar->bindNew<Wt::WAnchor>("tracks", Wt::WLink{ Wt::LinkType::InternalPath, "/tracks" }, Wt::WString::tr("Lms.main.template.navbar.tracks").arg(Wt::WString::tr("Lms.Explore.tracks")));
         navbar->bindNew<Wt::WAnchor>("tracklists", Wt::WLink{ Wt::LinkType::InternalPath, "/tracklists" }, Wt::WString::tr("Lms.main.template.navbar.tracklists").arg(Wt::WString::tr("Lms.Explore.tracklists")));
 
-        Wt::WLineEdit* searchEdit{ navbar->bindNew<Wt::WLineEdit>("search") };
-        searchEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.global-placeholder"));
+        SearchField* searchField{ navbar->bindNew<SearchField>("search") };
+        searchField->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.global-placeholder"));
 
         navbar->bindString("username", std::string{ getUserLoginName() }, Wt::TextFormat::Plain);
 
@@ -476,7 +476,7 @@ namespace lms::ui
         auto filters{ std::make_unique<Filters>() };
         _playQueue = mainRouter->add<PlayQueue>("/playqueue", Wt::WString::tr("Lms.PlayQueue.playqueue"), *filters);
 
-        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), std::move(filters), *_playQueue, *searchEdit) };
+        Explore* explore{ mainRouter->add<Explore>("/artists", Wt::WString::tr("Lms.Explore.artists"), std::move(filters), *_playQueue, *searchField) };
         mainRouter->addRoute("/artist", std::nullopt, explore);
         mainRouter->addRoute("/releases", Wt::WString::tr("Lms.Explore.releases"), explore);
         mainRouter->addRoute("/release", std::nullopt, explore);
