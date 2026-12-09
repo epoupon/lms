@@ -6,6 +6,7 @@
 <message id="Lms.add">Add</message>
 <message id="Lms.administration">Administration</message>
 <message id="Lms.cancel">Cancel</message>
+<message id="Lms.close">Close</message>
 <message id="Lms.copy">Copy</message>
 <message id="Lms.clusters">Tags</message>
 <message id="Lms.create">Create</message>
@@ -14,10 +15,13 @@
 <message id="Lms.discard">Discard</message>
 <message id="Lms.edit">Edit</message>
 <message id="Lms.field-must-be-in-upper-case">This field must be in upper case</message>
+<message id="Lms.import">Import</message>
 <message id="Lms.loading">Loading...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Logout</message>
+<message id="Lms.menu">Menu</message>
 <message id="Lms.more">More...</message>
+<message id="Lms.next">Next</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Password</message>
 <message id="Lms.password-bad-login-combination">Bad login / password combination</message>
@@ -29,6 +33,7 @@
 <message id="Lms.password-too-weak">Password too weak</message>
 <message id="Lms.passwords-dont-match">Passwords don't match</message>
 <message id="Lms.play-item">Play {1}</message>
+<message id="Lms.previous">Previous</message>
 <message id="Lms.quit-other-session">Another session has been open. Reopen this one?</message>
 <message id="Lms.save">Save</message>
 <message id="Lms.settings-saved">Settings saved!</message>
@@ -226,7 +231,6 @@
 <message id="Lms.Explore.cover-art">Cover art</message>
 <message id="Lms.Explore.download">Download</message>
 <message id="Lms.Explore.duration">Duration</message>
-<message id="Lms.Explore.filter-added">Filter added</message>
 <message id="Lms.Explore.filter-none-of">is not one of</message>
 <message id="Lms.Explore.filter-not">not {1}</message>
 <message id="Lms.Explore.filter-one-of">is one of</message>
@@ -348,7 +352,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">Shared playlists</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">All results</message>
+<message id="Lms.Explore.Search.artists-placeholder">Search artists...</message>
+<message id="Lms.Explore.Search.global-placeholder">Search albums, artists, tracks...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Search albums...</message>
 <message id="Lms.Explore.Search.search-placeholder">Search...</message>
+<message id="Lms.Explore.Search.show-all">Show all ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Search playlists...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Search tracks...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transcoding active ({1}, {2} kbps)</message>
@@ -398,7 +409,6 @@
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-enable-feedback">Sync feedbacks</message>
 <message id="Lms.Settings.listenbrainz-enable-scrobbling">Scrobble listens</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">ListenBrainz import</message>
 <message id="Lms.Settings.listenbrainz-import">Import from ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import-started">Import started, this may take a while</message>
 <message id="Lms.Settings.listenbrainz-token">ListenBrainz API token</message>
@@ -411,16 +421,18 @@
 <message id="Lms.Settings.demo-cannot-save">Cannot save using a demo account!</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">Display artist relationships inline within albums</message>
 <message id="Lms.Settings.enable-transcoding-by-default">Enable transcoding by default</message>
+<message id="Lms.Settings.export-listens-desc">Which of your existing listens should be sent?</message>
+<message id="Lms.Settings.export-listens-title">Send listens to {1}</message>
 <message id="Lms.Settings.export-started">Export started, this may take a while</message>
-<message id="Lms.Settings.export-listens-all">All listens</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">Which of your listens should be imported?</message>
+<message id="Lms.Settings.import-listens-title">Import listens from {1}</message>
+<message id="Lms.Settings.inline-artist-relationships">Types of artist relationships to display</message>
+<message id="Lms.Settings.listens-all">All listens</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">({1} listen)</plural>
 	<plural case="1">({1} listens)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">Which of your existing listens should be sent?</message>
-<message id="Lms.Settings.export-listens-since">Listens since</message>
-<message id="Lms.Settings.export-listens-title">Send listens to {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">Types of artist relationships to display</message>
+<message id="Lms.Settings.listens-since">Listens since</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> User Interface</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Audio</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>
@@ -438,6 +450,34 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">Regenerate</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">Generating a new key will invalidate all clients currently using the existing key.</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">Regenerate API key?</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">{1} new listen</plural>
+	<plural case="1">{1} new listens</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">nothing new</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">back to {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} feedback waiting</plural>
+	<plural case="1">{1} feedbacks waiting</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} listen waiting</plural>
+	<plural case="1">{1} listens waiting</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, next try at {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">access refused</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">daily limit reached</message>
+<message id="Lms.Settings.sync-failure-server-error">server error {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">server unreachable</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">unexpected reply</message>
+<message id="Lms.Settings.sync-feedbacks">Feedbacks</message>
+<message id="Lms.Settings.sync-listens">Listens</message>
+<message id="Lms.Settings.sync-state-all-sent">All sent</message>
+<message id="Lms.Settings.sync-state-failed">Failed</message>
+<message id="Lms.Settings.sync-state-imported">Imported</message>
+<message id="Lms.Settings.sync-state-importing">Importing</message>
+<message id="Lms.Settings.sync-state-sending">Sending</message>
+<message id="Lms.Settings.synchronization">Synchronization</message>
 <message id="Lms.Settings.replaygain-mode">ReplayGain mode</message>
 <message id="Lms.Settings.replaygain-mode.none">No ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">Auto</message>

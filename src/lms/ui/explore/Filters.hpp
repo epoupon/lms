@@ -21,24 +21,15 @@
 
 #include <optional>
 #include <string>
-#include <variant>
 #include <vector>
 
 #include <Wt/WContainerWidget.h>
 #include <Wt/WSignal.h>
 #include <Wt/WTemplate.h>
 
-#include "core/media/Codec.hpp"
-
-#include "database/objects/ClusterId.hpp"
 #include "database/objects/FilterExpr.hpp"
-#include "database/objects/GenreId.hpp"
-#include "database/objects/GroupingId.hpp"
-#include "database/objects/LabelId.hpp"
-#include "database/objects/LanguageId.hpp"
-#include "database/objects/MediaLibraryId.hpp"
-#include "database/objects/MoodId.hpp"
-#include "database/objects/ReleaseTypeId.hpp"
+
+#include "FilterValue.hpp"
 
 namespace lms::ui
 {
@@ -46,7 +37,6 @@ namespace lms::ui
     class Filters : public Wt::WTemplate
     {
     public:
-        using Value = std::variant<db::ClusterId, db::MediaLibraryId, db::LabelId, db::ReleaseTypeId, core::media::Codec, db::GenreId, db::GroupingId, db::LanguageId, db::MoodId>;
         enum class Match
         {
             OneOf,
@@ -57,20 +47,20 @@ namespace lms::ui
 
         const std::optional<db::FilterExpr>& getDbFilter() const { return _dbFilter; }
 
-        void add(db::ClusterId clusterId);
-        // Replace the "one of" filters of the same type, "none of" filters stay
-        void set(db::GenreId genreId);
-        void set(db::GroupingId groupingId);
-        void set(db::LanguageId languageId);
-        void set(db::MoodId moodId);
+        // A cluster is added, any other value replaces the "one of" filters of the same type ("none of" filters stay)
+        void select(const FilterValue& value);
 
+        // Opens the dialog to add a filter. Each list puts one in its toolbar
+        std::unique_ptr<Wt::WTemplate> createAddFilterButton();
         Wt::Signal<>& updated() { return _sigUpdated; }
+        // Emitted by select(), even if the value was already filtered on
+        Wt::Signal<>& selected() { return _sigSelected; }
 
     private:
         struct Filter
         {
             Match match{};
-            std::vector<Value> values; // not empty, all of the same type (and of the same cluster type)
+            std::vector<FilterValue> values; // not empty, all of the same type (and of the same cluster type)
             Wt::WInteractWidget* widget{};
         };
 
@@ -78,9 +68,8 @@ namespace lms::ui
         void restore(const std::string& storedFilters);
         void store() const;
         // false if the same filter already exists, or if one of its values no longer exists
-        bool addFilter(Match match, std::vector<Value> values);
-        void replaceOneOfFilter(Value value);
-        void emitFilterAddedNotification();
+        bool addFilter(Match match, std::vector<FilterValue> values);
+        void replaceOneOfFilter(const FilterValue& value);
         void notifyUpdated();
         std::optional<db::FilterExpr> createDbFilter() const;
 
@@ -88,6 +77,7 @@ namespace lms::ui
         std::vector<Filter> _filters;
 
         Wt::Signal<> _sigUpdated;
+        Wt::Signal<> _sigSelected;
         std::optional<db::FilterExpr> _dbFilter; // built from _filters on each update, used by many queries
     };
 } // namespace lms::ui

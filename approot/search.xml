@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<messages xmlns:if="Wt.WTemplate.conditions">
+
+<message id="Lms.Explore.Search.template">
+	${contents}
+</message>
+
+<message id="Lms.Explore.Search.template.overview">
+	${releases}
+	${artists}
+	${tracks}
+	${no-results}
+</message>
+
+<!-- Denser than the lists, like all the rows that scroll sideways -->
+<message id="Lms.Explore.Search.template.releases-section">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h5 class="mb-0 me-auto">${tr:Lms.Explore.releases}</h5>
+		${show-all class="link-secondary text-decoration-none"}
+		${scroll-buttons class="btn-group btn-group-sm"}
+	</div>
+	${preview class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto mb-4 Lms-scrolling-row"}
+</message>
+
+<message id="Lms.Explore.Search.template.artists-section">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h5 class="mb-0 me-auto">${tr:Lms.Explore.artists}</h5>
+		${show-all class="link-secondary text-decoration-none"}
+		${scroll-buttons class="btn-group btn-group-sm"}
+	</div>
+	${preview class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto mb-4 Lms-scrolling-row"}
+</message>
+
+<message id="Lms.Explore.Search.template.show-all-entry">
+	<div class="col">
+		<div class="p-2">
+			<div class="ratio ratio-1x1">
+				${show-all class="d-flex align-items-center justify-content-center p-2 rounded border text-center link-secondary text-decoration-none"}
+			</div>
+		</div>
+	</div>
+</message>
+
+<message id="Lms.Explore.Search.template.tracks-section">
+	<div class="d-flex justify-content-between align-items-baseline mb-2">
+		<h5 class="mb-0">${tr:Lms.Explore.tracks}</h5>
+		${show-all class="link-secondary text-decoration-none"}
+	</div>
+	${preview class="Lms-row-container mb-4"}
+</message>
+
+<message id="Lms.Explore.Search.template.no-results">
+	<div class="my-5 text-center text-muted">${tr:Lms.Explore.no-results}</div>
+</message>
+
+<message id="Lms.Explore.Search.template.all">
+	${all-results class="link-secondary text-decoration-none"}
+	<h5 class="mt-2 mb-3">${name}</h5>
+	${results}
+</message>
+
+<message id="Lms.Explore.Search.template.all-results"><i class="fa fa-arrow-left me-1" aria-hidden="true"></i>{1}</message>
+
+</messages>

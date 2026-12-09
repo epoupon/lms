@@ -1,12 +1,12 @@
 
 add_library(lmsauth STATIC
-	impl/AuthTokenService.cpp
+	impl/http-headers/HttpHeadersEnvService.cpp
+	impl/internal/InternalPasswordService.cpp
 	impl/AuthServiceBase.cpp
+	impl/AuthTokenService.cpp
 	impl/EnvService.cpp
 	impl/LoginThrottler.cpp
 	impl/PasswordServiceBase.cpp
-	impl/http-headers/HttpHeadersEnvService.cpp
-	impl/internal/InternalPasswordService.cpp
 	)
 
 target_include_directories(lmsauth INTERFACE

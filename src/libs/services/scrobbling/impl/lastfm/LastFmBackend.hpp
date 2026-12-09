@@ -65,8 +65,9 @@ namespace lms::scrobbling::lastFm
         void listenFinished(const TimedListen& listen, std::optional<std::chrono::seconds> playedDuration) override;
         void addTimedListen(const TimedListen& listen) override;
         bool canBeScrobbled(db::TrackId trackId, std::optional<std::chrono::seconds> duration) const override;
-        void requestImmediateImport(db::UserId userId) override;
+        void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since) override;
         void requestImmediateExport(db::UserId userId) override;
+        SyncStatus getSyncStatus(db::UserId userId) const override;
 
         struct PendingAuth
         {

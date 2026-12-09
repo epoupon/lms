@@ -64,9 +64,10 @@ namespace lms::scrobbling
                                 std::function<void()> onSuccess,
                                 std::function<void()> onFailure) override;
 
-        void requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend) override;
+        void requestImmediateImport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since) override;
         void requestImmediateExport(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since) override;
         void resetExports(db::UserId userId, db::ScrobblingBackend backend) override;
+        SyncStatus getSyncStatus(db::UserId userId, db::ScrobblingBackend backend) const override;
 
         core::EnumSet<db::ScrobblingBackend> getUserEnabledBackends(db::UserId userId);
         void markPendingExports(db::UserId userId, db::ScrobblingBackend backend, const Wt::WDateTime& since);

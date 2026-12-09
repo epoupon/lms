@@ -43,7 +43,7 @@ namespace lms::ui
         void refreshView();
         void addSome();
 
-        static constexpr std::size_t _batchSize{ 12 };
+        static constexpr std::size_t _batchSize{ 30 };
         static constexpr std::size_t _maxCount{ 8000 };
 
         Filters& _filters;

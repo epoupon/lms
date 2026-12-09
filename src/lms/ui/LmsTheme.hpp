@@ -19,8 +19,9 @@
 
 #pragma once
 
-#include <Wt/WConfig.h>
 #include <Wt/WTheme.h>
+
+#include "WtDefs.hpp"
 
 namespace lms::ui
 {
@@ -43,9 +44,14 @@ namespace lms::ui
                                   Wt::WFlags<Wt::ValidationStyleFlag> flags) const override;
         bool canBorderBoxElement(const Wt::DomElement&) const override { return true; }
 
-#if WT_VERSION >= 0x040C0100 // >= 4.12.1
+#if LMS_WT_HAS_THEME_FUNCTIONAL_STYLING
         void applyFunctionalStyling(Wt::WWidget*, Wt::WWidget*, int) const override {}
         void applyOptionalStyling(Wt::WWidget*, Wt::WWidget*, int) const override {}
-#endif // WT_VERSION
+#endif // LMS_WT_HAS_THEME_FUNCTIONAL_STYLING
+
+#if LMS_WT_HAS_THEME_COLOR_MODE
+        // The default logs a warning for each session
+        std::string colorMode() const override { return ""; }
+#endif // LMS_WT_HAS_THEME_COLOR_MODE
     };
 } // namespace lms::ui

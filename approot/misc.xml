@@ -17,7 +17,7 @@
 
 <message id="Lms.check-list.template">
 	${search class="form-control mb-2"}
-	${rows}
+	${rows class="overflow-y-auto Lms-check-list-rows"}
 </message>
 
 <message id="Lms.check-list.template.rows">
@@ -26,6 +26,11 @@
 </message>
 
 <message id="Lms.check-list.template.row"><label class="d-block px-3 py-2">${checkbox class="form-check-input me-2"}${text}</label></message>
+
+<message id="Lms.collapsible-search-field.template">
+	<button type="button" class="btn btn-sm btn-outline-secondary" title="${title}" aria-label="${title}"><i class="fa fa-search" aria-hidden="true"></i></button>
+	${edit class="form-control form-control-sm" type="search" hidden="hidden"}
+</message>
 
 <message id="Lms.template.trash-btn"><i class="fa fa-fw fa-trash"></i></message>
 <message id="Lms.template.delete-btn"><i class="fa fa-fw fa-times"></i></message>

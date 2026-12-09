@@ -37,6 +37,7 @@
 #include "database/objects/TrackArtistLink.hpp"
 #include "database/objects/User.hpp"
 
+#include "LastFmUtils.hpp"
 #include "Utils.hpp"
 
 namespace lms::scrobbling::lastFm
@@ -163,10 +164,11 @@ namespace lms::scrobbling::lastFm
         params.emplace("format", "json");
         params["api_sig"] = utils::computeApiSig(params, creds.apiSecret);
 
-        // fire and forget: a stale "now playing" is not worth a retry
+        // sent now or not at all: a late "now playing" would show a track that may no longer play
         core::http::ClientPOSTRequestParameters request;
         request.relativeUrl = "/2.0/";
         request.priority = core::http::ClientRequestParameters::Priority::High;
+        request.dropIfRateLimited = true;
         request.message.addBodyText(utils::buildFormBody(params));
         request.message.addHeader("Content-Type", "application/x-www-form-urlencoded");
         _client.sendPOSTRequest(std::move(request));
@@ -179,12 +181,30 @@ namespace lms::scrobbling::lastFm
             // asked for by the user (backend turned on, account linked): no reason to wait for the end of a retry delay
             if (exportState.retryTimer.cancel() > 0)
             {
+                exportState.retry.reset();
+                publishStatus(exportState);
                 sendNextScrobbleBatch(exportState);
                 return;
             }
 
             startExport(exportState);
         }));
+    }
+
+    SyncStatus ScrobblingsSynchronizer::getSyncStatus(db::UserId userId) const
+    {
+        std::shared_lock lock{ _statusMutex };
+
+        const auto it{ _statuses.find(userId) };
+        return it != std::cend(_statuses) ? it->second : SyncStatus{};
+    }
+
+    void ScrobblingsSynchronizer::publishStatus(const ExportState& exportState)
+    {
+        assert(_strand.running_in_this_thread());
+
+        std::unique_lock lock{ _statusMutex };
+        _statuses.insert_or_assign(exportState.userId, SyncStatus{ .retry = exportState.retry, .lastImport = std::nullopt });
     }
 
     void ScrobblingsSynchronizer::startExport(ExportState& exportState)
@@ -264,7 +284,6 @@ namespace lms::scrobbling::lastFm
             return true;
 
         case utils::ScrobbleIgnoredCode::DailyLimitExceeded:
-            LMS_LOG_LASTFM(WARNING, "Scrobble deferred, will retry later" << detail);
             return false;
 
         case utils::ScrobbleIgnoredCode::ArtistIgnored:
@@ -274,12 +293,12 @@ namespace lms::scrobbling::lastFm
             break;
         }
 
-        LMS_LOG_LASTFM(WARNING, "Scrobble ignored by Last.fm: " << utils::toString(result.ignoredCode) << detail);
-        markListenSynchronized(syncId);
+        LMS_LOG_LASTFM(WARNING, "Scrobble ignored by Last.fm: " << utils::toString(result.ignoredCode) << detail << ", dropping it");
+        dropSync(syncId);
         return true;
     }
 
-    void ScrobblingsSynchronizer::dropListen(db::ListenBackendSyncId syncId)
+    void ScrobblingsSynchronizer::dropSync(db::ListenBackendSyncId syncId)
     {
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() };
@@ -349,7 +368,7 @@ namespace lms::scrobbling::lastFm
                 if (!info)
                 {
                     LMS_LOG_LASTFM(DEBUG, "Listen cannot be scrobbled (no artist tag): dropping it");
-                    dropListen(syncId);
+                    dropSync(syncId);
                     continue;
                 }
 
@@ -376,12 +395,12 @@ namespace lms::scrobbling::lastFm
             const auto results{ utils::parseScrobbleResults(msg.body(), batchSyncIds.size()) };
             // likely not from Last.fm (proxy, captive portal...), which reports its errors with an HTTP error status
             if (results.size() != batchSyncIds.size())
-                LMS_LOG_LASTFM(WARNING, "Cannot understand the response to a scrobble batch, will send it again: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+                LMS_LOG_LASTFM(WARNING, "Unexpected reply to a scrobble batch: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
 
             boost::asio::post(boost::asio::bind_executor(_strand, [this, batchSyncIds, results, &exportState] {
                 if (results.size() != batchSyncIds.size())
                 {
-                    scheduleExportRetry(exportState);
+                    scheduleExportRetry(exportState, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
 
@@ -392,9 +411,10 @@ namespace lms::scrobbling::lastFm
                         allHandled = false;
                 }
 
+                // only the daily limit leaves a scrobble to send again
                 if (!allHandled)
                 {
-                    scheduleExportRetry(exportState);
+                    scheduleExportRetry(exportState, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::DailyLimitReached, .httpStatus = 200 });
                     return;
                 }
 
@@ -403,31 +423,35 @@ namespace lms::scrobbling::lastFm
             }));
         };
         // Last.fm reports rejected scrobbles in a successful response: any failure is worth a retry
-        request.onFailureFunc = [this, &exportState](std::optional<int> /*httpStatus*/) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, &exportState] {
-                scheduleExportRetry(exportState);
+        request.onFailureFunc = [this, &exportState](std::optional<int> httpStatus) {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, httpStatus, &exportState] {
+                scheduleExportRetry(exportState, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
 
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void ScrobblingsSynchronizer::scheduleExportRetry(ExportState& exportState)
+    void ScrobblingsSynchronizer::scheduleExportRetry(ExportState& exportState, const SyncStatus::Failure& failure)
     {
         assert(_strand.running_in_this_thread());
 
         const std::size_t failureCount{ exportState.consecutiveFailures++ };
         const std::chrono::minutes retryDelay{ getExportRetryDelay(failureCount) };
         if (failureCount == maxExportRetryDoublings)
-            LMS_LOG_LASTFM(WARNING, "Still cannot send scrobbles for user " << exportState.userId.toString() << ", now retrying every " << retryDelay.count() << " minutes: is Last.fm down or the account link broken?");
+            LMS_LOG_LASTFM(WARNING, "Still cannot send scrobbles for user " << exportState.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), now retrying every " << retryDelay.count() << " minutes");
         else
-            LMS_LOG_LASTFM(INFO, "Cannot send scrobbles, retrying in " << retryDelay.count() << " minutes");
+            LMS_LOG_LASTFM(INFO, "Cannot send scrobbles for user " << exportState.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), retrying in " << retryDelay.count() << " minutes");
 
+        exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
+        publishStatus(exportState);
         exportState.retryTimer.expires_after(retryDelay);
         exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &exportState](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
+            exportState.retry.reset();
+            publishStatus(exportState);
             sendNextScrobbleBatch(exportState);
         }));
     }

@@ -17,7 +17,7 @@
  * along with LMS.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 #include <Wt/Json/Object.h>
 #include <Wt/Json/Parser.h>
@@ -41,25 +41,48 @@ namespace lms::scrobbling::listenBrainz::utils
         return res;
     }
 
-    std::string parseValidateToken(std::string_view msgBody)
+    std::optional<std::string> parseValidateToken(std::string_view msgBody)
     {
-        std::string listenBrainzUserName;
-
-        Wt::Json::ParseError error;
-        Wt::Json::Object root;
-        if (!Wt::Json::parse(std::string{ msgBody }, root, error))
+        try
         {
-            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: " << error.what());
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            if (!root.get("valid").orIfNull(false))
+            {
+                LMS_LOG_LISTENBRAINZ(INFO, "Invalid listenbrainz user");
+                return std::string{};
+            }
+
+            std::string listenBrainzUserName{ root.get("user_name").orIfNull("") };
+            if (listenBrainzUserName.empty())
+            {
+                LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: no user name");
+                return std::nullopt;
+            }
+
             return listenBrainzUserName;
         }
-
-        if (!root.get("valid").orIfNull(false))
+        catch (const Wt::WException& e)
         {
-            LMS_LOG_LISTENBRAINZ(INFO, "Invalid listenbrainz user");
-            return listenBrainzUserName;
+            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            return std::nullopt;
         }
+    }
 
-        listenBrainzUserName = root.get("user_name").orIfNull("");
-        return listenBrainzUserName;
+    bool isStatusOk(std::string_view msgBody)
+    {
+        try
+        {
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            const std::string status{ root.get("status").orIfNull("") };
+            return status == "ok";
+        }
+        catch (const Wt::WException&)
+        {
+            return false;
+        }
     }
 } // namespace lms::scrobbling::listenBrainz::utils

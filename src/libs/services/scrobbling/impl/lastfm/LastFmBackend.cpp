@@ -30,7 +30,7 @@
 #include "database/objects/Track.hpp"
 #include "database/objects/User.hpp"
 
-#include "Utils.hpp"
+#include "LastFmUtils.hpp"
 
 namespace lms::scrobbling::lastFm
 {
@@ -82,7 +82,7 @@ namespace lms::scrobbling::lastFm
         return res;
     }
 
-    void LastFmBackend::requestImmediateImport(db::UserId /*userId*/)
+    void LastFmBackend::requestImmediateImport(db::UserId /*userId*/, const Wt::WDateTime& /*since*/)
     {
         // not implemented
     }
@@ -90,6 +90,11 @@ namespace lms::scrobbling::lastFm
     void LastFmBackend::requestImmediateExport(db::UserId userId)
     {
         _synchronizer.requestImmediateExport(userId);
+    }
+
+    SyncStatus LastFmBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _synchronizer.getSyncStatus(userId);
     }
 
     void LastFmBackend::initiateLastFmLink(db::UserId userId,

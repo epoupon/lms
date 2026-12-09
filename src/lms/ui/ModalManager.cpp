@@ -78,4 +78,10 @@ namespace lms::ui
 
         modalWidget->doJavaScript(oss.str());
     }
+
+    void ModalManager::disposeAll()
+    {
+        for (int i{}; i < count(); ++i)
+            dispose(widget(i));
+    }
 } // namespace lms::ui

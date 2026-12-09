@@ -119,7 +119,7 @@ namespace lms::ui
             return typeModel;
         }
 
-        using ValueModel = ValueStringModel<Filters::Value>;
+        using ValueModel = ValueStringModel<FilterValue>;
 
         std::unique_ptr<ValueModel> createValueModel(TypeVariant type)
         {
@@ -214,7 +214,7 @@ namespace lms::ui
         }
 
         // nullopt if the value no longer exists
-        std::optional<StoredValue> toStoredValue(db::ISession& session, const Filters::Value& value)
+        std::optional<StoredValue> toStoredValue(db::ISession& session, const FilterValue& value)
         {
             return std::visit(core::utils::overloads{
                                   [&](db::ClusterId id) -> std::optional<StoredValue> {
@@ -239,11 +239,11 @@ namespace lms::ui
         }
 
         // A filter is stored as a whole: nullopt if one of its values no longer exists
-        std::optional<Wt::Json::Object> toStoredFilter(db::ISession& session, std::span<const Filters::Value> values, Filters::Match match)
+        std::optional<Wt::Json::Object> toStoredFilter(db::ISession& session, std::span<const FilterValue> values, Filters::Match match)
         {
             Wt::Json::Object storedFilter;
             Wt::Json::Array names;
-            for (const Filters::Value& value : values)
+            for (const FilterValue& value : values)
             {
                 const std::optional<StoredValue> storedValue{ toStoredValue(session, value) };
                 if (!storedValue)
@@ -262,7 +262,7 @@ namespace lms::ui
         }
 
         template<typename Object>
-        std::optional<Filters::Value> findValue(db::ISession& session, std::string_view name)
+        std::optional<FilterValue> findValue(db::ISession& session, std::string_view name)
         {
             const auto object{ Object::find(session, name) };
             if (!object)
@@ -272,7 +272,7 @@ namespace lms::ui
         }
 
         // nullopt if the value no longer exists
-        std::optional<Filters::Value> fromStoredValue(db::ISession& session, const StoredValue& storedValue)
+        std::optional<FilterValue> fromStoredValue(db::ISession& session, const StoredValue& storedValue)
         {
             if (storedValue.type == "cluster")
             {
@@ -307,16 +307,16 @@ namespace lms::ui
         }
 
         // A filter is restored as a whole: nullopt if one of its values cannot be
-        std::optional<std::vector<Filters::Value>> fromStoredFilter(db::ISession& session, const Wt::Json::Object& filter)
+        std::optional<std::vector<FilterValue>> fromStoredFilter(db::ISession& session, const Wt::Json::Object& filter)
         {
             StoredValue storedValue{ .type = filter.get("type").toString().orIfNull(""), .clusterType = filter.get("clusterType").toString().orIfNull(""), .name = {} };
 
-            std::vector<Filters::Value> values;
+            std::vector<FilterValue> values;
             const Wt::Json::Array& names = filter.get("values");
             for (const Wt::Json::Value& name : names)
             {
                 storedValue.name = name.toString().orIfNull("");
-                const std::optional<Filters::Value> value{ fromStoredValue(session, storedValue) };
+                const std::optional<FilterValue> value{ fromStoredValue(session, storedValue) };
                 if (!value)
                     return std::nullopt;
 
@@ -348,12 +348,12 @@ namespace lms::ui
         addBtn->clicked().connect([this, matchCombo, matchModel, valueList, dialogPtr] {
             const auto valueModel{ std::static_pointer_cast<ValueModel>(valueList->getModel()) };
 
-            std::vector<Value> values;
+            std::vector<FilterValue> values;
             for (const std::size_t row : valueList->getCheckedRows())
                 values.push_back(valueModel->getValue(row));
 
             if (addFilter(matchModel->getValue(matchCombo->currentIndex()), std::move(values)))
-                emitFilterAddedNotification();
+                notifyUpdated();
 
             // TODO
             LmsApp->getModalManager().dispose(dialogPtr);
@@ -383,13 +383,8 @@ namespace lms::ui
     Filters::Filters()
         : Wt::WTemplate{ Wt::WString::tr("Lms.Explore.template.filters") }
     {
-        addFunction("tr", &Functions::tr);
-
-        // Filters
-        Wt::WPushButton* addFilterBtn = bindNew<Wt::WPushButton>("add-filter", Wt::WText::tr("Lms.Explore.add-filter"));
-        addFilterBtn->clicked().connect(this, &Filters::showDialog);
-
         _filtersContainer = bindNew<Wt::WContainerWidget>("filters");
+        setHidden(true); // shown once there is a filter
 
         LmsApp->getWebStorage().getItem(*this, storageKey, [this](std::optional<std::string> storedFilters) {
             if (storedFilters)
@@ -421,7 +416,7 @@ namespace lms::ui
                 if (filter.type("values") != Wt::Json::Type::Array)
                     continue;
 
-                std::optional<std::vector<Value>> values;
+                std::optional<std::vector<FilterValue>> values;
                 try
                 {
                     values = fromStoredFilter(session, filter);
@@ -472,7 +467,7 @@ namespace lms::ui
         for (const Filter& filter : _filters)
         {
             std::vector<db::FilterExpr> anyOf;
-            for (const Value& value : filter.values)
+            for (const FilterValue& value : filter.values)
                 anyOf.push_back(std::visit([](auto id) { return db::FilterExpr::equal(id); }, value));
 
             db::FilterExpr condition{ anyOf.size() == 1 ? std::move(anyOf.front()) : db::FilterExpr::Or(anyOf) };
@@ -486,33 +481,22 @@ namespace lms::ui
         return db::FilterExpr::And(conditions);
     }
 
-    void Filters::add(db::ClusterId clusterId)
+    void Filters::select(const FilterValue& value)
     {
-        if (addFilter(Match::OneOf, { clusterId }))
-            emitFilterAddedNotification();
+        if (std::holds_alternative<db::ClusterId>(value))
+        {
+            if (addFilter(Match::OneOf, { value }))
+                notifyUpdated();
+        }
+        else
+        {
+            replaceOneOfFilter(value);
+        }
+
+        _sigSelected.emit();
     }
 
-    void Filters::set(db::GenreId genreId)
-    {
-        replaceOneOfFilter(genreId);
-    }
-
-    void Filters::set(db::GroupingId groupingId)
-    {
-        replaceOneOfFilter(groupingId);
-    }
-
-    void Filters::set(db::LanguageId languageId)
-    {
-        replaceOneOfFilter(languageId);
-    }
-
-    void Filters::set(db::MoodId moodId)
-    {
-        replaceOneOfFilter(moodId);
-    }
-
-    bool Filters::addFilter(Match match, std::vector<Value> values)
+    bool Filters::addFilter(Match match, std::vector<FilterValue> values)
     {
         if (std::any_of(std::cbegin(_filters), std::cend(_filters), [&](const Filter& filter) { return filter.match == match && filter.values == values; }))
             return false;
@@ -532,12 +516,12 @@ namespace lms::ui
         return true;
     }
 
-    void Filters::replaceOneOfFilter(Value value)
+    void Filters::replaceOneOfFilter(const FilterValue& value)
     {
         // The type of a cluster also depends on its cluster type
         assert(!std::holds_alternative<db::ClusterId>(value));
 
-        const std::vector<Value> values{ value };
+        const std::vector<FilterValue> values{ value };
         const auto isReplaced{ [&](const Filter& filter) { return filter.match == Match::OneOf && filter.values.front().index() == value.index() && filter.values != values; } };
 
         for (const Filter& filter : _filters)
@@ -547,21 +531,24 @@ namespace lms::ui
         }
         const bool removed{ std::erase_if(_filters, isReplaced) > 0 };
 
-        if (addFilter(Match::OneOf, values))
-            emitFilterAddedNotification();
-        else if (removed)
+        const bool added{ addFilter(Match::OneOf, values) };
+        if (added || removed)
             notifyUpdated();
     }
 
-    void Filters::emitFilterAddedNotification()
+    std::unique_ptr<Wt::WTemplate> Filters::createAddFilterButton()
     {
-        LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Explore.filter-added"), std::chrono::seconds{ 2 });
+        auto button{ std::make_unique<Wt::WTemplate>(Wt::WString::tr("Lms.Explore.template.add-filter-btn")) };
+        button->setInline(true);
+        button->addFunction("tr", &Functions::tr);
+        button->clicked().connect(this, &Filters::showDialog);
 
-        notifyUpdated();
+        return button;
     }
 
     void Filters::notifyUpdated()
     {
+        setHidden(_filters.empty());
         _dbFilter = createDbFilter();
         store();
         _sigUpdated.emit();

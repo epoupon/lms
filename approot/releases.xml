@@ -13,9 +13,10 @@
 				<li>${play-shuffled class="dropdown-item"}</li>
 			</ul>
 		</div>
-		<div class="d-flex">
-			${search class="form-control form-control-sm me-1" type="search"}
+		<div class="d-flex flex-grow-1 justify-content-end ms-1">
+			${search class="d-flex flex-grow-1 justify-content-end me-1 Lms-list-search"}
 			${sort-mode}
+			${add-filter class="ms-1"}
 		</div>
 	</div>
 	${releases}

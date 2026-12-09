@@ -594,6 +594,31 @@ namespace lms::db::tests
         }
     }
 
+    TEST_F(DatabaseFixture, Release_sortKeywordRelevance)
+    {
+        ScopedRelease releaseContains{ session, "Army Of Lovers" };
+        ScopedRelease releaseSortName{ session, "The Lovers" };
+        ScopedRelease releaseName{ session, "Love Songs" };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+
+            std::optional<Release> updatedRelease{ releaseSortName.get() };
+            updatedRelease->setSortName("Lovers, The");
+            Release::update(session, *updatedRelease);
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            const auto releases{ Release::findIds(session, Release::FindParameters{}.setKeywords({ "love" }).setSortMethod(ReleaseSortMethod::KeywordRelevance)) };
+            ASSERT_EQ(releases.size(), 3);
+            EXPECT_EQ(releases[0], releaseName.getId());     // "love songs"
+            EXPECT_EQ(releases[1], releaseSortName.getId()); // "lovers, the"
+            EXPECT_EQ(releases[2], releaseContains.getId());
+        }
+    }
+
     TEST_F(DatabaseFixture, MultiTracksSingleReleaseTotalDiscTrack)
     {
         ScopedRelease release1{ session, "MyRelease" };

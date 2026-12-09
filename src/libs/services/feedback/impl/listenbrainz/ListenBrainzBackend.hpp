@@ -51,6 +51,7 @@ namespace lms::feedback::listenBrainz
         bool canBeFeedbacked(db::TrackId trackId) const override;
         void requestImmediateImport(db::UserId userId) override;
         void requestImmediateExport(db::UserId userId) override;
+        SyncStatus getSyncStatus(db::UserId userId) const override;
 
         boost::asio::io_context& _ioContext;
         db::IDb& _db;

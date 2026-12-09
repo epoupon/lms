@@ -6,6 +6,7 @@
 <message id="Lms.add">Dodaj</message>
 <message id="Lms.administration">Zarządzanie</message>
 <message id="Lms.cancel">Cofnij</message>
+<message id="Lms.close">Zamknij</message>
 <message id="Lms.copy">Kopiuj</message>
 <message id="Lms.clusters">Znaczniki</message>
 <message id="Lms.create">Utwórz</message>
@@ -14,10 +15,13 @@
 <message id="Lms.discard">Odrzuć</message>
 <message id="Lms.edit">Zmień</message>
 <message id="Lms.field-must-be-in-upper-case">Wartość musi się zaczynać wielką literą</message>
+<message id="Lms.import">Importuj</message>
 <message id="Lms.loading">Wczytywanie...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Wyloguj</message>
+<message id="Lms.menu">Menu</message>
 <message id="Lms.more">Więcej...</message>
+<message id="Lms.next">Następne</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Hasło</message>
 <message id="Lms.password-bad-login-combination">Błędny login lub hasło</message>
@@ -29,13 +33,14 @@
 <message id="Lms.password-too-weak">Hasło zbyt słabe</message>
 <message id="Lms.passwords-dont-match">Hasła się nie zgadzają</message>
 <message id="Lms.play-item">Odtwórz {1}</message>
+<message id="Lms.previous">Poprzednie</message>
 <message id="Lms.quit-other-session">Rozpoczęto inną sesję. Odtworzyć tę?</message>
 <message id="Lms.save">Zapisz</message>
 <message id="Lms.settings-saved">Ustawienia zapisane!</message>
 <message id="Lms.track-count">
-	<plural case="0">{1} ścieżka</plural>
-	<plural case="1">{1} ścieżki</plural>
-	<plural case="2">{1} ścieżek</plural>
+	<plural case="0">{1} utwór</plural>
+	<plural case="1">{1} utwory</plural>
+	<plural case="2">{1} utworów</plural>
 </message>
 <message id="Lms.user">Użytkownik</message>
 <message id="Lms.uuid-invalid">Nieprawidłowy UUID</message>
@@ -52,7 +57,7 @@
 <message id="Lms.Error.error-occurred">Wystąpił błąd!</message>
 <message id="Lms.Error.go-home">Strona główna</message>
 <message id="Lms.Error.release-not-found">Wydanie nie odnalezione</message>
-<message id="Lms.Error.tracklist-not-found">Lista odtwarzania nie odnaleziona</message>
+<message id="Lms.Error.tracklist-not-found">Nie znaleziono playlisty</message>
 <message id="Lms.Error.user-not-allowed">Brak uprawnień by wykonać tę operację</message>
 <message id="Lms.Error.user-not-found">Użytkownik nie odnaleziony</message>
 
@@ -113,7 +118,7 @@
 <message id="Lms.Admin.Database.weekly">Co tydzień</message>
 
 <!--Scanner Controller-->
-<message id="Lms.Admin.ScannerController.bad-duration">Nie udało się ustalić długości ścieżki</message>
+<message id="Lms.Admin.ScannerController.bad-duration">Nie udało się ustalić długości utworu</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">Nie można odczytać obrazu pod indeksem {1} : {2}</message>
 <message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Nie można wyodrębnić embeddingów MusicNN: {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">Nie można przetworzyć pliku z informacjami o artyście"</message>
@@ -155,7 +160,7 @@
 <message id="Lms.Admin.ScannerController.step-associating-artist-images">Kojarzenie obrazów artystów: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-external-lyrics">Kojarzenie zewnętrznych tekstów: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-playlist-images">Kojarzenie obrazów playlist: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Kojarzenie utworów z playlisty: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Kojarzenie utworów z playlist: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-release-images">Kojarzenie obrazów albumów: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-track-images">Kojarzenie obrazów ścieżek: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-checking-for-duplicate-files">
@@ -245,7 +250,6 @@
 <message id="Lms.Explore.cover-art">Okładka</message>
 <message id="Lms.Explore.download">Pobierz</message>
 <message id="Lms.Explore.duration">Długość</message>
-<message id="Lms.Explore.filter-added">Filtr dodany</message>
 <message id="Lms.Explore.filter-none-of">nie jest jednym z</message>
 <message id="Lms.Explore.filter-not">oprócz {1}</message>
 <message id="Lms.Explore.filter-one-of">jest jednym z</message>
@@ -332,8 +336,8 @@
 </message>
 <message id="Lms.Explore.track-info">Informacje o ścieżce</message>
 <message id="Lms.Explore.track-lyrics">Tekst</message>
-<message id="Lms.Explore.tracklists">Listy odtwarzania</message>
-<message id="Lms.Explore.tracks">Ścieżki</message>
+<message id="Lms.Explore.tracklists">Playlisty</message>
+<message id="Lms.Explore.tracks">Utwory</message>
 <message id="Lms.Explore.type">Rodzaj</message>
 <message id="Lms.Explore.unstar">Przestań wyróżniać</message>
 <message id="Lms.Explore.value">Wartość</message>
@@ -370,15 +374,22 @@
 <message id="Lms.Explore.Release.type-secondary-spokenword">Mówione</message>
 
 <!--Explore:TrackList-->
-<message id="Lms.Explore.TrackList.empty">Ta lista odtwarzania jest pusta</message>
+<message id="Lms.Explore.TrackList.empty">Ta playlista jest pusta</message>
 
 <!--Explore:TrackLists-->
-<message id="Lms.Explore.TrackLists.del-tracklist-confirm">Usunąć listę odtwarzania?</message>
-<message id="Lms.Explore.TrackLists.type-owned">Moje listy</message>
-<message id="Lms.Explore.TrackLists.type-shared">Udostępnione listy</message>
+<message id="Lms.Explore.TrackLists.del-tracklist-confirm">Usunąć playlistę?</message>
+<message id="Lms.Explore.TrackLists.type-owned">Moje playlisty</message>
+<message id="Lms.Explore.TrackLists.type-shared">Udostępnione playlisty</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">Wszystkie wyniki</message>
+<message id="Lms.Explore.Search.artists-placeholder">Szukaj artystów...</message>
+<message id="Lms.Explore.Search.global-placeholder">Szukaj albumów, artystów, utworów...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Szukaj albumów...</message>
 <message id="Lms.Explore.Search.search-placeholder">Szukaj...</message>
+<message id="Lms.Explore.Search.show-all">Pokaż wszystko ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Szukaj playlist...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Szukaj utworów...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transkodowanie włączone ({1}, {2} kbps)</message>
@@ -391,12 +402,12 @@
 
 <!--Playqueue-->
 <message id="Lms.PlayQueue.clear">Wyczyść</message>
-<message id="Lms.PlayQueue.create-tracklist">Utwórz nową listę odtwarzania</message>
-<message id="Lms.PlayQueue.playqueue">Odtwarzaj kolejkę</message>
+<message id="Lms.PlayQueue.create-tracklist">Utwórz nową playlistę</message>
+<message id="Lms.PlayQueue.playqueue">Kolejka odtwarzania</message>
 <message id="Lms.PlayQueue.queue-is-empty">Twoja kolejka jest pusta</message>
 <message id="Lms.PlayQueue.radio-mode">Tryb radiowy</message>
 <message id="Lms.PlayQueue.repeat">Powtarzaj</message>
-<message id="Lms.PlayQueue.replace-tracklist">Zastąp obecną listę</message>
+<message id="Lms.PlayQueue.replace-tracklist">Zastąp istniejącą playlistę</message>
 <message id="Lms.PlayQueue.shuffle">Przemieszaj</message>
 
 <!--PlayHistory-->
@@ -423,7 +434,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">Czy na pewno chcesz odłączyć swoje konto Last.fm? Scrobbling zostanie zatrzymany do czasu ponownego połączenia.</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">Odłącz konto Last.fm</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">Import z ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import">Importuj z ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import-started">Import rozpoczęty, może to chwilę potrwać</message>
 <message id="Lms.Settings.listenbrainz-token">ListenBrainz API token</message>
@@ -436,17 +446,19 @@
 <message id="Lms.Settings.demo-cannot-save">Nie można zapisywać na koncie demonstracyjnym!</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">Wyświetlaj powiązania artystów w albumach</message>  
 <message id="Lms.Settings.enable-transcoding-by-default">Aktywuj domyślnie transkodowanie</message>
+<message id="Lms.Settings.export-listens-desc">Które istniejące odsłuchy wysłać?</message>
+<message id="Lms.Settings.export-listens-title">Wyślij odsłuchy do {1}</message>
 <message id="Lms.Settings.export-started">Eksport rozpoczęty, może to chwilę potrwać</message>
-<message id="Lms.Settings.export-listens-all">Wszystkie odsłuchy</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">Które odsłuchy zaimportować?</message>
+<message id="Lms.Settings.import-listens-title">Importuj odsłuchy z {1}</message>
+<message id="Lms.Settings.inline-artist-relationships">Typy powiązań artystów do wyświetlenia</message>
+<message id="Lms.Settings.listens-all">Wszystkie odsłuchy</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">({1} odsłuch)</plural>
 	<plural case="1">({1} odsłuchy)</plural>
 	<plural case="2">({1} odsłuchów)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">Które istniejące odsłuchy wysłać?</message>
-<message id="Lms.Settings.export-listens-since">Odsłuchy od</message>
-<message id="Lms.Settings.export-listens-title">Wyślij odsłuchy do {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">Typy powiązań artystów do wyświetlenia</message>
+<message id="Lms.Settings.listens-since">Odsłuchy od</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interfejs użytkownika</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Dźwięk</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>
@@ -464,10 +476,41 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">Regeneruj</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">Wygenerowanie nowego klucza spowoduje unieważnienie wszystkich klientów korzystających z istniejącego klucza.</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">Regenerować klucz API?</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">{1} nowy odsłuch</plural>
+	<plural case="1">{1} nowe odsłuchy</plural>
+	<plural case="2">{1} nowych odsłuchów</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">brak nowych</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">do {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} feedback oczekuje</plural>
+	<plural case="1">{1} feedbacki oczekują</plural>
+	<plural case="2">{1} feedbacków oczekuje</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} odsłuch oczekuje</plural>
+	<plural case="1">{1} odsłuchy oczekują</plural>
+	<plural case="2">{1} odsłuchów oczekuje</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, następna próba o {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">odmowa dostępu</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">osiągnięto dzienny limit</message>
+<message id="Lms.Settings.sync-failure-server-error">błąd serwera {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">serwer nieosiągalny</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">nieoczekiwana odpowiedź</message>
+<message id="Lms.Settings.sync-feedbacks">Feedbacki</message>
+<message id="Lms.Settings.sync-listens">Odsłuchy</message>
+<message id="Lms.Settings.sync-state-all-sent">Wszystko wysłane</message>
+<message id="Lms.Settings.sync-state-failed">Błąd</message>
+<message id="Lms.Settings.sync-state-imported">Zaimportowano</message>
+<message id="Lms.Settings.sync-state-importing">Importowanie</message>
+<message id="Lms.Settings.sync-state-sending">Wysyłanie</message>
+<message id="Lms.Settings.synchronization">Synchronizacja</message>
 <message id="Lms.Settings.replaygain-mode">Tryb ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.none">Bez ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">Auto</message>
-<message id="Lms.Settings.replaygain-mode.track">Ścieżka</message>
+<message id="Lms.Settings.replaygain-mode.track">Utwór</message>
 <message id="Lms.Settings.replaygain-mode.release">Album</message>
 <message id="Lms.Settings.replaygain-preamp">ReplayGain preamp</message>
 <message id="Lms.Settings.replaygain-preamp-no-rg-info">ReplayGain preamp (jeśli brak informacji)</message>

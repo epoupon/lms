@@ -19,6 +19,7 @@
 
 #include "LastFmSettingsView.hpp"
 
+#include <chrono>
 #include <memory>
 #include <string>
 
@@ -118,6 +119,11 @@ namespace lms::ui
 
     LastFmSettingsView::LastFmSettingsView()
     {
+        _syncRefreshTimer.setInterval(std::chrono::seconds{ 3 });
+        _syncRefreshTimer.timeout().connect(this, [this] {
+            refreshSyncCard();
+        });
+
         wApp->internalPathChanged().connect(this, [this] {
             refreshView();
         });
@@ -128,11 +134,17 @@ namespace lms::ui
     void LastFmSettingsView::refreshView()
     {
         if (!wApp->internalPathMatches("/settings/lastfm"))
+        {
+            _syncRefreshTimer.stop();
             return;
+        }
 
         clear();
         refreshForm();
         refreshAccountCard();
+        addSyncCard();
+        refreshSyncCard();
+        _syncRefreshTimer.start();
     }
 
     void LastFmSettingsView::refreshForm()
@@ -145,6 +157,7 @@ namespace lms::ui
         const auto save{ [model, this](const Wt::WDateTime& exportSince) {
             model->saveData(exportSince);
             updateAccountCardVisibility();
+            refreshSyncCard();
         } };
 
         utils::bindSaveDiscardButtons(
@@ -215,6 +228,23 @@ namespace lms::ui
             auto* linkBtn{ lastFmCard->bindNew<Wt::WPushButton>("link-btn", Wt::WString::tr("Lms.Settings.lastfm-link")) };
             linkBtn->clicked().connect(this, [this] { showLinkModal(); });
         }
+    }
+
+    void LastFmSettingsView::addSyncCard()
+    {
+        _syncCard = addNew<Wt::WTemplate>(Wt::WString::tr("Lms.Settings.lastfm.template.sync-card"));
+        _syncCard->addFunction("tr", &Wt::WTemplate::Functions::tr);
+
+        _listensSection = _syncCard->bindNew<Wt::WTemplate>("listens", Wt::WString::tr("Lms.Settings.template.sync-section"));
+        _listensSection->addFunction("tr", &Wt::WTemplate::Functions::tr);
+    }
+
+    void LastFmSettingsView::refreshSyncCard()
+    {
+        const scrobbling::SyncStatus status{ core::Service<scrobbling::IScrobblingService>::get()->getSyncStatus(LmsApp->getUserId(), db::ScrobblingBackend::LastFm) };
+
+        utils::updateListensSyncSection(*_listensSection, db::ScrobblingBackend::LastFm, status);
+        _syncCard->setHidden(_listensSection->isHidden());
     }
 
     void LastFmSettingsView::showLinkModal()

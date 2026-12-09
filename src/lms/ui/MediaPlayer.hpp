@@ -44,7 +44,7 @@ namespace lms::ui
         using Gain = float;
 
         // Do not change enum values as they may be stored locally in browser
-        // Keep it sync with LMS.mediaplayer js
+        // Keep in sync with LMS.TranscodingMode in mediaplayer.js
 
         struct Settings
         {

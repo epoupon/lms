@@ -34,8 +34,6 @@
 #include <boost/asio/bind_executor.hpp>
 #include <boost/asio/post.hpp>
 
-#include "core/IConfig.hpp"
-#include "core/Service.hpp"
 #include "core/http/IClient.hpp"
 #include "database/IDb.hpp"
 #include "database/ISession.hpp"
@@ -47,6 +45,7 @@
 #include "database/objects/TrackArtistLink.hpp"
 #include "database/objects/User.hpp"
 
+#include "ListenBrainzUtils.hpp"
 #include "ListensParser.hpp"
 #include "Utils.hpp"
 
@@ -59,22 +58,6 @@ namespace lms::scrobbling::listenBrainz
         std::chrono::minutes getExportRetryDelay(std::size_t consecutiveFailures)
         {
             return std::chrono::minutes{ 1 << std::min(consecutiveFailures, maxExportRetryDoublings) };
-        }
-
-        // Sending this listen again cannot work: anything else is retried
-        bool isListenRejected(std::optional<int> httpStatus)
-        {
-            if (!httpStatus)
-                return false;
-
-            switch (*httpStatus)
-            {
-            case 400: // invalid listen
-            case 409: // Maloja: timestamp already used by another track
-                return true;
-            default:
-                return false;
-            }
         }
 
         struct Artist
@@ -261,10 +244,7 @@ namespace lms::scrobbling::listenBrainz
         : _ioContext{ ioContext }
         , _db{ db }
         , _client{ client }
-        , _maxSyncListenCount{ core::Service<core::IConfig>::get()->getULong("listenbrainz-max-sync-listen-count", 0) }
     {
-        LMS_LOG_LISTENBRAINZ(INFO, "Starting Listens synchronizer, maxSyncListenCount = " << _maxSyncListenCount);
-
         // resume the exports interrupted by the last shutdown
         boost::asio::post(_ioContext, [this] { requestExportForEnabledUsers(); });
     }
@@ -275,12 +255,10 @@ namespace lms::scrobbling::listenBrainz
     {
         assert(listen.listenedAt.isValid());
 
-        if (saveListen(listen, db::SyncState::PendingAdd))
-        {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, userId = listen.userId] {
-                startExport(getUserContext(userId));
-            }));
-        }
+        saveListen(listen, db::SyncState::PendingAdd);
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId = listen.userId] {
+            startExport(getUserContext(userId));
+        }));
     }
 
     void ListensSynchronizer::enqueListenNow(const scrobbling::Listen& listen)
@@ -293,27 +271,28 @@ namespace lms::scrobbling::listenBrainz
         if (listenBrainzToken.empty())
             return;
 
-        // fire and forget: a stale "playing now" is not worth a retry
+        // sent now or not at all: a late "playing now" would show a track that may no longer play
         core::http::ClientPOSTRequestParameters request;
         request.relativeUrl = "/1/submit-listens";
         request.priority = core::http::ClientRequestParameters::Priority::High;
+        request.dropIfRateLimited = true;
         request.message.addBodyText(bodyText);
         request.message.addHeader("Authorization", "Token " + listenBrainzToken);
         request.message.addHeader("Content-Type", "application/json");
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void ListensSynchronizer::requestImmediateImport(db::UserId userId)
+    void ListensSynchronizer::requestImmediateImport(db::UserId userId, const Wt::WDateTime& since)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId] {
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, userId, since] {
             UserContext& context{ getUserContext(userId) };
-            if (context.import.importing)
+            if (context.import.state == SyncStatus::Import::State::Running)
             {
                 LMS_LOG_LISTENBRAINZ(DEBUG, "Import already in progress for this user, ignoring manual trigger");
                 return;
             }
 
-            startImport(context);
+            startImport(context, since);
         }));
     }
 
@@ -324,12 +303,43 @@ namespace lms::scrobbling::listenBrainz
             // asked for by the user (backend turned on, token changed): no reason to wait for the end of a retry delay
             if (context.exportState.retryTimer.cancel() > 0)
             {
+                context.exportState.retry.reset();
+                publishStatus(context);
                 sendNextListen(context);
                 return;
             }
 
             startExport(context);
         }));
+    }
+
+    SyncStatus ListensSynchronizer::getSyncStatus(db::UserId userId) const
+    {
+        std::shared_lock lock{ _statusMutex };
+
+        const auto it{ _statuses.find(userId) };
+        return it != std::cend(_statuses) ? it->second : SyncStatus{};
+    }
+
+    void ListensSynchronizer::publishStatus(const UserContext& context)
+    {
+        assert(_strand.running_in_this_thread());
+
+        SyncStatus status;
+        status.retry = context.exportState.retry;
+        if (context.import.state)
+        {
+            const bool running{ *context.import.state == SyncStatus::Import::State::Running };
+            status.lastImport = SyncStatus::Import{
+                .state = *context.import.state,
+                .reachedDateTime = (running && context.import.fetchedListenCount > 0) ? context.import.maxDateTime : Wt::WDateTime{},
+                .importedCount = context.import.importedListenCount,
+                .failure = context.import.failure,
+            };
+        }
+
+        std::unique_lock lock{ _statusMutex };
+        _statuses.insert_or_assign(context.userId, status);
     }
 
     void ListensSynchronizer::startExport(UserContext& context)
@@ -366,6 +376,7 @@ namespace lms::scrobbling::listenBrainz
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() }; // TODO: unique only if needed
 
+        bool listenCreated{};
         std::optional<db::Listen> dbListen{ db::Listen::find(session, listen.userId, listen.trackId, listen.listenedAt) };
         if (!dbListen)
         {
@@ -378,6 +389,7 @@ namespace lms::scrobbling::listenBrainz
                 return false;
 
             dbListen = db::Listen::create(session, user->getId(), track->getId(), listen.listenedAt);
+            listenCreated = true;
             LMS_LOG_LISTENBRAINZ(DEBUG, "Listen created for user " << user->getLoginName() << ", track '" << track->getName() << "' at " << listen.listenedAt.toString());
         }
 
@@ -385,14 +397,14 @@ namespace lms::scrobbling::listenBrainz
         if (!sync)
             sync = db::ListenBackendSync::create(session, dbListen->getId(), db::ScrobblingBackend::ListenBrainz);
         else if (sync->getSyncState() == scrobblingState)
-            return false;
+            return listenCreated;
 
         sync->setSyncState(scrobblingState);
         db::ListenBackendSync::update(session, *sync);
-        return true;
+        return listenCreated;
     }
 
-    void ListensSynchronizer::dropListen(db::ListenBackendSyncId syncId)
+    void ListensSynchronizer::dropSync(db::ListenBackendSyncId syncId)
     {
         db::ISession& session{ _db.getTLSSession() };
         auto transaction{ session.createWriteTransaction() };
@@ -458,7 +470,7 @@ namespace lms::scrobbling::listenBrainz
             if (bodyText.empty())
             {
                 LMS_LOG_LISTENBRAINZ(DEBUG, "Listen cannot be scrobbled (no artist tag): dropping it");
-                dropListen(syncId);
+                dropSync(syncId);
             }
         }
 
@@ -468,8 +480,19 @@ namespace lms::scrobbling::listenBrainz
         request.message.addBodyText(bodyText);
         request.message.addHeader("Authorization", "Token " + listenBrainzToken);
         request.message.addHeader("Content-Type", "application/json");
-        request.onSuccessFunc = [this, syncId, &context](const Wt::Http::Message&) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, &context] {
+        request.onSuccessFunc = [this, syncId, &context](const Wt::Http::Message& msg) {
+            // likely not from ListenBrainz (proxy, captive portal...): the listen may not have been received
+            const bool accepted{ utils::isStatusOk(msg.body()) };
+            if (!accepted)
+                LMS_LOG_LISTENBRAINZ(WARNING, "Unexpected reply to a sent listen: '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
+
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, accepted, &context] {
+                if (!accepted)
+                {
+                    scheduleExportRetry(context, SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
+                    return;
+                }
+
                 if (markListenSynchronized(syncId) && context.listenCount)
                     (*context.listenCount)++;
 
@@ -477,39 +500,36 @@ namespace lms::scrobbling::listenBrainz
                 sendNextListen(context);
             }));
         };
-        request.onFailureFunc = [this, syncId, &context](std::optional<int> httpStatus) {
-            boost::asio::post(boost::asio::bind_executor(_strand, [this, syncId, httpStatus, &context] {
-                if (!isListenRejected(httpStatus))
-                {
-                    scheduleExportRetry(context);
-                    return;
-                }
-
-                LMS_LOG_LISTENBRAINZ(ERROR, "Server rejected a listen (HTTP status " << *httpStatus << "): dropping it");
-                dropListen(syncId);
-                sendNextListen(context);
+        // a refusal (400, 409) is retried too: a wrong setup (proxy page, unknown token on a compatible server...) answers the same for every listen, and dropping would lose them all
+        request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
+            boost::asio::post(boost::asio::bind_executor(_strand, [this, httpStatus, &context] {
+                scheduleExportRetry(context, SyncStatus::Failure::fromHttpStatus(httpStatus));
             }));
         };
 
         _client.sendPOSTRequest(std::move(request));
     }
 
-    void ListensSynchronizer::scheduleExportRetry(UserContext& context)
+    void ListensSynchronizer::scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure)
     {
         assert(_strand.running_in_this_thread());
 
         const std::size_t failureCount{ context.exportState.consecutiveFailures++ };
         const std::chrono::minutes retryDelay{ getExportRetryDelay(failureCount) };
         if (failureCount == maxExportRetryDoublings)
-            LMS_LOG_LISTENBRAINZ(WARNING, "Still cannot send listens for user " << context.userId.toString() << ", now retrying every " << retryDelay.count() << " minutes: is the server down or misconfigured?");
+            LMS_LOG_LISTENBRAINZ(WARNING, "Still cannot send listens for user " << context.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), now retrying every " << retryDelay.count() << " minutes");
         else
-            LMS_LOG_LISTENBRAINZ(INFO, "Cannot send listens, retrying in " << retryDelay.count() << " minutes");
+            LMS_LOG_LISTENBRAINZ(INFO, "Cannot send listens for user " << context.userId.toString() << " (" << scrobbling::utils::toString(failure) << "), retrying in " << retryDelay.count() << " minutes");
 
+        context.exportState.retry = SyncStatus::Retry{ .failure = failure, .dateTime = Wt::WDateTime{ std::chrono::system_clock::now() + retryDelay } };
+        publishStatus(context);
         context.exportState.retryTimer.expires_after(retryDelay);
         context.exportState.retryTimer.async_wait(boost::asio::bind_executor(_strand, [this, &context](const boost::system::error_code& ec) {
             if (ec)
                 return; // cancelled on shutdown or by requestImmediateExport
 
+            context.exportState.retry.reset();
+            publishStatus(context);
             sendNextListen(context);
         }));
     }
@@ -527,43 +547,43 @@ namespace lms::scrobbling::listenBrainz
         return itContext->second;
     }
 
-    void ListensSynchronizer::startImport(UserContext& context)
+    void ListensSynchronizer::startImport(UserContext& context, const Wt::WDateTime& since)
     {
-        context.import.importing = true;
+        context.import.state = SyncStatus::Import::State::Running;
         context.import.listenBrainzUserName = "";
+        context.import.minDateTime = since;
         context.import.maxDateTime = {};
         context.import.fetchedListenCount = 0;
         context.import.matchedListenCount = 0;
         context.import.importedListenCount = 0;
         context.import.pendingListenCount = std::nullopt;
+        context.import.failure = std::nullopt;
+        publishStatus(context);
 
         enqueValidateToken(context);
     }
 
     void ListensSynchronizer::onImportEnded(UserContext& context)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [&context] {
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context] {
             LMS_LOG_LISTENBRAINZ(INFO, "Import done for listenbrainz user '" << context.import.listenBrainzUserName << "', fetched: " << context.import.fetchedListenCount << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
-            context.import.importing = false;
+            context.import.state = SyncStatus::Import::State::Done;
+            publishStatus(context);
         }));
     }
 
-    void ListensSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus)
+    void ListensSynchronizer::onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure)
     {
-        boost::asio::post(boost::asio::bind_executor(_strand, [&context, failedRequest, httpStatus] {
-            std::ostringstream reason;
-            if (httpStatus)
-                reason << "HTTP status " << *httpStatus;
-            else
-                reason << "no response";
-
+        boost::asio::post(boost::asio::bind_executor(_strand, [this, &context, failedRequest, failure] {
             std::ostringstream fetched;
             fetched << context.import.fetchedListenCount;
             if (context.import.pendingListenCount)
                 fetched << " of " << *context.import.pendingListenCount;
 
-            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << reason.str() << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
-            context.import.importing = false;
+            LMS_LOG_LISTENBRAINZ(WARNING, "Import stopped early for listenbrainz user '" << context.import.listenBrainzUserName << "': cannot get " << failedRequest << " (" << scrobbling::utils::toString(failure) << "), fetched: " << fetched.str() << ", matched: " << context.import.matchedListenCount << ", imported: " << context.import.importedListenCount);
+            context.import.state = SyncStatus::Import::State::Failed;
+            context.import.failure = failure;
+            publishStatus(context);
         }));
     }
 
@@ -583,19 +603,25 @@ namespace lms::scrobbling::listenBrainz
         request.relativeUrl = "/1/validate-token";
         request.headers = { { "Authorization", "Token " + listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
-            std::string listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
+            std::optional<std::string> listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenBrainzUserName = std::move(listenBrainzUserName), &context]() mutable {
-                context.import.listenBrainzUserName = std::move(listenBrainzUserName);
-                if (context.import.listenBrainzUserName.empty())
+                if (!listenBrainzUserName)
                 {
-                    onImportEnded(context);
+                    onImportFailed(context, "token validation", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
+                if (listenBrainzUserName->empty())
+                {
+                    onImportFailed(context, "token validation", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::AccessRefused, .httpStatus = 200 });
+                    return;
+                }
+
+                context.import.listenBrainzUserName = std::move(*listenBrainzUserName);
                 enqueGetListenCount(context);
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "token validation", httpStatus);
+            onImportFailed(context, "token validation", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -616,7 +642,7 @@ namespace lms::scrobbling::listenBrainz
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenCount, &context] {
                 if (!listenCount)
                 {
-                    onImportEnded(context);
+                    onImportFailed(context, "listen count", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
                     return;
                 }
 
@@ -634,7 +660,7 @@ namespace lms::scrobbling::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "listen count", httpStatus);
+            onImportFailed(context, "listen count", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -653,14 +679,20 @@ namespace lms::scrobbling::listenBrainz
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::string body{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {
-                processGetListensResponse(body, context);
-                const bool limitReached{ _maxSyncListenCount != 0 && context.import.fetchedListenCount >= _maxSyncListenCount };
-                if (limitReached || !context.import.maxDateTime.isValid())
+                if (!processGetListensResponse(body, context))
                 {
-                    if (limitReached && context.import.pendingListenCount && *context.import.pendingListenCount > context.import.fetchedListenCount)
-                        LMS_LOG_LISTENBRAINZ(INFO, "Import reached its limit of " << _maxSyncListenCount << " listens: " << (*context.import.pendingListenCount - context.import.fetchedListenCount) << " older listens not fetched");
+                    onImportFailed(context, "listens", SyncStatus::Failure{ .reason = SyncStatus::Failure::Reason::UnexpectedReply, .httpStatus = 200 });
+                    return;
+                }
 
+                publishStatus(context);
+                const bool historyEnded{ !context.import.maxDateTime.isValid() };
+                // only a fetch of the whole history tells whether every listen is already here
+                if (historyEnded)
                     context.listenCount = context.import.pendingListenCount;
+
+                if (historyEnded || (context.import.minDateTime.isValid() && context.import.maxDateTime <= context.import.minDateTime))
+                {
                     onImportEnded(context);
                     return;
                 }
@@ -669,7 +701,7 @@ namespace lms::scrobbling::listenBrainz
             }));
         };
         request.onFailureFunc = [this, &context](std::optional<int> httpStatus) {
-            onImportFailed(context, "listens", httpStatus);
+            onImportFailed(context, "listens", SyncStatus::Failure::fromHttpStatus(httpStatus));
         };
         request.onAbortFunc = [this, &context] {
             onImportEnded(context);
@@ -678,15 +710,18 @@ namespace lms::scrobbling::listenBrainz
         _client.sendGETRequest(std::move(request));
     }
 
-    void ListensSynchronizer::processGetListensResponse(std::string_view msgBody, UserContext& context)
+    bool ListensSynchronizer::processGetListensResponse(std::string_view msgBody, UserContext& context)
     {
+        const std::optional<ListensParser::Result> result{ ListensParser::parse(msgBody) };
+        if (!result)
+            return false;
+
         db::ISession& session{ _db.getTLSSession() };
 
         context.import.maxDateTime = {}; // invalidate to break in case no more listens are fetched
-        ListensParser::Result result{ ListensParser::parse(msgBody) };
-        context.import.fetchedListenCount += result.listenCount;
+        context.import.fetchedListenCount += result->listenCount;
 
-        for (const Listen& parsedListen : result.listens)
+        for (const Listen& parsedListen : result->listens)
         {
             // update oldest listen for the next query
             if (!parsedListen.listenedAt.isValid())
@@ -698,6 +733,9 @@ namespace lms::scrobbling::listenBrainz
             if (!context.import.maxDateTime.isValid() || context.import.maxDateTime > parsedListen.listenedAt)
                 context.import.maxDateTime = parsedListen.listenedAt;
 
+            if (context.import.minDateTime.isValid() && parsedListen.listenedAt < context.import.minDateTime)
+                continue;
+
             if (const db::TrackId trackId{ tryGetMatchingTrack(session, parsedListen) }; trackId.isValid())
             {
                 context.import.matchedListenCount++;
@@ -707,5 +745,7 @@ namespace lms::scrobbling::listenBrainz
                     context.import.importedListenCount++;
             }
         }
+
+        return true;
     }
 } // namespace lms::scrobbling::listenBrainz

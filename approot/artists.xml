@@ -5,9 +5,10 @@
 <message id="Lms.Explore.Artists.template">
 	<div class="d-flex justify-content-between align-items-center mb-3">
 		${artist-type class="me-1"}
-		<div class="d-flex">
-			${search class="form-control form-control-sm me-1" type="search"}
+		<div class="d-flex flex-grow-1 justify-content-end ms-1">
+			${search class="d-flex flex-grow-1 justify-content-end me-1 Lms-list-search"}
 			${sort-mode}
+			${add-filter class="ms-1"}
 		</div>
 	</div>
 	${artists}
@@ -31,7 +32,7 @@
 
 <message id="Lms.Explore.Artists.template.artist-type-selector">
 	<div class="dropdown">
-		<button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+		<button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
 			${selected-item}
 		</button>
 		<ul class="dropdown-menu">

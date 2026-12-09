@@ -30,6 +30,17 @@
 	</div>
 </message>
 
+<message id="Lms.Settings.lastfm.template.sync-card">
+	<div class="card mt-3">
+		<div class="card-header">
+			${tr:Lms.Settings.synchronization}
+		</div>
+		<div class="card-body">
+			${listens}
+		</div>
+	</div>
+</message>
+
 <message id="Lms.Settings.lastfm.template.link-modal">
 	<div class="modal fade" tabindex="-1">
 		<div class="modal-dialog">

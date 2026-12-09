@@ -39,6 +39,7 @@ namespace lms::core::http
         };
 
         Priority priority{ Priority::Normal };
+        bool dropIfRateLimited{};                           // for requests only worth sending now: dropped (onFailureFunc called with 429) instead of waiting while sending pauses for the server's rate limit
         std::string relativeUrl;                            // relative to baseUrl used by the client
         std::size_t responseBufferSize{ 10 * 1024 * 1024 }; // only used if onChunkReceived is not set
 
@@ -50,10 +51,10 @@ namespace lms::core::http
             Continue,
             Abort,
         };
-        using OnChunkReceived = std::function<ChunckReceivedResult(std::span<const std::byte> chunk)>; // return false to stop (onFailureFunc callback will be called)
+        using OnChunkReceived = std::function<ChunckReceivedResult(std::span<const std::byte> chunk)>; // return Abort to stop receiving: the request then ends with onAbortFunc, as with abortAllRequests (chunks already received may still be passed)
         OnChunkReceived onChunkReceived;
 
-        // Called before each attempt to send the request: a retry streams the whole body again, so chunks received before must be discarded
+        // Called before each attempt to send the request: a request refused for the server's rate limit (429) is sent again and streams the whole body again, so chunks received before must be discarded
         using OnAttemptStarted = std::function<void()>;
         OnAttemptStarted onAttemptStarted;
 

@@ -72,6 +72,7 @@ namespace lms::feedback
         void requestImmediateImport(db::UserId userId, db::FeedbackBackend backend) override;
         void requestImmediateExport(db::UserId userId, db::FeedbackBackend backend) override;
         void resetExports(db::UserId userId, db::FeedbackBackend backend) override;
+        SyncStatus getSyncStatus(db::UserId userId, db::FeedbackBackend backend) const override;
 
         core::EnumSet<db::FeedbackBackend> getUserFeedbackBackends(db::UserId userId);
         void markPendingExports(db::UserId userId, db::FeedbackBackend backend);

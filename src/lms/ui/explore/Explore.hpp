@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include <Wt/WTemplate.h>
 
 #include "PlayQueueController.hpp"
@@ -26,13 +28,13 @@
 namespace lms::ui
 {
     class Filters;
-    class SearchView;
     class PlayQueue;
+    class SearchField;
 
     class Explore : public Wt::WTemplate
     {
     public:
-        Explore(Filters& filters, PlayQueue& playQueue);
+        Explore(std::unique_ptr<Filters> ownedFilters, PlayQueue& playQueue, SearchField& searchField);
 
     private:
         PlayQueueController _playQueueController;

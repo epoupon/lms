@@ -20,15 +20,20 @@
 #pragma once
 
 #include <optional>
+#include <shared_mutex>
+#include <string_view>
 #include <unordered_map>
 
+#include <Wt/WDateTime.h>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/io_context_strand.hpp>
 #include <boost/asio/steady_timer.hpp>
 
+#include "core/LiteralString.hpp"
 #include "database/objects/TrackFeedbackId.hpp"
 #include "database/objects/Types.hpp"
 #include "database/objects/UserId.hpp"
+#include "services/feedback/SyncStatus.hpp"
 
 #include "FeedbackTypes.hpp"
 
@@ -57,6 +62,7 @@ namespace lms::feedback::listenBrainz
         void enqueFeedback(db::TrackFeedbackId id);
         void requestImmediateImport(db::UserId userId);
         void requestImmediateExport(db::UserId userId);
+        SyncStatus getSyncStatus(db::UserId userId) const;
 
     private:
         void onFeedbackSent(db::TrackFeedbackId id, db::FeedbackValue sentValue);
@@ -76,18 +82,19 @@ namespace lms::feedback::listenBrainz
 
             const db::UserId userId;
 
-            // Shared between the import (fetch from ListenBrainz) and delivery (send to ListenBrainz) paths:
-            // cached total feedback count on ListenBrainz for this user, kept roughly in sync by both.
+            // total feedback count on ListenBrainz for this user as of the last complete import: the next import fetches nothing if it did not change
             std::optional<std::size_t> feedbackCount;
 
             // Import-only bookkeeping, reset at the start of each import cycle.
             struct ImportState
             {
-                bool importing{};
-                std::string listenBrainzUserName; // need to be resolved first
+                std::optional<SyncStatus::Import::State> state; // unset until the first import
+                std::string listenBrainzUserName;               // need to be resolved first
                 std::size_t fetchedFeedbackCount{};
                 std::size_t matchedFeedbackCount{};
                 std::size_t importedFeedbackCount{};
+                std::optional<std::size_t> pendingFeedbackCount; // only committed to feedbackCount once every feedback is fetched
+                std::optional<SyncStatus::Failure> failure;      // set if the import failed
             };
             ImportState import;
 
@@ -99,6 +106,7 @@ namespace lms::feedback::listenBrainz
                 bool exporting{}; // sending or waiting to retry
                 std::size_t consecutiveFailures{};
                 boost::asio::steady_timer retryTimer;
+                std::optional<SyncStatus::Retry> retry; // set while waiting to retry
             };
             ExportState exportState;
         };
@@ -106,13 +114,15 @@ namespace lms::feedback::listenBrainz
         UserContext& getUserContext(db::UserId userId);
         void startExport(UserContext& context);
         void sendNextFeedback(UserContext& context);
-        void scheduleExportRetry(UserContext& context);
+        void scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure);
+        void publishStatus(const UserContext& context);
         void startImport(UserContext& context);
         void onImportEnded(UserContext& context);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure);
         void enqueValidateToken(UserContext& context);
         void enqueGetFeedbackCount(UserContext& context);
         void enqueGetFeedbacks(UserContext& context);
-        std::size_t processGetFeedbacks(std::string_view body, UserContext& context);
+        [[nodiscard]] std::optional<std::size_t> processGetFeedbacks(std::string_view body, UserContext& context); // fetched feedback count, nullopt if the reply cannot be read
         void tryImportFeedback(const Feedback& feedback, UserContext& context);
 
         boost::asio::io_context& _ioContext;
@@ -122,6 +132,8 @@ namespace lms::feedback::listenBrainz
 
         std::unordered_map<db::UserId, UserContext> _userContexts;
 
-        const std::size_t _maxSyncFeedbackCount;
+        // copies of the user contexts' state, for readers outside the strand
+        mutable std::shared_mutex _statusMutex;
+        std::unordered_map<db::UserId, SyncStatus> _statuses;
     };
 } // namespace lms::feedback::listenBrainz

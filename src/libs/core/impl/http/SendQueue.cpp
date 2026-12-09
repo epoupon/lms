@@ -81,8 +81,8 @@ namespace lms::core::http
     {
     }
 
-    SendQueue::SendQueue(boost::asio::io_context& ioContext, std::string_view baseUrl, std::unique_ptr<IWtHttpClient> httpClient, RetryPolicy retryPolicy)
-        : _retryPolicy{ retryPolicy }
+    SendQueue::SendQueue(boost::asio::io_context& ioContext, std::string_view baseUrl, std::unique_ptr<IWtHttpClient> httpClient, RateLimitPolicy rateLimitPolicy)
+        : _rateLimitPolicy{ rateLimitPolicy }
         , _ioContext{ ioContext }
         , _baseUrl{ baseUrl }
         , _abortAllRequests{ false }
@@ -163,6 +163,12 @@ namespace lms::core::http
                 return;
             }
 
+            if (_state == State::Throttled && request->getParameters().dropIfRateLimited)
+            {
+                dropRequest(*request);
+                return;
+            }
+
             _sendQueue[request->getParameters().priority].emplace_back(std::move(request));
 
             if (_state == State::Idle)
@@ -183,7 +189,7 @@ namespace lms::core::http
                 std::unique_ptr<ClientRequest> request{ std::move(requests.front()) };
                 requests.pop_front();
 
-                request->bytesReceived = 0; // reset before each dispatch attempt, including retries
+                request->bytesReceived = 0; // reset before each attempt, including after a 429
                 if (request->getParameters().onAttemptStarted)
                     request->getParameters().onAttemptStarted();
 
@@ -281,12 +287,12 @@ namespace lms::core::http
             LOG(DEBUG, "Stream truncated: status = " << msg.status()
                                                      << ", Content-Length = " << (contentLength ? std::to_string(*contentLength) : std::string{ "<none>" })
                                                      << ", bytes received = " << _currentRequest->bytesReceived
-                                                     << " -> " << (complete ? "verified complete" : "could not verify, will retry"));
+                                                     << " -> " << (complete ? "verified complete" : "could not verify, failed"));
 
             if (complete)
                 onClientDoneSuccess(std::move(_currentRequest), msg); // full response received: let the normal status handling decide, same as a clean response would
             else
-                onClientDoneError(std::move(_currentRequest), ec); // may still be in flight, worth retrying
+                onClientDoneError(std::move(_currentRequest), ec);
         }
         else if (ec)
         {
@@ -312,21 +318,11 @@ namespace lms::core::http
     {
         assert(_strand.running_in_this_thread());
 
-        LOG(WARNING, "Retry " << request->retryCount << ", client error: '" << ec.message() << "'");
+        LOG(WARNING, "Client error: '" << ec.message() << "'");
+        if (request->getParameters().onFailureFunc)
+            request->getParameters().onFailureFunc(std::nullopt);
 
-        // may be a network error, try again later
-        throttle(_retryPolicy.defaultRetryWaitDuration);
-
-        if (request->retryCount++ < _retryPolicy.maxRetryCount)
-        {
-            _sendQueue[request->getParameters().priority].emplace_front(std::move(request));
-        }
-        else
-        {
-            LOG(ERROR, "Too many retries, giving up operation and throttle");
-            if (request->getParameters().onFailureFunc)
-                request->getParameters().onFailureFunc(std::nullopt);
-        }
+        sendNextQueuedRequest();
     }
 
     void SendQueue::onClientDoneSuccess(std::unique_ptr<ClientRequest> request, const Wt::Http::Message& msg)
@@ -335,7 +331,10 @@ namespace lms::core::http
         bool mustThrottle{};
         if (msg.status() == 429)
         {
-            _sendQueue[requestParameters.priority].emplace_front(std::move(request));
+            if (requestParameters.dropIfRateLimited)
+                dropRequest(*request);
+            else
+                _sendQueue[requestParameters.priority].emplace_front(std::move(request));
             mustThrottle = true;
         }
 
@@ -346,7 +345,7 @@ namespace lms::core::http
             const std::chrono::seconds waitDuration{
                 headerReadAs<std::chrono::seconds>(msg, "X-RateLimit-Reset-In")
                     .value_or(headerReadAs<std::chrono::seconds>(msg, "Retry-After")
-                                  .value_or(_retryPolicy.defaultRetryWaitDuration))
+                                  .value_or(_rateLimitPolicy.defaultWaitDuration))
             };
             throttle(waitDuration);
         }
@@ -372,8 +371,19 @@ namespace lms::core::http
 
     void SendQueue::throttle(std::chrono::seconds requestedDuration)
     {
-        const std::chrono::seconds duration{ std::clamp(requestedDuration, _retryPolicy.minRetryWaitDuration, _retryPolicy.maxRetryWaitDuration) };
+        const std::chrono::seconds duration{ std::clamp(requestedDuration, _rateLimitPolicy.minWaitDuration, _rateLimitPolicy.maxWaitDuration) };
         LOG(DEBUG, "Throttling for " << duration.count() << " seconds");
+
+        for (auto& [priority, requests] : _sendQueue)
+        {
+            std::erase_if(requests, [this](const std::unique_ptr<ClientRequest>& request) {
+                if (!request->getParameters().dropIfRateLimited)
+                    return false;
+
+                dropRequest(*request);
+                return true;
+            });
+        }
 
         _throttleTimer.expires_after(duration);
         _throttleTimer.async_wait(boost::asio::bind_executor(_strand, [this](const boost::system::error_code& ec) {
@@ -388,6 +398,15 @@ namespace lms::core::http
         }));
 
         setState(State::Throttled);
+    }
+
+    void SendQueue::dropRequest(const ClientRequest& request)
+    {
+        assert(_strand.running_in_this_thread());
+
+        LOG(DEBUG, "Dropping request to '" << request.getParameters().relativeUrl << "': sending pauses for the server's rate limit");
+        if (request.getParameters().onFailureFunc)
+            request.getParameters().onFailureFunc(429);
     }
 
     void SendQueue::setState(State state)

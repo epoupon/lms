@@ -19,7 +19,6 @@
 
 #include "TrackListsView.hpp"
 
-#include <Wt/WLineEdit.h>
 #include <Wt/WPushButton.h>
 
 #include "database/ISession.hpp"
@@ -30,6 +29,7 @@
 #include "LmsApplication.hpp"
 #include "State.hpp"
 #include "Utils.hpp"
+#include "common/CollapsibleSearchField.hpp"
 #include "common/InfiniteScrollingContainer.hpp"
 #include "common/Template.hpp"
 
@@ -57,10 +57,11 @@ namespace lms::ui
             });
         }
 
-        Wt::WLineEdit* searchEdit{ bindNew<Wt::WLineEdit>("search") };
-        searchEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.search-placeholder"));
-        searchEdit->textInput().connect([this, searchEdit] {
-            _searchText = searchEdit->text().toUTF8();
+        bindWidget("add-filter", filters.createAddFilterButton());
+
+        CollapsibleSearchField* search{ bindNew<CollapsibleSearchField>("search", Wt::WString::tr("Lms.Explore.Search.tracklists-placeholder")) };
+        search->searchChanged.connect(this, [this](const Wt::WString& text) {
+            _searchText = text.toUTF8();
             refreshView();
         });
 
@@ -118,8 +119,7 @@ namespace lms::ui
 
         db::TrackList::FindParameters params;
 
-        if (!_searchText.empty())
-            params.setKeywords(core::stringUtils::splitString(_searchText, ' '));
+        params.setKeywords(utils::splitSearchKeywords(_searchText));
         params.setFilter(_filters.getDbFilter());
         params.setType(db::TrackListType::PlayList);
         params.setRange(range);

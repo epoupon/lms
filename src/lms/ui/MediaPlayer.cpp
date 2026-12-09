@@ -235,9 +235,9 @@ namespace lms::ui
             Settings defaultSettings;
 
             std::ostringstream oss;
-            oss << jsRef() + ".mediaplayer = new LMSMediaPlayer("
+            oss << jsRef() + ".mediaplayer = new LMS.MediaPlayer("
                 << jsRef()
-                << ", defaultSettings = " << settingsToJSString(defaultSettings)
+                << ", " << settingsToJSString(defaultSettings)
                 << ")";
 
             LMS_LOG(UI, DEBUG, "Running js = '" << oss.str() << "'");
@@ -362,8 +362,8 @@ namespace lms::ui
     void MediaPlayer::pushSettingsToJs(const Settings& settings)
     {
         std::ostringstream oss;
-        oss << jsRef() + ".mediaplayer.setSettings(settings = " << settingsToJSString(settings)
-            << ", transcodingActiveLabel = \"";
+        oss << jsRef() + ".mediaplayer.setSettings(" << settingsToJSString(settings)
+            << ", \"";
         core::stringUtils::writeJSEscapedString(oss, transcodingActiveLabel(settings.transcoding).toUTF8());
         oss << "\")";
 

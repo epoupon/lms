@@ -27,7 +27,7 @@
 #include "database/objects/Track.hpp"
 #include "database/objects/TrackArtistLink.hpp"
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::scrobbling::listenBrainz
 {
@@ -95,13 +95,18 @@ namespace lms::scrobbling::listenBrainz
         return true;
     }
 
-    void ListenBrainzBackend::requestImmediateImport(db::UserId userId)
+    void ListenBrainzBackend::requestImmediateImport(db::UserId userId, const Wt::WDateTime& since)
     {
-        _listensSynchronizer.requestImmediateImport(userId);
+        _listensSynchronizer.requestImmediateImport(userId, since);
     }
 
     void ListenBrainzBackend::requestImmediateExport(db::UserId userId)
     {
         _listensSynchronizer.requestImmediateExport(userId);
+    }
+
+    SyncStatus ListenBrainzBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _listensSynchronizer.getSyncStatus(userId);
     }
 } // namespace lms::scrobbling::listenBrainz

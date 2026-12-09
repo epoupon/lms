@@ -1,8 +1,8 @@
 
 add_library(lmsrecommendation STATIC
-	impl/tags/TagsEngine.cpp
 	impl/audio-similarity/musicnn/MusicNNEmbeddingEngine.cpp
 	impl/audio-similarity/musicnn/MusicNNEmbeddingProvider.cpp
+	impl/tags/TagsEngine.cpp
 	impl/track-selection-constraints/SameArtistConstraint.cpp
 	impl/track-selection-constraints/SameReleaseConstraint.cpp
 	impl/RecommendationService.cpp

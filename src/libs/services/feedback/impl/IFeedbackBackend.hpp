@@ -29,6 +29,8 @@
 #include "database/objects/TrackId.hpp"
 #include "database/objects/UserId.hpp"
 
+#include "services/feedback/SyncStatus.hpp"
+
 namespace lms::feedback
 {
     class IFeedbackBackend
@@ -46,6 +48,7 @@ namespace lms::feedback
 
         virtual void requestImmediateImport(db::UserId userId) = 0;
         virtual void requestImmediateExport(db::UserId userId) = 0;
+        virtual SyncStatus getSyncStatus(db::UserId userId) const = 0;
     };
 
     std::unique_ptr<IFeedbackBackend> createFeedbackBackend(std::string_view backendName);

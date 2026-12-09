@@ -17,7 +17,9 @@
  * along with LMS.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
+
+#include <cassert>
 
 #include <Wt/Json/Object.h>
 #include <Wt/Json/Parser.h>
@@ -42,26 +44,49 @@ namespace lms::feedback::listenBrainz::utils
         return res;
     }
 
-    std::string parseValidateToken(std::string_view msgBody)
+    std::optional<std::string> parseValidateToken(std::string_view msgBody)
     {
-        std::string listenBrainzUserName;
-
-        Wt::Json::ParseError error;
-        Wt::Json::Object root;
-        if (!Wt::Json::parse(std::string{ msgBody }, root, error))
+        try
         {
-            LOG(ERROR, "Cannot parse 'validate-token' result: " << error.what());
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            if (!root.get("valid").orIfNull(false))
+            {
+                LOG(INFO, "Invalid listenbrainz user");
+                return std::string{};
+            }
+
+            std::string listenBrainzUserName{ root.get("user_name").orIfNull("") };
+            if (listenBrainzUserName.empty())
+            {
+                LOG(ERROR, "Cannot parse 'validate-token' result: no user name");
+                return std::nullopt;
+            }
+
             return listenBrainzUserName;
         }
-
-        if (!root.get("valid").orIfNull(false))
+        catch (const Wt::WException& e)
         {
-            LOG(INFO, "Invalid listenbrainz user");
-            return listenBrainzUserName;
+            LOG(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            return std::nullopt;
         }
+    }
 
-        listenBrainzUserName = root.get("user_name").orIfNull("");
-        return listenBrainzUserName;
+    bool isStatusOk(std::string_view msgBody)
+    {
+        try
+        {
+            Wt::Json::Object root;
+            Wt::Json::parse(std::string{ msgBody }, root);
+
+            const std::string status{ root.get("status").orIfNull("") };
+            return status == "ok";
+        }
+        catch (const Wt::WException&)
+        {
+            return false;
+        }
     }
 
     int toLBScore(db::FeedbackValue value)
@@ -109,5 +134,28 @@ namespace lms::feedback::listenBrainz::utils
         }
 
         return true;
+    }
+
+    std::string toString(const SyncStatus::Failure& failure)
+    {
+        std::string res;
+        switch (failure.reason)
+        {
+        case SyncStatus::Failure::Reason::ServerUnreachable:
+            res = "server unreachable";
+            break;
+        case SyncStatus::Failure::Reason::AccessRefused:
+            res = "access refused";
+            break;
+        case SyncStatus::Failure::Reason::ServerError:
+            assert(failure.httpStatus);
+            res = "server error " + std::to_string(*failure.httpStatus);
+            break;
+        case SyncStatus::Failure::Reason::UnexpectedReply:
+            res = "unexpected reply";
+            break;
+        }
+
+        return res;
     }
 } // namespace lms::feedback::listenBrainz::utils

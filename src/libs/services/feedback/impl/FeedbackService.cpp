@@ -105,6 +105,11 @@ namespace lms::feedback
         }
     }
 
+    SyncStatus FeedbackService::getSyncStatus(db::UserId userId, db::FeedbackBackend backend) const
+    {
+        return _backends.at(backend)->getSyncStatus(userId);
+    }
+
     void FeedbackService::markPendingExports(db::UserId userId, db::FeedbackBackend backend)
     {
         IFeedbackBackend& backendImpl{ *_backends[backend] };

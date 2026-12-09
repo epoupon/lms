@@ -26,9 +26,10 @@ add_library(lmscore STATIC
 	impl/Ascii.cpp
 	impl/Config.cpp
 	impl/FileResourceHandler.cpp
-	impl/JobScheduler.cpp
 	impl/IOContextRunner.cpp
+	impl/JobScheduler.cpp
 	impl/Logger.cpp
+	impl/Md5.cpp
 	impl/MimeTypes.cpp
 	impl/NetAddress.cpp
 	impl/PartialDateTime.cpp
@@ -39,7 +40,6 @@ add_library(lmscore STATIC
 	impl/String.cpp
 	impl/TraceLogger.cpp
 	impl/UUID.cpp
-	impl/Md5.cpp
 	impl/XxHash3.cpp
 	${CMAKE_CURRENT_BINARY_DIR}/impl/Version.cpp
 	)

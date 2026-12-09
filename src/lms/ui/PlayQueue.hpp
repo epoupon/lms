@@ -112,7 +112,7 @@ namespace lms::ui
         void exportToTrackList(db::TrackListId trackList);
 
         const std::size_t _capacity;
-        static inline constexpr std::size_t _batchSize{ 12 };
+        static inline constexpr std::size_t _batchSize{ 30 };
 
         Filters& _filters;
         bool _mediaPlayerSettingsLoaded{};

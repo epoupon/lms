@@ -6,6 +6,7 @@
 <message id="Lms.add">添加</message>
 <message id="Lms.administration">管理</message>
 <message id="Lms.cancel">取消</message>
+<message id="Lms.close">关闭</message>
 <message id="Lms.copy">复制</message>
 <message id="Lms.clusters">标签</message>
 <message id="Lms.create">新建</message>
@@ -14,10 +15,13 @@
 <message id="Lms.discard">撤销</message>
 <message id="Lms.edit">编辑</message>
 <message id="Lms.field-must-be-in-upper-case">此字段必须为大写</message>
+<message id="Lms.import">导入</message>
 <message id="Lms.loading">加载中...</message>
 <message id="Lms.login">登陆</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> 注销</message>
+<message id="Lms.menu">菜单</message>
 <message id="Lms.more">更多...</message>
+<message id="Lms.next">下一页</message>
 <message id="Lms.ok">确定</message>
 <message id="Lms.password">密码</message>
 <message id="Lms.password-bad-login-combination">用户名或密码无效</message>
@@ -29,6 +33,7 @@
 <message id="Lms.password-too-weak">密码太弱</message>
 <message id="Lms.passwords-dont-match">密码不匹配</message>
 <message id="Lms.play-item">播放 {1}</message>
+<message id="Lms.previous">上一页</message>
 <message id="Lms.quit-other-session">另一个会话已打开，重新打开这一个？</message>
 <message id="Lms.save">保存</message>
 <message id="Lms.settings-saved">设置已保存！</message>
@@ -48,7 +53,7 @@
 <message id="Lms.locale.date-time-format">yyyy/MM/dd HH:mm:ss</message>
 
 <!--Errors-->
-<message id="Lms.Error.artist-not-found">歌手未找到</message>
+<message id="Lms.Error.artist-not-found">艺术家未找到</message>
 <message id="Lms.Error.error-occurred">发生错误！</message>
 <message id="Lms.Error.go-home">返回主页</message>
 <message id="Lms.Error.release-not-found">专辑未找到</message>
@@ -113,7 +118,7 @@
 <message id="Lms.Admin.Database.weekly">每周</message>
 
 <!--Scanner Controller-->
-<message id="Lms.Admin.ScannerController.bad-duration">无法获得音轨时间</message>
+<message id="Lms.Admin.ScannerController.bad-duration">无法获得曲目时长</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">无法读取索引 {1} 处的图片：{2}</message>
 <message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">无法提取 MusicNN 嵌入：{1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">无法解析艺术家信息文件</message>
@@ -212,7 +217,7 @@
 <message id="Lms.Explore.all">全部</message>
 <message id="Lms.Explore.all-artists">所有艺术家</message>
 <message id="Lms.Explore.all-roles">所有角色</message>
-<message id="Lms.Explore.artists">歌手</message>
+<message id="Lms.Explore.artists">艺术家</message>
 <message id="Lms.Explore.bitrate">比特率</message>
 <message id="Lms.Explore.codec">编码器</message>
 <message id="Lms.Explore.composer">
@@ -227,7 +232,6 @@
 <message id="Lms.Explore.cover-art">封面</message>
 <message id="Lms.Explore.download">下载</message>
 <message id="Lms.Explore.duration">时长</message>
-<message id="Lms.Explore.filter-added">过滤器已添加</message>
 <message id="Lms.Explore.filter-none-of">不是以下之一</message>
 <message id="Lms.Explore.filter-not">排除 {1}</message>
 <message id="Lms.Explore.filter-one-of">是以下之一</message>
@@ -262,7 +266,7 @@
 	<plural case="1">情绪</plural>
 </message>
 <message id="Lms.Explore.most-played">播放最多</message>
-<message id="Lms.Explore.musicbrainz-artist">MusicBrainz 歌手</message>
+<message id="Lms.Explore.musicbrainz-artist">MusicBrainz 艺术家</message>
 <message id="Lms.Explore.musicbrainz-release">MusicBrainz 专辑</message>
 <message id="Lms.Explore.no-results">未找到结果</message>
 <message id="Lms.Explore.performer">
@@ -304,17 +308,17 @@
 <message id="Lms.Explore.track-info">曲目信息</message>
 <message id="Lms.Explore.track-lyrics">歌词</message>
 <message id="Lms.Explore.tracklists">播放列表</message>
-<message id="Lms.Explore.tracks">音轨</message>
+<message id="Lms.Explore.tracks">曲目</message>
 <message id="Lms.Explore.type">类型</message>
 <message id="Lms.Explore.unstar">取消收藏</message>
 <message id="Lms.Explore.value">值</message>
 <message id="Lms.Explore.various-artists">群星</message>
-<message id="Lms.Explore.various-copyrights">部分权利保留。请查看单曲以获取版权信息</message>
+<message id="Lms.Explore.various-copyrights">部分权利保留。请查看各曲目以获取版权信息</message>
 
 <!--Explore:Artist-->
 <message id="Lms.Explore.Artist.appears-on">出现于</message>
 <message id="Lms.Explore.Artist.biography">简介</message>
-<message id="Lms.Explore.Artist.related-artists">相关歌手</message>
+<message id="Lms.Explore.Artist.related-artists">相关艺术家</message>
 
 <!--Explore:Release-->
 <message id="Lms.Explore.Release.copyright">版权所有</message>
@@ -349,7 +353,14 @@
 <message id="Lms.Explore.TrackLists.type-shared">共享播放列表</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">全部结果</message>
+<message id="Lms.Explore.Search.artists-placeholder">搜索艺术家...</message>
+<message id="Lms.Explore.Search.global-placeholder">搜索专辑、艺术家、曲目...</message>
+<message id="Lms.Explore.Search.releases-placeholder">搜索专辑...</message>
 <message id="Lms.Explore.Search.search-placeholder">搜索...</message>
+<message id="Lms.Explore.Search.show-all">显示全部 ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">搜索播放列表...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">搜索曲目...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">转码已启用（{1}，{2} kbps）</message>
@@ -394,7 +405,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">您确定要取消关联 Last.fm 账户吗？在重新关联之前，scrobbling 将停止。</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">取消关联 Last.fm 账户</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">ListenBrainz 导入</message>
 <message id="Lms.Settings.listenbrainz-import">从 ListenBrainz 导入</message>
 <message id="Lms.Settings.listenbrainz-import-started">导入已开始，可能需要一些时间</message>
 <message id="Lms.Settings.listenbrainz-token">ListenBrainz API 令牌</message>
@@ -407,16 +417,18 @@
 <message id="Lms.Settings.demo-cannot-save">使用演示账号时不能保存！</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">在专辑中内联显示艺术家关系</message>
 <message id="Lms.Settings.enable-transcoding-by-default">默认启用转码</message>
+<message id="Lms.Settings.export-listens-desc">要发送哪些已有的收听记录？</message>
+<message id="Lms.Settings.export-listens-title">发送收听记录到 {1}</message>
 <message id="Lms.Settings.export-started">导出已开始，可能需要一些时间</message>
-<message id="Lms.Settings.export-listens-all">全部收听记录</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">要导入哪些收听记录？</message>
+<message id="Lms.Settings.import-listens-title">从 {1} 导入收听记录</message>
+<message id="Lms.Settings.inline-artist-relationships">要显示的艺术家关系类型</message>
+<message id="Lms.Settings.listens-all">全部收听记录</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">（{1} 条）</plural>
 	<plural case="1">（{1} 条）</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">要发送哪些已有的收听记录？</message>
-<message id="Lms.Settings.export-listens-since">从此日期起的收听记录</message>
-<message id="Lms.Settings.export-listens-title">发送收听记录到 {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">要显示的艺术家关系类型</message>
+<message id="Lms.Settings.listens-since">从此日期起的收听记录</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> 用户界面</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> 音频</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>
@@ -434,19 +446,47 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">重新生成</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">生成新密钥将使所有当前使用现有密钥的客户端失效。</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">重新生成 API 密钥？</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">新增 {1} 条收听记录</plural>
+	<plural case="1">新增 {1} 条收听记录</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">没有新内容</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">已回溯到 {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} 条反馈等待发送</plural>
+	<plural case="1">{1} 条反馈等待发送</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} 条收听记录等待发送</plural>
+	<plural case="1">{1} 条收听记录等待发送</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">{1}，下次尝试时间 {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">访问被拒绝</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">已达到每日上限</message>
+<message id="Lms.Settings.sync-failure-server-error">服务器错误 {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">无法连接服务器</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">意外的响应</message>
+<message id="Lms.Settings.sync-feedbacks">反馈</message>
+<message id="Lms.Settings.sync-listens">收听记录</message>
+<message id="Lms.Settings.sync-state-all-sent">已全部发送</message>
+<message id="Lms.Settings.sync-state-failed">失败</message>
+<message id="Lms.Settings.sync-state-imported">已导入</message>
+<message id="Lms.Settings.sync-state-importing">导入中</message>
+<message id="Lms.Settings.sync-state-sending">发送中</message>
+<message id="Lms.Settings.synchronization">同步</message>
 <message id="Lms.Settings.replaygain-mode">ReplayGain 模式</message>
 <message id="Lms.Settings.replaygain-mode.none">没有 ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">自动模式</message>
-<message id="Lms.Settings.replaygain-mode.track">音轨</message>
+<message id="Lms.Settings.replaygain-mode.track">曲目</message>
 <message id="Lms.Settings.replaygain-mode.release">专辑</message>
 <message id="Lms.Settings.replaygain-preamp">ReplayGain 放大器</message>
 <message id="Lms.Settings.replaygain-preamp-no-rg-info">ReplayGain 放大器 (如果没有信息)</message>
 <message id="Lms.Settings.settings">设置</message>
 <message id="Lms.Settings.settings-saved">新设置已保存！</message>
-<message id="Lms.Settings.subsonic-artist-list-mode">歌手列表模式</message>
-<message id="Lms.Settings.subsonic-artist-list-mode.all-artists">所有歌手</message>
-<message id="Lms.Settings.subsonic-artist-list-mode.release-artists">专辑歌手</message>
-<message id="Lms.Settings.subsonic-artist-list-mode.track-artists">音轨歌手</message>
+<message id="Lms.Settings.subsonic-artist-list-mode">艺术家列表模式</message>
+<message id="Lms.Settings.subsonic-artist-list-mode.all-artists">所有艺术家</message>
+<message id="Lms.Settings.subsonic-artist-list-mode.release-artists">专辑艺术家</message>
+<message id="Lms.Settings.subsonic-artist-list-mode.track-artists">曲目艺术家</message>
 <message id="Lms.Settings.subsonic-api">Subsonic 应用程序接口</message>
 <message id="Lms.Settings.subsonic-token">OpenSubsonic API 密钥</message>
 <message id="Lms.Settings.subsonic-token-usage">对于不支持 “API 密钥认证” 扩展的客户端，请将此 API 密钥用作密码</message>

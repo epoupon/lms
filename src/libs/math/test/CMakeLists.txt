@@ -1,8 +1,8 @@
 include(GoogleTest)
 
 add_executable(test-math
-	ChamferDistance.cpp
 	CentroidCalculator.cpp
+	ChamferDistance.cpp
 	CosineDistance.cpp
 	CovarianceCalculator.cpp
 	DotProduct.cpp

@@ -20,6 +20,8 @@
 #pragma once
 
 #include <optional>
+#include <shared_mutex>
+#include <string_view>
 #include <unordered_map>
 
 #include <boost/asio/io_context.hpp>
@@ -32,6 +34,7 @@
 #include "database/objects/UserId.hpp"
 
 #include "services/scrobbling/Listen.hpp"
+#include "services/scrobbling/SyncStatus.hpp"
 
 namespace lms
 {
@@ -58,12 +61,14 @@ namespace lms::scrobbling::listenBrainz
 
         void enqueListen(const TimedListen& listen);
         void enqueListenNow(const Listen& listen);
-        void requestImmediateImport(db::UserId userId);
+        void requestImmediateImport(db::UserId userId, const Wt::WDateTime& since);
         void requestImmediateExport(db::UserId userId);
+        SyncStatus getSyncStatus(db::UserId userId) const;
 
     private:
+        // returns true if the listen was created, false if the library already had it
         bool saveListen(const TimedListen& listen, db::SyncState scrobblingState);
-        void dropListen(db::ListenBackendSyncId syncId);
+        void dropSync(db::ListenBackendSyncId syncId);
         // returns false if the listen was already synchronized or no longer waiting to be sent
         bool markListenSynchronized(db::ListenBackendSyncId syncId);
 
@@ -88,13 +93,15 @@ namespace lms::scrobbling::listenBrainz
             // Import-only bookkeeping, reset at the start of each import cycle.
             struct ImportState
             {
-                bool importing{};
-                std::string listenBrainzUserName; // need to be resolved first
+                std::optional<SyncStatus::Import::State> state; // unset until the first import
+                std::string listenBrainzUserName;               // need to be resolved first
+                Wt::WDateTime minDateTime;                      // older listens are not imported, invalid to import all of them
                 Wt::WDateTime maxDateTime;
                 std::size_t fetchedListenCount{};
                 std::size_t matchedListenCount{};
                 std::size_t importedListenCount{};
-                std::optional<std::size_t> pendingListenCount{}; // only committed to listenCount once the fetch actually completes
+                std::optional<std::size_t> pendingListenCount; // only committed to listenCount once the fetch reaches the end of the history
+                std::optional<SyncStatus::Failure> failure;    // set if the import failed
             };
             ImportState import;
 
@@ -106,6 +113,7 @@ namespace lms::scrobbling::listenBrainz
                 bool exporting{}; // sending or waiting to retry
                 std::size_t consecutiveFailures{};
                 boost::asio::steady_timer retryTimer;
+                std::optional<SyncStatus::Retry> retry; // set while waiting to retry
             };
             ExportState exportState;
         };
@@ -113,14 +121,15 @@ namespace lms::scrobbling::listenBrainz
         UserContext& getUserContext(db::UserId userId);
         void startExport(UserContext& context);
         void sendNextListen(UserContext& context);
-        void scheduleExportRetry(UserContext& context);
-        void startImport(UserContext& context);
+        void scheduleExportRetry(UserContext& context, const SyncStatus::Failure& failure);
+        void publishStatus(const UserContext& context);
+        void startImport(UserContext& context, const Wt::WDateTime& since);
         void onImportEnded(UserContext& context);
-        void onImportFailed(UserContext& context, core::LiteralString failedRequest, std::optional<int> httpStatus);
+        void onImportFailed(UserContext& context, core::LiteralString failedRequest, const SyncStatus::Failure& failure);
         void enqueValidateToken(UserContext& context);
         void enqueGetListenCount(UserContext& context);
         void enqueGetListens(UserContext& context);
-        void processGetListensResponse(std::string_view body, UserContext& context);
+        [[nodiscard]] bool processGetListensResponse(std::string_view body, UserContext& context); // false if the reply cannot be read
 
         boost::asio::io_context& _ioContext;
         boost::asio::io_context::strand _strand{ _ioContext };
@@ -129,6 +138,8 @@ namespace lms::scrobbling::listenBrainz
 
         std::unordered_map<db::UserId, UserContext> _userContexts;
 
-        const std::size_t _maxSyncListenCount;
+        // copies of the user contexts' state, for readers outside the strand
+        mutable std::shared_mutex _statusMutex;
+        std::unordered_map<db::UserId, SyncStatus> _statuses;
     };
 } // namespace lms::scrobbling::listenBrainz

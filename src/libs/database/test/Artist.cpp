@@ -1005,6 +1005,31 @@ namespace lms::db::tests
         }
     }
 
+    TEST_F(DatabaseFixture, Artist_sortKeywordRelevance)
+    {
+        ScopedArtist artistContains{ session, "Army Of Lovers" };
+        ScopedArtist artistSortName{ session, "Monie Love" };
+        ScopedArtist artistName{ session, "Love and Rockets" };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+
+            std::optional<Artist> updatedArtist{ artistSortName.get() };
+            updatedArtist->setSortName("Love, Monie");
+            Artist::update(session, *updatedArtist);
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            const auto artists{ Artist::findIds(session, Artist::FindParameters{}.setKeywords({ "love" }).setSortMethod(ArtistSortMethod::KeywordRelevance)) };
+            ASSERT_EQ(artists.size(), 3);
+            EXPECT_EQ(artists[0], artistName.getId());     // "love and rockets"
+            EXPECT_EQ(artists[1], artistSortName.getId()); // "love, monie"
+            EXPECT_EQ(artists[2], artistContains.getId());
+        }
+    }
+
     TEST_F(DatabaseFixture, Artist_sortMethod_emptySortNameFallsBackOnName)
     {
         ScopedArtist artistBravo{ session, "Bravo" };     // no sort name -> falls back on "Bravo"

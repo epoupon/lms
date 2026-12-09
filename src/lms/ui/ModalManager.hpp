@@ -34,6 +34,7 @@ namespace lms::ui
         // Widget must contain a "modal" element
         void show(std::unique_ptr<Wt::WWidget> modalWidget);
         void dispose(Wt::WWidget* modalWidget);
+        void disposeAll();
 
     private:
         Wt::JSignal<std::string> _closed;

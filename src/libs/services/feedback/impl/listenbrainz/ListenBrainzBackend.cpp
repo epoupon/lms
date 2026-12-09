@@ -26,7 +26,7 @@
 #include "database/ISession.hpp"
 #include "database/objects/Track.hpp"
 
-#include "Utils.hpp"
+#include "ListenBrainzUtils.hpp"
 
 namespace lms::feedback::listenBrainz
 {
@@ -53,6 +53,11 @@ namespace lms::feedback::listenBrainz
     void ListenBrainzBackend::requestImmediateExport(db::UserId userId)
     {
         _feedbacksSynchronizer.requestImmediateExport(userId);
+    }
+
+    SyncStatus ListenBrainzBackend::getSyncStatus(db::UserId userId) const
+    {
+        return _feedbacksSynchronizer.getSyncStatus(userId);
     }
 
     bool ListenBrainzBackend::canBeFeedbacked(db::ArtistId /*artistId*/) const

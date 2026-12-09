@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 Emeric Poupon
+ * Copyright (C) 2026 Emeric Poupon
  *
  * This file is part of LMS.
  *
@@ -19,19 +19,20 @@
 
 #pragma once
 
-#include "core/ILogger.hpp"
+#include <variant>
 
-#include "database/objects/UserId.hpp"
+#include "core/media/Codec.hpp"
 
-#define LMS_LOG_LISTENBRAINZ(sev, message) LMS_LOG(SCROBBLING, sev, "[listenbrainz] " << message)
+#include "database/objects/ClusterId.hpp"
+#include "database/objects/GenreId.hpp"
+#include "database/objects/GroupingId.hpp"
+#include "database/objects/LabelId.hpp"
+#include "database/objects/LanguageId.hpp"
+#include "database/objects/MediaLibraryId.hpp"
+#include "database/objects/MoodId.hpp"
+#include "database/objects/ReleaseTypeId.hpp"
 
-namespace lms::db
+namespace lms::ui
 {
-    class ISession;
-}
-
-namespace lms::scrobbling::listenBrainz::utils
-{
-    std::string getListenBrainzToken(db::ISession& session, db::UserId userId);
-    std::string parseValidateToken(std::string_view msgBody);
-} // namespace lms::scrobbling::listenBrainz::utils
+    using FilterValue = std::variant<db::ClusterId, db::MediaLibraryId, db::LabelId, db::ReleaseTypeId, core::media::Codec, db::GenreId, db::GroupingId, db::LanguageId, db::MoodId>;
+} // namespace lms::ui

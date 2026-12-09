@@ -250,7 +250,7 @@ namespace lms::audio::taglib
         }
 #endif // LMS_TAGLIB_HAS_APE && LMS_TAGLIB_HAS_APE_COMPLEX_PROPERTIES
 
-        void visitID3V2Images(const ::TagLib::ID3v2::Tag& id3v2Tags, const ImageReader::ImageVisitor& visitor)
+        core::VisitorResult visitID3V2Images(const ::TagLib::ID3v2::Tag& id3v2Tags, const ImageReader::ImageVisitor& visitor)
         {
             const auto& frameListMap{ id3v2Tags.frameListMap() };
 
@@ -269,8 +269,10 @@ namespace lms::audio::taglib
                 image.mimeType = attachedPictureFrame->mimeType().to8Bit(true);
                 image.data = pictureData;
                 if (visitor(image) == core::Break)
-                    break;
+                    return core::Break;
             }
+
+            return core::Continue;
         }
 
 #if LMS_TAGLIB_HAS_ASF
@@ -331,7 +333,7 @@ namespace lms::audio::taglib
 #endif // LMS_TAGLIB_HAS_MP4
 
 #if LMS_TAGLIB_HAS_VORBIS
-        void visitFLACImages(const ::TagLib::List<TagLib::FLAC::Picture*>& pictureList, const ImageReader::ImageVisitor& visitor)
+        core::VisitorResult visitFLACImages(const ::TagLib::List<TagLib::FLAC::Picture*>& pictureList, const ImageReader::ImageVisitor& visitor)
         {
             for (TagLib::FLAC::Picture* flacPicture : pictureList)
             {
@@ -345,8 +347,10 @@ namespace lms::audio::taglib
                 image.data = pictureData;
 
                 if (visitor(image) == core::Break)
-                    break;
+                    return core::Break;
             }
+
+            return core::Continue;
         }
 #endif // LMS_TAGLIB_HAS_VORBIS
 
@@ -452,10 +456,8 @@ namespace lms::audio::taglib
         // FLAC
         else if (TagLib::FLAC::File * flacFile{ dynamic_cast<TagLib::FLAC::File*>(&_file) })
         {
-            if (flacFile->hasID3v2Tag()) // usage discouraged
+            if (visitFLACImages(flacFile->pictureList(), visitor) == core::Continue && flacFile->hasID3v2Tag()) // ID3v2 usage discouraged
                 visitID3V2Images(*flacFile->ID3v2Tag(), visitor);
-            else
-                visitFLACImages(flacFile->pictureList(), visitor);
         }
         // Ogg vorbis
         else if (const TagLib::Ogg::Vorbis::File * vorbisFile{ dynamic_cast<const TagLib::Ogg::Vorbis::File*>(&_file) })

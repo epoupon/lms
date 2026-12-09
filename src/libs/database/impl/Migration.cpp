@@ -38,7 +38,7 @@ namespace lms::db
 {
     namespace
     {
-        static constexpr Version LMS_DATABASE_VERSION{ 120 };
+        static constexpr Version LMS_DATABASE_VERSION{ 121 };
     }
 
     VersionInfo::VersionInfo()
@@ -2311,6 +2311,13 @@ WHERE w1.mbid IS NULL AND w2.mbid IS NULL AND w1.name = w2.name)" };
         utils::executeCommand(*session.getDboSession(), "DELETE FROM track_work WHERE work_id NOT IN (SELECT id FROM work)");
     }
 
+    void migrateFromV120(Session& session)
+    {
+        // Embedded pictures of FLAC files with an ID3v2 tag were ignored
+        // container 5 = FLAC, -1 never matches a real scan version
+        utils::executeCommand(*session.getDboSession(), "UPDATE track SET scan_version = -1 WHERE container = 5");
+    }
+
     std::optional<Version> doDbMigrationStep(Session& session)
     {
         constexpr std::string_view outdatedMsg{ "Outdated database, please rebuild it (delete the .db file and restart)" };
@@ -2407,6 +2414,7 @@ WHERE w1.mbid IS NULL AND w2.mbid IS NULL AND w1.name = w2.name)" };
             { 117, migrateFromV117 },
             { 118, migrateFromV118 },
             { 119, migrateFromV119 },
+            { 120, migrateFromV120 },
         };
 
         Version version{};

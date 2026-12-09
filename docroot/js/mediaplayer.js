@@ -1,14 +1,13 @@
 // @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-v3-or-Later
 
-// Keep in sync with MediaPlayer::TranscodingMode cpp
-LMSTranscodingMode = {
+// Keep in sync with MediaPlayer::Settings::Transcoding::Mode in MediaPlayer.hpp
+LMS.TranscodingMode = Object.freeze({
 	Never: 0,
 	Always: 1,
 	IfFormatNotSupported: 2,
-}
-Object.freeze(LMSTranscodingMode);
+});
 
-class LMSMediaPlayer {
+LMS.MediaPlayer = class MediaPlayer {
 	// How much to increase / decrease volume when adjusting it with keyboard shortcuts
 	static #volumeStepAmount = 0.05;
 
@@ -99,7 +98,7 @@ class LMSMediaPlayer {
 		});
 
 		this.#elems.audio.addEventListener("canplay", () => {
-			if (this.#getAudioMode() == LMSMediaPlayer.#Mode.Transcoding) {
+			if (this.#getAudioMode() == MediaPlayer.#Mode.Transcoding) {
 				this.#elems.transcodingActive.title = this.#transcodingActiveLabel;
 				this.#elems.transcodingActive.style.display = "inline";
 			}
@@ -250,7 +249,7 @@ class LMSMediaPlayer {
 
 	// #offset is the start position baked into the transcoding URL, so it only counts while a transcoded source is playing
 	#currentPosition() {
-		return (this.#getAudioMode() == LMSMediaPlayer.#Mode.File ? 0 : this.#offset) + this.#elems.audio.currentTime;
+		return (this.#getAudioMode() == MediaPlayer.#Mode.File ? 0 : this.#offset) + this.#elems.audio.currentTime;
 	}
 
 	#updateProgress() {
@@ -338,15 +337,15 @@ class LMSMediaPlayer {
 
 	#stepVolumeDown() {
 		let currentVolume = this.#elems.audio.volume;
-		let remainder = (currentVolume * 10) % (LMSMediaPlayer.#volumeStepAmount * 10);
-		let newVolume = remainder === 0 ? currentVolume - LMSMediaPlayer.#volumeStepAmount : currentVolume - (remainder / 10);
+		let remainder = (currentVolume * 10) % (MediaPlayer.#volumeStepAmount * 10);
+		let newVolume = remainder === 0 ? currentVolume - MediaPlayer.#volumeStepAmount : currentVolume - (remainder / 10);
 		this.#setVolume(Math.max(newVolume, 0));
 	}
 
 	#stepVolumeUp() {
 		let currentVolume = this.#elems.audio.volume;
-		let remainder = (currentVolume * 10) % (LMSMediaPlayer.#volumeStepAmount * 10);
-		let newVolume = remainder === 0 ? currentVolume + LMSMediaPlayer.#volumeStepAmount : currentVolume + (LMSMediaPlayer.#volumeStepAmount - (remainder / 10));
+		let remainder = (currentVolume * 10) % (MediaPlayer.#volumeStepAmount * 10);
+		let newVolume = remainder === 0 ? currentVolume + MediaPlayer.#volumeStepAmount : currentVolume + (MediaPlayer.#volumeStepAmount - (remainder / 10));
 		this.#setVolume(Math.min(newVolume, 1));
 	}
 
@@ -362,7 +361,7 @@ class LMSMediaPlayer {
 
 		let wasPlaying = !this.#elems.audio.paused;
 
-		if (this.#getAudioMode() == LMSMediaPlayer.#Mode.File) {
+		if (this.#getAudioMode() == MediaPlayer.#Mode.File) {
 			this.#elems.audio.currentTime = seekTime;
 			this.#updateProgress();
 			this.#updateMediaSessionState();
@@ -376,12 +375,12 @@ class LMSMediaPlayer {
 	}
 
 	#seekBack() {
-		let newPosition = this.#currentPosition() - LMSMediaPlayer.#seekAmount;
+		let newPosition = this.#currentPosition() - MediaPlayer.#seekAmount;
 		this.#seekTo(Math.max(newPosition, 0));
 	}
 
 	#seekForward() {
-		let newPosition = this.#currentPosition() + LMSMediaPlayer.#seekAmount;
+		let newPosition = this.#currentPosition() + MediaPlayer.#seekAmount;
 		this.#seekTo(Math.min(newPosition, this.#duration));
 	}
 
@@ -421,10 +420,10 @@ class LMSMediaPlayer {
 
 		this.#removeAudioSources();
 		// ! order is important
-		if (this.#settings.transcoding.mode == LMSTranscodingMode.Never || this.#settings.transcoding.mode == LMSTranscodingMode.IfFormatNotSupported) {
+		if (this.#settings.transcoding.mode == LMS.TranscodingMode.Never || this.#settings.transcoding.mode == LMS.TranscodingMode.IfFormatNotSupported) {
 			this.#addAudioSource(this.#audioNativeSrc);
 		}
-		if (this.#settings.transcoding.mode == LMSTranscodingMode.Always || this.#settings.transcoding.mode == LMSTranscodingMode.IfFormatNotSupported) {
+		if (this.#settings.transcoding.mode == LMS.TranscodingMode.Always || this.#settings.transcoding.mode == LMS.TranscodingMode.IfFormatNotSupported) {
 			this.#addAudioSource(this.#buildAudioTranscodingSrc() + "&offset=" + seekTime);
 		}
 		this.#elems.audio.load();
@@ -432,7 +431,7 @@ class LMSMediaPlayer {
 		// A native source cannot carry a start position in its URL, so seek it once we know it is the one that got picked
 		if (seekTime > 0) {
 			this.#elems.audio.addEventListener("loadedmetadata", () => {
-				if (this.#getAudioMode() == LMSMediaPlayer.#Mode.File)
+				if (this.#getAudioMode() == MediaPlayer.#Mode.File)
 					this.#elems.audio.currentTime = seekTime;
 			}, { once: true });
 		}
@@ -444,9 +443,9 @@ class LMSMediaPlayer {
 	#getAudioMode() {
 		if (this.#elems.audio.currentSrc) {
 			if (this.#elems.audio.currentSrc.includes("format"))
-				return LMSMediaPlayer.#Mode.Transcoding;
+				return MediaPlayer.#Mode.Transcoding;
 			else
-				return LMSMediaPlayer.#Mode.File;
+				return MediaPlayer.#Mode.File;
 		}
 		else
 			return undefined;
@@ -506,6 +505,6 @@ class LMSMediaPlayer {
 				this.#playTrack();
 		}
 	}
-}
+};
 
 // @license-end

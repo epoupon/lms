@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-#include "lastfm/Utils.hpp"
+#include "lastfm/LastFmUtils.hpp"
 
 namespace lms::scrobbling::lastFm::utils::tests
 {
@@ -118,6 +118,11 @@ namespace lms::scrobbling::lastFm::utils::tests
     TEST(LastFmUtils, parseAuthToken_missing_key)
     {
         EXPECT_EQ(parseAuthToken(R"({"other":"value"})"), "");
+    }
+
+    TEST(LastFmUtils, parseAuthToken_wrong_type)
+    {
+        EXPECT_EQ(parseAuthToken(R"({"token":5})"), "");
     }
 
     TEST(LastFmUtils, parseSessionKey_valid)

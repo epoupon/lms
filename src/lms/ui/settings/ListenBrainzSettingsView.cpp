@@ -19,7 +19,9 @@
 
 #include "ListenBrainzSettingsView.hpp"
 
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include <Wt/WCheckBox.h>
@@ -180,6 +182,11 @@ namespace lms::ui
 
     ListenBrainzSettingsView::ListenBrainzSettingsView()
     {
+        _syncRefreshTimer.setInterval(std::chrono::seconds{ 3 });
+        _syncRefreshTimer.timeout().connect(this, [this] {
+            refreshSyncCard();
+        });
+
         wApp->internalPathChanged().connect(this, [this] {
             refreshView();
         });
@@ -190,11 +197,16 @@ namespace lms::ui
     void ListenBrainzSettingsView::refreshView()
     {
         if (!wApp->internalPathMatches("/settings/listenbrainz"))
+        {
+            _syncRefreshTimer.stop();
             return;
+        }
 
         clear();
         refreshForm();
-        refreshImportCard();
+        addSyncCard();
+        refreshSyncCard();
+        _syncRefreshTimer.start();
     }
 
     void ListenBrainzSettingsView::refreshForm()
@@ -220,7 +232,7 @@ namespace lms::ui
 
         const auto save{ [model, this](const Wt::WDateTime& exportSince) {
             const auto result{ model->saveData(exportSince) };
-            updateImportCardVisibility();
+            refreshSyncCard();
             if ((result.scrobblingTurnedOn && utils::hasPendingExports(db::ScrobblingBackend::ListenBrainz))
                 || (result.feedbackTurnedOn && utils::hasPendingExports(db::FeedbackBackend::ListenBrainz)))
                 LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.export-started"));
@@ -242,31 +254,60 @@ namespace lms::ui
         t->updateView(model.get());
     }
 
-    void ListenBrainzSettingsView::refreshImportCard()
+    void ListenBrainzSettingsView::addSyncCard()
     {
-        _importCard = addNew<Wt::WTemplate>(Wt::WString::tr("Lms.Settings.listenbrainz.template.import-card"));
-        _importCard->addFunction("tr", &Wt::WTemplate::Functions::tr);
+        _syncCard = addNew<Wt::WTemplate>(Wt::WString::tr("Lms.Settings.listenbrainz.template.sync-card"));
+        _syncCard->addFunction("tr", &Wt::WTemplate::Functions::tr);
 
-        auto* importBtn{ _importCard->bindNew<Wt::WPushButton>("import-btn", Wt::WString::tr("Lms.Settings.listenbrainz-import")) };
-        importBtn->addStyleClass("btn btn-secondary");
-        importBtn->clicked().connect(this, [] {
-            // each service ignores what is not enabled
-            core::Service<scrobbling::IScrobblingService>::get()->requestImmediateImport(LmsApp->getUserId(), db::ScrobblingBackend::ListenBrainz);
-            core::Service<feedback::IFeedbackService>::get()->requestImmediateImport(LmsApp->getUserId(), db::FeedbackBackend::ListenBrainz);
-            LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.listenbrainz-import-started"));
+        _listensSection = _syncCard->bindNew<Wt::WTemplate>("listens", Wt::WString::tr("Lms.Settings.template.sync-section"));
+        _listensSection->addFunction("tr", &Wt::WTemplate::Functions::tr);
+        _feedbacksSection = _syncCard->bindNew<Wt::WTemplate>("feedbacks", Wt::WString::tr("Lms.Settings.template.sync-section"));
+        _feedbacksSection->addFunction("tr", &Wt::WTemplate::Functions::tr);
+
+        _importBtn = _syncCard->bindNew<Wt::WPushButton>("import-btn", Wt::WString::tr("Lms.Settings.listenbrainz-import"));
+        _importBtn->clicked().connect(this, [this] {
+            const auto startImport{ [this](const Wt::WDateTime& importSince) {
+                // each service ignores what is not enabled. Feedbacks are few and importing one again is harmless: all of them
+                core::Service<scrobbling::IScrobblingService>::get()->requestImmediateImport(LmsApp->getUserId(), db::ScrobblingBackend::ListenBrainz, importSince);
+                core::Service<feedback::IFeedbackService>::get()->requestImmediateImport(LmsApp->getUserId(), db::FeedbackBackend::ListenBrainz);
+                // the imports report they run a bit later
+                _importBtn->disable();
+                LmsApp->notifyMsg(notification::Type::Info, Wt::WString::tr("Lms.Settings.listenbrainz-import-started"));
+            } };
+
+            bool scrobblingEnabled{};
+            {
+                auto transaction{ LmsApp->getDbSession().createReadTransaction() };
+                scrobblingEnabled = LmsApp->getUser().getScrobblingBackends().contains(db::ScrobblingBackend::ListenBrainz);
+            }
+
+            if (scrobblingEnabled)
+                utils::showImportListensModal(Wt::WString::tr("Lms.Settings.listenbrainz"), startImport);
+            else
+                startImport(Wt::WDateTime{});
         });
 
-        updateImportCardVisibility();
+        _importStatus = _syncCard->bindNew<Wt::WTemplate>("import-status", Wt::WString::tr("Lms.Settings.template.sync-import"));
+        _importStatus->addFunction("tr", &Wt::WTemplate::Functions::tr);
     }
 
-    void ListenBrainzSettingsView::updateImportCardVisibility()
+    void ListenBrainzSettingsView::refreshSyncCard()
     {
-        auto transaction{ LmsApp->getDbSession().createReadTransaction() };
-        const db::User user{ LmsApp->getUser() };
+        const scrobbling::SyncStatus listensStatus{ core::Service<scrobbling::IScrobblingService>::get()->getSyncStatus(LmsApp->getUserId(), db::ScrobblingBackend::ListenBrainz) };
+        const feedback::SyncStatus feedbacksStatus{ core::Service<feedback::IFeedbackService>::get()->getSyncStatus(LmsApp->getUserId(), db::FeedbackBackend::ListenBrainz) };
 
-        const bool scrobblingEnabled{ user.getScrobblingBackends().contains(db::ScrobblingBackend::ListenBrainz) };
-        const bool feedbackEnabled{ user.getFeedbackBackends().contains(db::FeedbackBackend::ListenBrainz) };
+        utils::updateListensSyncSection(*_listensSection, db::ScrobblingBackend::ListenBrainz, listensStatus);
+        utils::updateFeedbacksSyncSection(*_feedbacksSection, db::FeedbackBackend::ListenBrainz, feedbacksStatus);
+        _syncCard->setHidden(_listensSection->isHidden() && _feedbacksSection->isHidden());
 
-        _importCard->setHidden(!scrobblingEnabled && !feedbackEnabled);
+        // an import made before the backend got turned off is no longer relevant
+        const std::optional<scrobbling::SyncStatus::Import> listensImport{ _listensSection->isHidden() ? std::nullopt : listensStatus.lastImport };
+        const std::optional<feedback::SyncStatus::Import> feedbacksImport{ _feedbacksSection->isHidden() ? std::nullopt : feedbacksStatus.lastImport };
+
+        utils::updateSyncImportStatus(*_importStatus, listensImport, feedbacksImport);
+
+        const bool importingListens{ listensImport && listensImport->state == scrobbling::SyncStatus::Import::State::Running };
+        const bool importingFeedbacks{ feedbacksImport && feedbacksImport->state == feedback::SyncStatus::Import::State::Running };
+        _importBtn->setDisabled(importingListens || importingFeedbacks);
     }
 } // namespace lms::ui

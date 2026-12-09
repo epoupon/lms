@@ -35,13 +35,20 @@
 	${save-btn class="btn btn-primary me-1"}${discard-btn class="btn btn-secondary"}
 </message>
 
-<message id="Lms.Settings.listenbrainz.template.import-card">
+<message id="Lms.Settings.listenbrainz.template.sync-card">
 	<div class="card mt-3">
 		<div class="card-header">
-			${tr:Lms.Settings.listenbrainz-import-card-title}
+			${tr:Lms.Settings.synchronization}
 		</div>
 		<div class="card-body">
-			${import-btn}
+			<div class="d-flex flex-column gap-2 mb-3">
+				${listens}
+				${feedbacks}
+			</div>
+			<div class="d-flex flex-wrap align-items-center gap-2">
+				${import-btn class="btn btn-secondary"}
+				${import-status}
+			</div>
 		</div>
 	</div>
 </message>

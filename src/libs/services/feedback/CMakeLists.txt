@@ -4,7 +4,7 @@ add_library(lmsfeedback STATIC
 	impl/listenbrainz/FeedbacksSynchronizer.cpp
 	impl/listenbrainz/FeedbackTypes.cpp
 	impl/listenbrainz/ListenBrainzBackend.cpp
-	impl/listenbrainz/Utils.cpp
+	impl/listenbrainz/ListenBrainzUtils.cpp
 	impl/FeedbackService.cpp
 	)
 

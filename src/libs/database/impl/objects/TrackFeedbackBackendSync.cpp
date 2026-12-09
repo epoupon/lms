@@ -19,6 +19,8 @@
 
 #include "database/objects/TrackFeedbackBackendSync.hpp"
 
+#include <cassert>
+
 #include <Wt/Dbo/Impl.h>
 #include <Wt/Dbo/WtSqlTraits.h>
 
@@ -77,6 +79,17 @@ namespace lms::db
     {
         checkReadTransaction(session);
         return utils::fetchQuerySingleResult(getDboSession(session)->query<int>("SELECT COUNT(*) FROM track_feedback_backend_sync"));
+    }
+
+    std::size_t TrackFeedbackBackendSync::getCount(ISession& session, const FindParameters& params)
+    {
+        checkReadTransaction(session);
+        assert(!params.range);
+
+        auto query{ getDboSession(session)->query<int>("SELECT COUNT(*) FROM track_feedback_backend_sync t_f_b_s") };
+        applyFindParameters(query, params);
+
+        return utils::fetchQuerySingleResult(query);
     }
 
     std::optional<TrackFeedbackBackendSync> TrackFeedbackBackendSync::find(ISession& session, TrackFeedbackBackendSyncId id)

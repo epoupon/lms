@@ -19,7 +19,6 @@
 
 #include "ArtistsView.hpp"
 
-#include <Wt/WLineEdit.h>
 #include <Wt/WPushButton.h>
 
 #include "database/ISession.hpp"
@@ -32,6 +31,7 @@
 #include "LmsApplication.hpp"
 #include "SortModeSelector.hpp"
 #include "State.hpp"
+#include "common/CollapsibleSearchField.hpp"
 #include "common/InfiniteScrollingContainer.hpp"
 #include "database/objects/Types.hpp"
 #include "explore/ArtistType.hpp"
@@ -45,10 +45,11 @@ namespace lms::ui
         addFunction("tr", &Wt::WTemplate::Functions::tr);
         addFunction("id", &Wt::WTemplate::Functions::id);
 
-        Wt::WLineEdit* searchEdit{ bindNew<Wt::WLineEdit>("search") };
-        searchEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.search-placeholder"));
-        searchEdit->textInput().connect([this, searchEdit] {
-            refreshView(searchEdit->text());
+        bindWidget("add-filter", filters.createAddFilterButton());
+
+        CollapsibleSearchField* search{ bindNew<CollapsibleSearchField>("search", Wt::WString::tr("Lms.Explore.Search.artists-placeholder")) };
+        search->searchChanged.connect(this, [this](const Wt::WString& text) {
+            refreshView(text);
         });
 
         {

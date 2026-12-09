@@ -6,6 +6,7 @@
 <message id="Lms.add">Aggiungi</message>
 <message id="Lms.administration">Amministrazione</message>
 <message id="Lms.cancel">Annulla</message>
+<message id="Lms.close">Chiudi</message>
 <message id="Lms.copy">Copia</message>
 <message id="Lms.clusters">Tags</message>
 <message id="Lms.create">Crea</message>
@@ -14,10 +15,13 @@
 <message id="Lms.discard">Annulla</message>
 <message id="Lms.edit">Modifica</message>
 <message id="Lms.field-must-be-in-upper-case">Questo campo deve essere in maiuscolo</message>
+<message id="Lms.import">Importa</message>
 <message id="Lms.loading">Caricamento...</message>
 <message id="Lms.login">Login</message>
 <message id="Lms.logout"><i class="fa fa-fw fa-sign-out" aria-hidden="true"></i> Logout</message>
+<message id="Lms.menu">Menu</message>
 <message id="Lms.more">Altro...</message>
+<message id="Lms.next">Successivo</message>
 <message id="Lms.ok">Ok</message>
 <message id="Lms.password">Password</message>
 <message id="Lms.password-bad-login-combination">Errata combinazione di Login / Password </message>
@@ -29,6 +33,7 @@
 <message id="Lms.password-too-weak">La password è troppo debole</message>
 <message id="Lms.passwords-dont-match">Le password non corrispondono</message>
 <message id="Lms.play-item">Riproduci {1}</message>
+<message id="Lms.previous">Precedente</message>
 <message id="Lms.quit-other-session">Un'altra sessione è stata aperta. Vuoi riaprire questa?</message>
 <message id="Lms.save">Salva</message>
 <message id="Lms.settings-saved">Impostazioni salvate!</message>
@@ -104,7 +109,7 @@
 <message id="Lms.Admin.Database.scan-complete">Scansione completata: {1} file totali, {2} aggiunti, {3} aggiornati, {4} eliminati, {5} duplicati, {6} errati</message>
 <message id="Lms.Admin.Database.scan-launched">Scansione avviata!</message>
 <message id="Lms.Admin.Database.scan-settings">Impostazioni di scansione</message>
-<message id="Lms.Admin.Database.skip-single-release-playlists">Salta le playlist che contengono brani dello stesso album</message>
+<message id="Lms.Admin.Database.skip-single-release-playlists">Salta le playlist che contengono tracce dello stesso album</message>
 <message id="Lms.Admin.Database.tag-delimiter-must-not-contain-only-spaces">Il delimitatore del tag non deve consistere esclusivamente di spazi</message>
 <message id="Lms.Admin.Database.tag-parsing">Analisi dei tag</message>
 <message id="Lms.Admin.Database.update-period">Frequenza di aggiornamento</message>
@@ -145,8 +150,8 @@
 <message id="Lms.Admin.ScannerController.status-in-progress">Scansione: passo {1}/{2}</message>
 <message id="Lms.Admin.ScannerController.step-associating-artist-images">Associando immagini degli artisti: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-external-lyrics">Associazione dei testi esterni: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-images">Associando immagini della playlist: {1}%...</message>
-<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Associando brani della playlist: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-images">Associando immagini delle playlist: {1}%...</message>
+<message id="Lms.Admin.ScannerController.step-associating-playlist-tracks">Associando tracce delle playlist: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-release-images">Associando immagini degli album: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-associating-track-images">Associando immagini delle tracce: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-checking-for-duplicate-files">Controllo duplicati... {1} files</message>
@@ -226,7 +231,6 @@
 <message id="Lms.Explore.cover-art">Copertina</message>
 <message id="Lms.Explore.download">Download</message>
 <message id="Lms.Explore.duration">Durata</message>
-<message id="Lms.Explore.filter-added">Filtro aggiunto</message>
 <message id="Lms.Explore.filter-none-of">non è uno tra</message>
 <message id="Lms.Explore.filter-not">tranne {1}</message>
 <message id="Lms.Explore.filter-one-of">è uno tra</message>
@@ -344,11 +348,18 @@
 
 <!--Explore:TrackLists-->
 <message id="Lms.Explore.TrackLists.del-tracklist-confirm">Eliminare la playlist?</message>
-<message id="Lms.Explore.TrackLists.type-owned">Le mie liste</message>
-<message id="Lms.Explore.TrackLists.type-shared">Liste condivise</message>
+<message id="Lms.Explore.TrackLists.type-owned">Le mie playlist</message>
+<message id="Lms.Explore.TrackLists.type-shared">Playlist condivise</message>
 
 <!--Explore:Search-->
+<message id="Lms.Explore.Search.all-results">Tutti i risultati</message>
+<message id="Lms.Explore.Search.artists-placeholder">Cerca artisti...</message>
+<message id="Lms.Explore.Search.global-placeholder">Cerca album, artisti, tracce...</message>
+<message id="Lms.Explore.Search.releases-placeholder">Cerca album...</message>
 <message id="Lms.Explore.Search.search-placeholder">Ricerca...</message>
+<message id="Lms.Explore.Search.show-all">Mostra tutto ({1})</message>
+<message id="Lms.Explore.Search.tracklists-placeholder">Cerca playlist...</message>
+<message id="Lms.Explore.Search.tracks-placeholder">Cerca tracce...</message>
 
 <!--Player-->
 <message id="Lms.Player.transcoding-active">Transcodifica attiva ({1}, {2} kbps)</message>
@@ -393,7 +404,6 @@
 <message id="Lms.Settings.lastfm-unlink-confirm-body">Sei sicuro di voler scollegare il tuo account Last.fm? Lo scrobbling si interromperà finché non lo ricolleghi.</message>
 <message id="Lms.Settings.lastfm-unlink-confirm-title">Scollega account Last.fm</message>
 <message id="Lms.Settings.listenbrainz">ListenBrainz</message>
-<message id="Lms.Settings.listenbrainz-import-card-title">Importazione ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import">Importa da ListenBrainz</message>
 <message id="Lms.Settings.listenbrainz-import-started">Importazione avviata, potrebbe richiedere del tempo</message>
 <message id="Lms.Settings.listenbrainz-token">Token API ListenBrainz</message>
@@ -406,16 +416,18 @@
 <message id="Lms.Settings.demo-cannot-save">Non posso salvare le impostazioni utilizzando l'account demo!</message>
 <message id="Lms.Settings.enable-inline-artist-relationships">Mostra le relazioni degli artisti in linea negli album</message>
 <message id="Lms.Settings.enable-transcoding-by-default">Abilita transcodifica di default</message>
+<message id="Lms.Settings.export-listens-desc">Quali ascolti esistenti inviare?</message>
+<message id="Lms.Settings.export-listens-title">Invia ascolti a {1}</message>
 <message id="Lms.Settings.export-started">Esportazione avviata, potrebbe richiedere del tempo</message>
-<message id="Lms.Settings.export-listens-all">Tutti gli ascolti</message>
-<message id="Lms.Settings.export-listens-count">
+<message id="Lms.Settings.import-listens-desc">Quali ascolti importare?</message>
+<message id="Lms.Settings.import-listens-title">Importa ascolti da {1}</message>
+<message id="Lms.Settings.inline-artist-relationships">Tipi di relazioni artistiche da visualizzare</message>
+<message id="Lms.Settings.listens-all">Tutti gli ascolti</message>
+<message id="Lms.Settings.listens-count">
 	<plural case="0">({1} ascolto)</plural>
 	<plural case="1">({1} ascolti)</plural>
 </message>
-<message id="Lms.Settings.export-listens-desc">Quali ascolti esistenti inviare?</message>
-<message id="Lms.Settings.export-listens-since">Ascolti dal</message>
-<message id="Lms.Settings.export-listens-title">Invia ascolti a {1}</message>
-<message id="Lms.Settings.inline-artist-relationships">Tipi di relazioni artistiche da visualizzare</message>
+<message id="Lms.Settings.listens-since">Ascolti dal</message>
 <message id="Lms.Settings.menu-ui"><i class="fa fa-fw fa-paint-brush" aria-hidden="true"></i> Interfaccia utente</message>
 <message id="Lms.Settings.menu-audio"><i class="fa fa-fw fa-music" aria-hidden="true"></i> Audio</message>
 <message id="Lms.Settings.menu-lastfm"><i class="fa fa-fw fa-lastfm" aria-hidden="true"></i> Last.fm</message>
@@ -433,6 +445,34 @@
 <message id="Lms.Settings.subsonic-token-regen-confirm">Rigenera</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-body">Generare una nuova chiave invaliderà tutti i client che attualmente utilizzano la chiave esistente.</message>
 <message id="Lms.Settings.subsonic-token-regen-confirm-title">Rigenerare la chiave API?</message>
+<message id="Lms.Settings.sync-detail-imported-listens">
+	<plural case="0">{1} nuovo ascolto</plural>
+	<plural case="1">{1} nuovi ascolti</plural>
+</message>
+<message id="Lms.Settings.sync-detail-imported-nothing">niente di nuovo</message>
+<message id="Lms.Settings.sync-detail-importing-back-to">fino al {1}</message>
+<message id="Lms.Settings.sync-detail-pending-feedbacks">
+	<plural case="0">{1} feedback in attesa</plural>
+	<plural case="1">{1} feedback in attesa</plural>
+</message>
+<message id="Lms.Settings.sync-detail-pending-listens">
+	<plural case="0">{1} ascolto in attesa</plural>
+	<plural case="1">{1} ascolti in attesa</plural>
+</message>
+<message id="Lms.Settings.sync-detail-retry">{1}, prossimo tentativo alle {2}</message>
+<message id="Lms.Settings.sync-failure-access-refused">accesso negato</message>
+<message id="Lms.Settings.sync-failure-daily-limit-reached">limite giornaliero raggiunto</message>
+<message id="Lms.Settings.sync-failure-server-error">errore del server {1}</message>
+<message id="Lms.Settings.sync-failure-server-unreachable">server irraggiungibile</message>
+<message id="Lms.Settings.sync-failure-unexpected-reply">risposta inattesa</message>
+<message id="Lms.Settings.sync-feedbacks">Feedback</message>
+<message id="Lms.Settings.sync-listens">Ascolti</message>
+<message id="Lms.Settings.sync-state-all-sent">Tutto inviato</message>
+<message id="Lms.Settings.sync-state-failed">Non riuscito</message>
+<message id="Lms.Settings.sync-state-imported">Importazione completata</message>
+<message id="Lms.Settings.sync-state-importing">Importazione in corso</message>
+<message id="Lms.Settings.sync-state-sending">Invio in corso</message>
+<message id="Lms.Settings.synchronization">Sincronizzazione</message>
 <message id="Lms.Settings.replaygain-mode">Modalità ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.none">No ReplayGain</message>
 <message id="Lms.Settings.replaygain-mode.auto">Automatica</message>

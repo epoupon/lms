@@ -104,18 +104,17 @@ namespace lms::core::http::tests
     class SendQueueTest : public ::testing::Test
     {
     protected:
-        static constexpr RetryPolicy fastRetryPolicy{
-            .maxRetryCount{ 2 },
-            .defaultRetryWaitDuration{ std::chrono::seconds{ 0 } },
-            .minRetryWaitDuration{ std::chrono::seconds{ 0 } },
-            .maxRetryWaitDuration{ std::chrono::seconds{ 0 } },
+        static constexpr RateLimitPolicy noWaitRateLimitPolicy{
+            .defaultWaitDuration{ std::chrono::seconds{ 0 } },
+            .minWaitDuration{ std::chrono::seconds{ 0 } },
+            .maxWaitDuration{ std::chrono::seconds{ 0 } },
         };
 
-        SendQueueTest()
+        explicit SendQueueTest(const RateLimitPolicy& rateLimitPolicy = noWaitRateLimitPolicy)
         {
             auto httpClient{ std::make_unique<StubWtHttpClient>() };
             _httpClient = httpClient.get();
-            _queue = std::make_unique<SendQueue>(_ioContext, "http://example.com", std::move(httpClient), fastRetryPolicy);
+            _queue = std::make_unique<SendQueue>(_ioContext, "http://example.com", std::move(httpClient), rateLimitPolicy);
         }
 
         ~SendQueueTest() override
@@ -142,6 +141,27 @@ namespace lms::core::http::tests
         boost::asio::io_context _ioContext;
         StubWtHttpClient* _httpClient{};
         std::unique_ptr<SendQueue> _queue;
+    };
+
+    // the queue stays paused for the whole test once the server limits the rate
+    class SendQueuePausedTest : public SendQueueTest
+    {
+    protected:
+        static constexpr RateLimitPolicy oneHourRateLimitPolicy{
+            .defaultWaitDuration{ std::chrono::hours{ 1 } },
+            .minWaitDuration{ std::chrono::hours{ 1 } },
+            .maxWaitDuration{ std::chrono::hours{ 1 } },
+        };
+
+        SendQueuePausedTest()
+            : SendQueueTest{ oneHourRateLimitPolicy } {}
+
+        // runs what is ready only: running until there is no work left would wait for the end of the pause
+        void pump()
+        {
+            _ioContext.restart();
+            _ioContext.poll();
+        }
     };
 
     TEST_F(SendQueueTest, CleanSuccess)
@@ -209,10 +229,10 @@ namespace lms::core::http::tests
 
         EXPECT_TRUE(successCalled);
         EXPECT_FALSE(failureCalled);
-        EXPECT_EQ(_httpClient->getCalls().size(), 1u); // verified complete: no retry
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 
-    TEST_F(SendQueueTest, StreamTruncatedNon200StatusFailsWithoutRetry)
+    TEST_F(SendQueueTest, StreamTruncatedNon200StatusFails)
     {
         bool successCalled{};
         bool failureCalled{};
@@ -230,10 +250,10 @@ namespace lms::core::http::tests
         EXPECT_FALSE(successCalled);
         EXPECT_TRUE(failureCalled);
         EXPECT_EQ(failureHttpStatus, 302);
-        EXPECT_EQ(_httpClient->getCalls().size(), 1u); // verified complete but non-200: fails immediately, no retry
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 
-    TEST_F(SendQueueTest, StreamTruncatedIncompleteRetriesThenSucceeds)
+    TEST_F(SendQueueTest, StreamTruncatedIncompleteFails)
     {
         bool successCalled{};
         bool failureCalled{};
@@ -251,23 +271,11 @@ namespace lms::core::http::tests
         pump();
 
         EXPECT_FALSE(successCalled);
-        EXPECT_FALSE(failureCalled);
-        ASSERT_EQ(_httpClient->getCalls().size(), 2u); // could not verify completeness: retried
-
-        _httpClient->simulateBodyData("0123456789");
-        pump();
-
-        Wt::Http::Message okMsg;
-        okMsg.setStatus(200);
-        okMsg.setHeader("Content-Length", "10");
-        _httpClient->simulateDone({}, okMsg);
-        pump();
-
-        EXPECT_TRUE(successCalled);
-        EXPECT_FALSE(failureCalled);
+        EXPECT_TRUE(failureCalled);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 
-    TEST_F(SendQueueTest, StreamTruncatedWithNoContentLengthAlwaysRetries)
+    TEST_F(SendQueueTest, StreamTruncatedWithNoContentLengthFails)
     {
         bool successCalled{};
         bool failureCalled{};
@@ -281,34 +289,33 @@ namespace lms::core::http::tests
         pump();
 
         EXPECT_FALSE(successCalled);
-        EXPECT_FALSE(failureCalled);
-        EXPECT_EQ(_httpClient->getCalls().size(), 2u);
+        EXPECT_TRUE(failureCalled);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 
-    TEST_F(SendQueueTest, OrdinaryTransientErrorRetriesThenGivesUp)
+    TEST_F(SendQueueTest, NetworkErrorFailsAtOnceAndSendsNext)
     {
-        bool successCalled{};
-        bool failureCalled{};
-        std::optional<int> failureHttpStatus{ 0 };
-        _queue->sendRequest(makeGetRequest("/ok", successCalled, failureCalled, &failureHttpStatus));
+        bool firstSuccessCalled{};
+        bool firstFailureCalled{};
+        std::optional<int> firstFailureHttpStatus{ 0 };
+        _queue->sendRequest(makeGetRequest("/first", firstSuccessCalled, firstFailureCalled, &firstFailureHttpStatus));
+        bool secondSuccessCalled{};
+        bool secondFailureCalled{};
+        _queue->sendRequest(makeGetRequest("/second", secondSuccessCalled, secondFailureCalled));
+        pump();
+        ASSERT_EQ(_httpClient->getCalls().size(), 1u);
+
+        _httpClient->simulateDone(boost::asio::error::connection_reset, Wt::Http::Message{});
         pump();
 
-        // maxRetryCount = 2: expect 3 total attempts (1 initial + 2 retries) before giving up
-        for (std::size_t attempt = 1; attempt <= 3; ++attempt)
-        {
-            ASSERT_EQ(_httpClient->getCalls().size(), attempt);
-            Wt::Http::Message msg;
-            _httpClient->simulateDone(boost::asio::error::connection_reset, msg);
-            pump();
-        }
-
-        EXPECT_FALSE(successCalled);
-        EXPECT_TRUE(failureCalled);
-        EXPECT_EQ(failureHttpStatus, std::nullopt);    // no HTTP response
-        EXPECT_EQ(_httpClient->getCalls().size(), 3u); // no further retry beyond maxRetryCount
+        EXPECT_FALSE(firstSuccessCalled);
+        EXPECT_TRUE(firstFailureCalled);
+        EXPECT_EQ(firstFailureHttpStatus, std::nullopt); // no HTTP response
+        ASSERT_EQ(_httpClient->getCalls().size(), 2u);
+        EXPECT_EQ(_httpClient->getCalls()[1].url, "http://example.com/second");
     }
 
-    TEST_F(SendQueueTest, AttemptStartedOnEachRetry)
+    TEST_F(SendQueueTest, RateLimitedRequestSentAgain)
     {
         bool successCalled{};
         std::size_t attemptStartedCount{};
@@ -328,24 +335,93 @@ namespace lms::core::http::tests
         _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
         pump();
 
-        _httpClient->simulateBodyData("0123");
+        _httpClient->simulateBodyData("slow down");
         pump();
 
-        Wt::Http::Message msg;
-        msg.setStatus(200);
-        msg.setHeader("Content-Length", "10");
-        _httpClient->simulateDone(boost::asio::error::connection_reset, msg);
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
         pump();
         ASSERT_EQ(_httpClient->getCalls().size(), 2u);
 
         _httpClient->simulateBodyData("0123456789");
         pump();
 
-        _httpClient->simulateDone({}, msg);
+        Wt::Http::Message okMsg;
+        okMsg.setStatus(200);
+        _httpClient->simulateDone({}, okMsg);
         pump();
 
         EXPECT_TRUE(successCalled);
         EXPECT_EQ(attemptStartedCount, 2u);
         EXPECT_EQ(streamedBody, "0123456789");
+    }
+
+    TEST_F(SendQueueTest, DropIfRateLimitedNotSentAgainAfter429)
+    {
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
+    }
+
+    TEST_F(SendQueuePausedTest, DropIfRateLimitedNotQueuedWhilePaused)
+    {
+        bool successCalled{};
+        bool failureCalled{};
+        _queue->sendRequest(makeGetRequest("/first", successCalled, failureCalled));
+        pump();
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
+    }
+
+    TEST_F(SendQueuePausedTest, DropIfRateLimitedDroppedWhenPauseStarts)
+    {
+        bool successCalled{};
+        bool failureCalled{};
+        _queue->sendRequest(makeGetRequest("/first", successCalled, failureCalled));
+        pump();
+
+        std::optional<int> failureHttpStatus;
+        ClientGETRequestParameters params;
+        params.relativeUrl = "/now";
+        params.dropIfRateLimited = true;
+        params.onFailureFunc = [&](std::optional<int> httpStatus) { failureHttpStatus = httpStatus; };
+        _queue->sendRequest(std::make_unique<ClientRequest>(std::move(params)));
+        pump();
+        ASSERT_FALSE(failureHttpStatus); // waits behind the request being sent
+
+        Wt::Http::Message rateLimitedMsg;
+        rateLimitedMsg.setStatus(429);
+        _httpClient->simulateDone({}, rateLimitedMsg);
+        pump();
+
+        EXPECT_EQ(failureHttpStatus, 429);
+        EXPECT_EQ(_httpClient->getCalls().size(), 1u);
     }
 } // namespace lms::core::http::tests

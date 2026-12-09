@@ -19,7 +19,6 @@
 
 #include "ReleasesView.hpp"
 
-#include <Wt/WLineEdit.h>
 #include <Wt/WPushButton.h>
 
 #include "database/ISession.hpp"
@@ -28,6 +27,7 @@
 #include "LmsApplication.hpp"
 #include "SortModeSelector.hpp"
 #include "State.hpp"
+#include "common/CollapsibleSearchField.hpp"
 #include "common/InfiniteScrollingContainer.hpp"
 #include "common/Template.hpp"
 #include "explore/Filters.hpp"
@@ -44,10 +44,11 @@ namespace lms::ui
         addFunction("tr", &Wt::WTemplate::Functions::tr);
         addFunction("id", &Wt::WTemplate::Functions::id);
 
-        Wt::WLineEdit* searEdit{ bindNew<Wt::WLineEdit>("search") };
-        searEdit->setPlaceholderText(Wt::WString::tr("Lms.Explore.Search.search-placeholder"));
-        searEdit->textInput().connect([this, searEdit] {
-            refreshView(searEdit->text());
+        bindWidget("add-filter", filters.createAddFilterButton());
+
+        CollapsibleSearchField* search{ bindNew<CollapsibleSearchField>("search", Wt::WString::tr("Lms.Explore.Search.releases-placeholder")) };
+        search->searchChanged.connect(this, [this](const Wt::WString& text) {
+            refreshView(text);
         });
 
         {

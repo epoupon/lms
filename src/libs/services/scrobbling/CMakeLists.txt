@@ -1,14 +1,15 @@
 
 add_library(lmsscrobbling STATIC
 	impl/lastfm/LastFmBackend.cpp
+	impl/lastfm/LastFmUtils.cpp
 	impl/lastfm/ScrobblingsSynchronizer.cpp
-	impl/lastfm/Utils.cpp
 	impl/listenbrainz/ListenBrainzBackend.cpp
-	impl/listenbrainz/ListenTypes.cpp
+	impl/listenbrainz/ListenBrainzUtils.cpp
 	impl/listenbrainz/ListensParser.cpp
 	impl/listenbrainz/ListensSynchronizer.cpp
-	impl/listenbrainz/Utils.cpp
+	impl/listenbrainz/ListenTypes.cpp
 	impl/ScrobblingService.cpp
+	impl/Utils.cpp
 	)
 
 target_include_directories(lmsscrobbling INTERFACE

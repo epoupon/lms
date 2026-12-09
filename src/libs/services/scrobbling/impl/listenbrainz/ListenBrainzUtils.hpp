@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Emeric Poupon
+ * Copyright (C) 2021 Emeric Poupon
  *
  * This file is part of LMS.
  *
@@ -20,29 +20,23 @@
 #pragma once
 
 #include <optional>
+#include <string>
+#include <string_view>
 
 #include "core/ILogger.hpp"
 
-#include "database/objects/TrackId.hpp"
-#include "database/objects/Types.hpp"
 #include "database/objects/UserId.hpp"
 
-#define LOG(sev, message) LMS_LOG(FEEDBACK, sev, "[listenbrainz] " << message)
+#define LMS_LOG_LISTENBRAINZ(sev, message) LMS_LOG(SCROBBLING, sev, "[listenbrainz] " << message)
 
 namespace lms::db
 {
     class ISession;
 }
 
-namespace lms::feedback::listenBrainz::utils
+namespace lms::scrobbling::listenBrainz::utils
 {
     std::string getListenBrainzToken(db::ISession& session, db::UserId userId);
-    std::string parseValidateToken(std::string_view msgBody);
-
-    // See https://listenbrainz.readthedocs.io/en/latest/users/api/recordings.html
-    int toLBScore(db::FeedbackValue value);
-    std::optional<db::FeedbackValue> fromLBScore(int score);
-
-    // ListenBrainz's recording-feedback endpoint only supports recordings that have a recording MBID
-    bool canBeFeedbacked(db::ISession& session, db::TrackId trackId);
-} // namespace lms::feedback::listenBrainz::utils
+    std::optional<std::string> parseValidateToken(std::string_view msgBody); // name of the user the token belongs to, empty if the token is refused, nullopt if the reply cannot be read
+    bool isStatusOk(std::string_view msgBody);                               // true if the reply is {"status": "ok"}, as ListenBrainz sends when it accepts a submission
+} // namespace lms::scrobbling::listenBrainz::utils

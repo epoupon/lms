@@ -73,6 +73,7 @@ namespace lms::db
         };
 
         static std::size_t getCount(ISession& session);
+        static std::size_t getCount(ISession& session, const FindParameters& params);
         static std::optional<ListenBackendSync> find(ISession& session, ListenBackendSyncId id);
         static std::optional<ListenBackendSync> find(ISession& session, ListenId listenId, ScrobblingBackend backend);
         static std::vector<ListenBackendSyncId> findIds(ISession& session, const FindParameters& params);

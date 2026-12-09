@@ -62,7 +62,6 @@
 #include "ModalManager.hpp"
 #include "Utils.hpp"
 #include "common/Template.hpp"
-#include "explore/Filters.hpp"
 #include "explore/PlayQueueController.hpp"
 #include "explore/ReleaseHelpers.hpp"
 #include "explore/TrackListHelpers.hpp"
@@ -262,7 +261,7 @@ namespace lms::ui
         if (!releaseId)
             throw ReleaseNotFoundException{};
 
-        const auto similarReleases{ core::Service<recommendation::IRecommendationService>::get()->findSimilarReleases(*releaseId, 5) };
+        const auto similarReleases{ core::Service<recommendation::IRecommendationService>::get()->findSimilarReleases(*releaseId, 12) };
         std::vector<db::ReleaseId> similarReleasesIds;
         similarReleasesIds.reserve(similarReleases.size());
         std::transform(std::cbegin(similarReleases), std::cend(similarReleases), std::back_inserter(similarReleasesIds), [](const auto& result) {
@@ -309,48 +308,25 @@ namespace lms::ui
         Wt::WContainerWidget* clusterContainers{ bindNew<Wt::WContainerWidget>("clusters") };
         {
             db::Genre::find(session, db::Genre::FindParameters{}.setRelease(release.getId()).setSortMethod(db::GenreSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), [&](const db::Genre& genre) {
-                const db::GenreId genreId{ genre.getId() };
-                Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(genreId)) };
-                entry->clicked().connect([this, genreId] {
-                    _filters.set(genreId);
-                });
+                clusterContainers->addWidget(utils::createTag(genre.getId(), _filters));
             });
 
             db::Grouping::find(session, db::Grouping::FindParameters{}.setRelease(release.getId()).setSortMethod(db::GroupingSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), [&](const db::Grouping& grouping) {
-                const db::GroupingId groupingId{ grouping.getId() };
-                Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(groupingId)) };
-                entry->clicked().connect([this, groupingId] {
-                    _filters.set(groupingId);
-                });
+                clusterContainers->addWidget(utils::createTag(grouping.getId(), _filters));
             });
 
             db::Language::find(session, db::Language::FindParameters{}.setRelease(release.getId()).setSortMethod(db::LanguageSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), [&](const db::Language& language) {
-                const db::LanguageId languageId{ language.getId() };
-                Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(languageId)) };
-                entry->clicked().connect([this, languageId] {
-                    _filters.set(languageId);
-                });
+                clusterContainers->addWidget(utils::createTag(language.getId(), _filters));
             });
 
             db::Mood::find(session, db::Mood::FindParameters{}.setRelease(release.getId()).setSortMethod(db::MoodSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), [&](const db::Mood& mood) {
-                const db::MoodId moodId{ mood.getId() };
-                Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(moodId)) };
-                entry->clicked().connect([this, moodId] {
-                    _filters.set(moodId);
-                });
+                clusterContainers->addWidget(utils::createTag(mood.getId(), _filters));
             });
 
-            for (const db::ClusterTypeId clusterTypeId : db::ClusterType::findIds(session))
-            {
-                db::Cluster::find(session, db::Cluster::FindParameters{}.setRelease(release.getId()).setClusterType(clusterTypeId).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), [&](const db::Cluster& cluster) {
-                    const db::ClusterId clusterId{ cluster.getId() };
-                    Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(clusterId)) };
-                    entry->clicked().connect([this, clusterId] {
-                        _filters.add(clusterId);
-                    });
-                });
-            }
+            utils::addClusterTags(*clusterContainers, db::Cluster::FindParameters{}.setRelease(release.getId()).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, maxTagCloudItemCount }), _filters);
         }
+        // An empty one would keep its margins; a condition, as setHidden cannot override d-flex
+        setCondition("if-has-clusters", clusterContainers->count() > 0);
 
         const auto discInfoList{ createDiscInfoList(release) };
         _trackIds.clear();
@@ -796,6 +772,7 @@ namespace lms::ui
 
         setCondition("if-has-related-releases", true);
         auto* similarReleasesContainer{ bindNew<Wt::WContainerWidget>("related-releases") };
+        utils::bindScrollButtons(*this, *similarReleasesContainer);
 
         for (const db::ReleaseId id : similarReleaseIds)
         {

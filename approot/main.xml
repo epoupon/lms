@@ -3,7 +3,7 @@
 
 <message id="Lms.main.template">
 	${navbar}
-	<main class="container">
+	<main class="container-xxl px-3 px-lg-4 pt-3">
 		${contents}
 		${notifications class="toast-container Lms-notification-container p-3"}
 		${modal}
@@ -11,69 +11,69 @@
 	${player class="fixed-bottom bg-dark Lms-player"}
 </message>
 
+<!-- The dismiss is on the li: on the link itself, Bootstrap would cancel the click
+     The links and the user menu are in equal columns (col, col-md), so that the search field between them is centered -->
 <message id="Lms.main.template.navbar">
-	<nav class="navbar navbar-expand-md navbar-dark bg-dark mb-3">
-		<div class="container">
-		    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+	<nav class="navbar navbar-expand-md navbar-dark bg-dark">
+		<div class="container-xxl px-3 px-lg-4">
+			<button class="navbar-toggler fs-6 px-2 me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#lms-nav" aria-controls="lms-nav" aria-label="${tr:Lms.menu}">
 				<span class="navbar-toggler-icon"></span>
 			</button>
-			<div class="collapse navbar-collapse" id="navbarSupportedContent">
-				<ul class="navbar-nav align-items-md-center me-md-2 mb-2 mb-md-0">
-					<li class="nav-item">
-						${releases class="nav-link"}
-					</li>
-					<li class="nav-item">
-						${artists class="nav-link"}
-					</li>
-					<li class="nav-item">
-						${tracks class="nav-link"}
-					</li>
-					<li class="nav-item">
-						${tracklists class="nav-link"}
-					</li>
-				</ul>
-				${filters class="d-flex align-items-center me-auto mb-2 mb-md-0"}
-				<div class="navbar-nav align-items-md-center">
-				${<if-is-admin>}
-					<li class="nav-item dropdown">
-						<a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="${tr:Lms.administration}">
-							<i class="fa fa-cogs" aria-hidden="true"></i>
-						</a>
-						<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-							<li>${media-libraries class="dropdown-item"}</li>
-							<li>${scan-settings class="dropdown-item"}</li>
-							<li>${scanner class="dropdown-item"}</li>
-							<li>${users class="dropdown-item"}</li>
-							<li>${about class="dropdown-item"}</li>
-							<li class="dropdown-divider"></li>
-							<li>${debug-tools class="dropdown-item"}</li>
-						</ul>
-					</li>
-				${</if-is-admin>}
-					<li class="nav-item dropdown">
-						<a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="${tr:Lms.user}">
-							<i class="fa fa-user" aria-hidden="true"></i>
-						</a>
-						<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-							<li class="dropdown-header text-break">${username}</li>
-							<li>${settings-ui class="dropdown-item"}</li>
-							<li>${settings-audio class="dropdown-item"}</li>
-							${<if-has-subsonic-api-menu>}
-							<li>${settings-subsonic class="dropdown-item"}</li>
-							${</if-has-subsonic-api-menu>}
-							<li>${settings-listenbrainz class="dropdown-item"}</li>
-							<li>${settings-lastfm class="dropdown-item"}</li>
-							${<if-has-change-password-menu>}
-							<li>${settings-password class="dropdown-item"}</li>
-							${</if-has-change-password-menu>}
-							<li class="dropdown-divider"></li>
-							<li>${logout class="dropdown-item"}</li>
-						</ul>
-					</li>
+			<div class="offcanvas offcanvas-top col bg-dark" tabindex="-1" id="lms-nav">
+				<div class="offcanvas-header">
+					<button type="button" class="btn-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#lms-nav" aria-label="${tr:Lms.close}"></button>
+				</div>
+				<div class="offcanvas-body">
+					<ul class="navbar-nav">
+						<li class="nav-item" data-bs-dismiss="offcanvas" data-bs-target="#lms-nav">${releases class="nav-link"}</li>
+						<li class="nav-item" data-bs-dismiss="offcanvas" data-bs-target="#lms-nav">${artists class="nav-link"}</li>
+						<li class="nav-item" data-bs-dismiss="offcanvas" data-bs-target="#lms-nav">${tracks class="nav-link"}</li>
+						<li class="nav-item" data-bs-dismiss="offcanvas" data-bs-target="#lms-nav">${tracklists class="nav-link"}</li>
+					</ul>
 				</div>
 			</div>
+			<div class="flex-grow-1 flex-md-grow-0 col-md-4 mx-md-3">
+				${search class="form-control" type="search"}
+			</div>
+			<ul class="navbar-nav col-md justify-content-md-end ms-2 ms-md-0">
+				<li class="nav-item dropdown">
+					<a class="nav-link dropdown-toggle" href="#" id="navbarUserDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="${tr:Lms.user}">
+						<i class="fa fa-user" aria-hidden="true"></i>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-end position-absolute" aria-labelledby="navbarUserDropdown">
+						<li class="dropdown-header text-break">${username}</li>
+						<li>${settings-ui class="dropdown-item"}</li>
+						<li>${settings-audio class="dropdown-item"}</li>
+						${<if-has-subsonic-api-menu>}
+						<li>${settings-subsonic class="dropdown-item"}</li>
+						${</if-has-subsonic-api-menu>}
+						<li>${settings-listenbrainz class="dropdown-item"}</li>
+						<li>${settings-lastfm class="dropdown-item"}</li>
+						${<if-has-change-password-menu>}
+						<li>${settings-password class="dropdown-item"}</li>
+						${</if-has-change-password-menu>}
+						${<if-is-admin>}
+						<li class="dropdown-divider"></li>
+						<li class="dropdown-header text-uppercase">${tr:Lms.administration}</li>
+						<li>${media-libraries class="dropdown-item"}</li>
+						<li>${scan-settings class="dropdown-item"}</li>
+						<li>${scanner class="dropdown-item"}</li>
+						<li>${users class="dropdown-item"}</li>
+						<li>${about class="dropdown-item"}</li>
+						<li>${debug-tools class="dropdown-item"}</li>
+						${</if-is-admin>}
+						<li class="dropdown-divider"></li>
+						<li>${logout class="dropdown-item"}</li>
+					</ul>
+				</li>
+			</ul>
 		</div>
 	</nav>
 </message>
+
+<message id="Lms.main.template.navbar.releases"><i class="fa fa-fw fa-dot-circle-o me-1 d-md-none" aria-hidden="true"></i>{1}</message>
+<message id="Lms.main.template.navbar.artists"><i class="fa fa-fw fa-microphone me-1 d-md-none" aria-hidden="true"></i>{1}</message>
+<message id="Lms.main.template.navbar.tracks"><i class="fa fa-fw fa-music me-1 d-md-none" aria-hidden="true"></i>{1}</message>
+<message id="Lms.main.template.navbar.tracklists"><i class="fa fa-fw fa-list-ul me-1 d-md-none" aria-hidden="true"></i>{1}</message>
 
 </messages>

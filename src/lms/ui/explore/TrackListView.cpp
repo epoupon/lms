@@ -35,7 +35,6 @@
 #include "ModalManager.hpp"
 #include "Utils.hpp"
 #include "common/InfiniteScrollingContainer.hpp"
-#include "explore/Filters.hpp"
 #include "explore/PlayQueueController.hpp"
 #include "explore/TrackListHelpers.hpp"
 #include "resource/DownloadResource.hpp"
@@ -99,17 +98,10 @@ namespace lms::ui
 
         Wt::WContainerWidget* clusterContainers{ bindNew<Wt::WContainerWidget>("clusters") };
         {
-            for (const db::ClusterTypeId clusterTypeId : db::ClusterType::findIds(LmsApp->getDbSession()))
-            {
-                db::Cluster::find(LmsApp->getDbSession(), db::Cluster::FindParameters{}.setTrackList(trackList->getId()).setClusterType(clusterTypeId).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, 3 }), [&](const db::Cluster& cluster) {
-                    const db::ClusterId clusterId{ cluster.getId() };
-                    Wt::WInteractWidget* entry{ clusterContainers->addWidget(utils::createFilterValue(clusterId)) };
-                    entry->clicked().connect([this, clusterId] {
-                        _filters.add(clusterId);
-                    });
-                });
-            }
+            utils::addClusterTags(*clusterContainers, db::Cluster::FindParameters{}.setTrackList(trackList->getId()).setSortMethod(db::ClusterSortMethod::TrackCountDesc).setRange(db::Range{ 0, 3 }), _filters);
         }
+        // An empty one would keep its margins; a condition, as setHidden cannot override d-flex
+        setCondition("if-has-clusters", clusterContainers->count() > 0);
 
         _trackIds = db::Track::findIds(LmsApp->getDbSession(), db::Track::FindParameters{}.setTrackList(trackList->getId()).setRange(db::Range{ 0, _maxCount }));
 

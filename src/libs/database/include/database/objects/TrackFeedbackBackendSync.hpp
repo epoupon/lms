@@ -73,6 +73,7 @@ namespace lms::db
         };
 
         static std::size_t getCount(ISession& session);
+        static std::size_t getCount(ISession& session, const FindParameters& params);
         static std::optional<TrackFeedbackBackendSync> find(ISession& session, TrackFeedbackBackendSyncId id);
         static std::optional<TrackFeedbackBackendSync> find(ISession& session, TrackFeedbackId trackFeedbackId, FeedbackBackend backend);
         static std::vector<TrackFeedbackBackendSyncId> findIds(ISession& session, const FindParameters& params);
