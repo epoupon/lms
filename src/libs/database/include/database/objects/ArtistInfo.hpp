@@ -31,6 +31,7 @@
 #include "database/objects/ArtistId.hpp"
 #include "database/objects/ArtistInfoId.hpp"
 #include "database/objects/DirectoryId.hpp"
+#include "database/objects/Types.hpp"
 #include "database/objects/detail/Object.hpp"
 
 namespace lms::db
@@ -51,7 +52,7 @@ namespace lms::db
         static std::optional<ArtistInfo> find(ISession& session, const std::filesystem::path& path);
         static void find(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const std::function<void(const ArtistInfo&)>& func);
         static void findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ArtistInfo&)>& func);
-        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, bool allowArtistMBIDFallback, const std::function<void(const ArtistInfo&)>& func);
+        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ArtistInfo&)>& func);
         static void findAbsoluteFilePath(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const std::function<void(ArtistInfoId artistInfoId, const std::filesystem::path& absoluteFilePath)>& func);
 
         static void update(ISession& session, const ArtistInfo& artistInfo);

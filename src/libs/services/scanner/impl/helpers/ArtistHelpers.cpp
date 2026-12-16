@@ -56,14 +56,14 @@ namespace lms::scanner::helpers
         }
     } // namespace
 
-    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries)
+    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
     {
         assert(artistInfo.mbid.has_value());
 
         std::optional<db::Artist> artist{ db::Artist::find(session, *artistInfo.mbid) };
         if (!artist)
         {
-            if (allowFallbackOnMBIDEntries.value())
+            if (allowArtistMBIDFallback.value())
             {
                 // an artist with the same name may already exist, let's recycle it
                 for (const db::Artist& artistWithSameName : db::Artist::find(session, artistInfo.name))
@@ -86,7 +86,7 @@ namespace lms::scanner::helpers
         return *artist;
     }
 
-    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries)
+    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
     {
         assert(artistInfo.mbid == std::nullopt);
 
@@ -97,7 +97,7 @@ namespace lms::scanner::helpers
         const auto itArtistWithoutMBID{ std::find_if(std::begin(artistsWithSameName), std::end(artistsWithSameName), [](const db::Artist& artist) { return !artist.hasMBID(); }) };
         const std::size_t artistCountWithMBID{ artistsWithSameName.size() - (itArtistWithoutMBID != std::end(artistsWithSameName) ? 1 : 0) };
 
-        if (!allowFallbackOnMBIDEntries.value() || artistCountWithMBID > 1)
+        if (!allowArtistMBIDFallback.value() || artistCountWithMBID > 1)
         {
             if (itArtistWithoutMBID != std::end(artistsWithSameName))
                 artist = *itArtistWithoutMBID;
@@ -119,13 +119,13 @@ namespace lms::scanner::helpers
         return *artist;
     }
 
-    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries)
+    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
     {
         // First try to get by MBID
         if (artistInfo.mbid)
-            return getOrCreateArtistByMBID(session, artistInfo, allowFallbackOnMBIDEntries);
+            return getOrCreateArtistByMBID(session, artistInfo, allowArtistMBIDFallback);
 
         // Fall back on artist name (collisions may occur)
-        return getOrCreateArtistByName(session, artistInfo, allowFallbackOnMBIDEntries);
+        return getOrCreateArtistByName(session, artistInfo, allowArtistMBIDFallback);
     }
 } // namespace lms::scanner::helpers

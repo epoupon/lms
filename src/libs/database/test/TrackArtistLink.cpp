@@ -82,7 +82,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
+            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const TrackArtistLink&) {
                 visited = true;
             });
             ASSERT_FALSE(visited);
@@ -92,7 +92,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
+            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const TrackArtistLink&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);
@@ -103,7 +103,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
+            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const TrackArtistLink&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);
@@ -112,7 +112,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
+            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const TrackArtistLink&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);
@@ -136,14 +136,14 @@ namespace lms::db::tests
 
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = false;
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const TrackArtistLink&) {
+                    visited = true;
                 });
                 ASSERT_FALSE(visited);
             }
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const TrackArtistLink&) {
                     visited = true;
                 });
                 ASSERT_FALSE(visited);
@@ -156,14 +156,14 @@ namespace lms::db::tests
 
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const TrackArtistLink&) {
                     visited = true;
                 });
                 ASSERT_TRUE(visited);
             }
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const TrackArtistLink&) {
                     visited = true;
                 });
                 ASSERT_FALSE(visited);
@@ -176,14 +176,14 @@ namespace lms::db::tests
 
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const TrackArtistLink&) {
                     visited = true;
                 });
                 ASSERT_FALSE(visited);
             }
             {
                 bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
+                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const TrackArtistLink&) {
                     visited = true;
                 });
                 ASSERT_FALSE(visited);

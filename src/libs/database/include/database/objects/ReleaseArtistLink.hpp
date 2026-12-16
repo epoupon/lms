@@ -49,7 +49,7 @@ namespace lms::db
         static std::size_t getCount(ISession& session);
 
         static void findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ReleaseArtistLink&)>& func);
-        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, bool allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func);
+        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func);
 
         static void update(ISession& session, const ReleaseArtistLink& releaseArtistLink);
 

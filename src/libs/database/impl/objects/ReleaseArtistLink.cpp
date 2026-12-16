@@ -96,14 +96,14 @@ namespace lms::db
         utils::forEachQueryObject(query, func);
     }
 
-    void ReleaseArtistLink::findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, bool allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func)
+    void ReleaseArtistLink::findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func)
     {
         checkReadTransaction(session);
 
         auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseArtistLink>>("SELECT r_a_l from release_artist_link r_a_l") };
         query.join("artist a ON r_a_l.artist_id = a.id");
         query.where("r_a_l.artist_mbid_matched = FALSE");
-        if (!allowArtistMBIDFallback)
+        if (!allowArtistMBIDFallback.value())
         {
             query.where("a.mbid IS NOT NULL");
         }

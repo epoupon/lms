@@ -168,7 +168,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const ArtistInfo&) {
+            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const ArtistInfo&) {
                 visited = true;
             });
             ASSERT_FALSE(visited);
@@ -178,7 +178,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const ArtistInfo&) {
+            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const ArtistInfo&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);
@@ -199,7 +199,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const ArtistInfo&) {
+            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const ArtistInfo&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);
@@ -209,7 +209,7 @@ namespace lms::db::tests
             auto transaction{ session.createReadTransaction() };
 
             bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const ArtistInfo&) {
+            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const ArtistInfo&) {
                 visited = true;
             });
             ASSERT_TRUE(visited);

@@ -30,6 +30,8 @@
 #include "database/ISession.hpp"
 #include "database/objects/Artist.hpp"
 #include "database/objects/ArtistInfo.hpp"
+#include "database/objects/Release.hpp"
+#include "database/objects/ReleaseArtistLink.hpp"
 #include "database/objects/Track.hpp"
 #include "database/objects/TrackArtistLink.hpp"
 #include "database/objects/TrackList.hpp"
@@ -43,13 +45,13 @@ namespace lms::scanner
 {
     namespace
     {
-        void recomputeArtist(db::ISession& session, db::TrackArtistLink link, bool allowArtistMBIDFallback)
+        void recomputeArtist(db::ISession& session, db::TrackArtistLink link, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
         {
             assert(!link.isArtistMBIDMatched());
 
             Artist artistInfo{ std::nullopt, link.getArtistName(), link.getArtistSortName().empty() ? std::nullopt : std::make_optional<std::string>(link.getArtistSortName()) };
 
-            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, helpers::AllowFallbackOnMBIDEntry{ allowArtistMBIDFallback }) };
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, allowArtistMBIDFallback) };
             LMS_LOG(DB, DEBUG, "Reconcile artist link for track " << db::Track::find(session, link.getTrackId())->getAbsoluteFilePath() << ", type " << static_cast<int>(link.getType()) << " from artist " << link.getArtistId().toString() << " to " << newArtist.getId().toString());
 
             assert(newArtist.getId() != link.getArtistId());
@@ -57,12 +59,26 @@ namespace lms::scanner
             db::TrackArtistLink::update(session, link);
         }
 
-        void recomputeArtist(db::ISession& session, db::ArtistInfo artistInfo, bool allowArtistMBIDFallback)
+        void recomputeArtist(db::ISession& session, db::ReleaseArtistLink link, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        {
+            assert(!link.isArtistMBIDMatched());
+
+            Artist artistInfo{ std::nullopt, link.getArtistName(), link.getArtistSortName().empty() ? std::nullopt : std::make_optional<std::string>(link.getArtistSortName()) };
+
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, allowArtistMBIDFallback) };
+            LMS_LOG(DB, DEBUG, "Reconcile artist link for release '" << db::Release::find(session, link.getReleaseId())->getName() << "' from artist " << link.getArtistId().toString() << " to " << newArtist.getId().toString());
+
+            assert(newArtist.getId() != link.getArtistId());
+            link.setArtist(newArtist.getId());
+            db::ReleaseArtistLink::update(session, link);
+        }
+
+        void recomputeArtist(db::ISession& session, db::ArtistInfo artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
         {
             assert(!artistInfo.isMBIDMatched());
 
             Artist artistMetadata{ std::nullopt, artistInfo.getName(), artistInfo.getSortName().empty() ? std::nullopt : std::make_optional<std::string>(artistInfo.getSortName()) };
-            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistMetadata, helpers::AllowFallbackOnMBIDEntry{ allowArtistMBIDFallback }) };
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistMetadata, allowArtistMBIDFallback) };
             LMS_LOG(DB, DEBUG, "Reconcile artist link for artist info " << artistInfo.getAbsoluteFilePath() << " from artist " << artistInfo.getArtistId().toString() << " to " << newArtist.getId().toString());
 
             assert(newArtist.getId() != artistInfo.getArtistId());
@@ -77,24 +93,54 @@ namespace lms::scanner
         return true;
     }
 
+    template<typename T>
+    void ScanStepArtistReconciliation::reconcileArtistLinks(ScanContext& context)
+    {
+        static constexpr std::size_t batchSize{ 50 };
+
+        const db::AllowArtistMBIDFallback allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
+        db::ISession& session{ _db.getTLSSession() };
+
+        auto reconcileInBatches{ [&](const auto& findBatch) {
+            std::vector<T> objects;
+            while (!_abortScan)
+            {
+                objects.clear();
+                {
+                    auto transaction{ session.createReadTransaction() };
+                    findBatch([&](const T& object) { objects.push_back(object); });
+                }
+
+                if (objects.empty())
+                    break;
+
+                {
+                    auto transaction{ session.createWriteTransaction() };
+                    for (const T& object : objects)
+                    {
+                        recomputeArtist(session, object, allowArtistMBIDFallback);
+                        context.currentStepStats.processedElems++;
+                    }
+
+                    _progressCallback(context.currentStepStats);
+                }
+            }
+        } };
+
+        // Order is important
+        reconcileInBatches([&](const auto& func) { T::findArtistNameNoLongerMatch(session, db::Range{ .offset = 0, .size = batchSize }, func); });
+        reconcileInBatches([&](const auto& func) { T::findWithArtistNameAmbiguity(session, db::Range{ .offset = 0, .size = batchSize }, allowArtistMBIDFallback, func); });
+    }
+
     void ScanStepArtistReconciliation::process(ScanContext& context)
     {
         // Relinking below relies on up to date artist names
         updateArtistNames(context);
 
-        // Reconcile artist links when MBID not used to match
-        {
-            // Order is important
-            updateLinksForArtistNameNoLongerMatch(context);
-            updateLinksWithArtistNameAmbiguity(context);
-        }
-
-        // Reconcile artist info when MBID not used to match
-        {
-            // Order is important
-            updateArtistInfoForArtistNameNoLongerMatch(context);
-            updateArtistInfoWithArtistNameAmbiguity(context);
-        }
+        // Reconcile links and artist info when MBID not used to match
+        reconcileArtistLinks<db::TrackArtistLink>(context);
+        reconcileArtistLinks<db::ReleaseArtistLink>(context);
+        reconcileArtistLinks<db::ArtistInfo>(context);
 
         // Relinking may have created artists or moved their sources
         updateArtistNames(context);
@@ -138,140 +184,5 @@ namespace lms::scanner
         }
 
         _progressCallback(context.currentStepStats);
-    }
-
-    void ScanStepArtistReconciliation::updateArtistInfoForArtistNameNoLongerMatch(ScanContext& context)
-    {
-        static constexpr std::size_t batchSize{ 50 };
-
-        const bool allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
-        db::ISession& session{ _db.getTLSSession() };
-
-        std::vector<db::ArtistInfo> artistInfo;
-        while (!_abortScan)
-        {
-            artistInfo.clear();
-            {
-                auto transaction{ session.createReadTransaction() };
-                db::ArtistInfo::findArtistNameNoLongerMatch(session, db::Range{ .offset = 0, .size = batchSize }, [&](const db::ArtistInfo& link) {
-                    artistInfo.push_back(link);
-                });
-            }
-
-            if (artistInfo.empty())
-                break;
-
-            {
-                auto transaction{ session.createWriteTransaction() };
-                for (const db::ArtistInfo& info : artistInfo)
-                {
-                    recomputeArtist(session, info, allowArtistMBIDFallback);
-                    context.currentStepStats.processedElems++;
-                }
-
-                _progressCallback(context.currentStepStats);
-            }
-        }
-    }
-
-    void ScanStepArtistReconciliation::updateArtistInfoWithArtistNameAmbiguity(ScanContext& context)
-    {
-        static constexpr std::size_t batchSize{ 50 };
-
-        const bool allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
-        db::ISession& session{ _db.getTLSSession() };
-
-        std::vector<db::ArtistInfo> artistInfo;
-        while (!_abortScan)
-        {
-            artistInfo.clear();
-            {
-                auto transaction{ session.createReadTransaction() };
-                db::ArtistInfo::findWithArtistNameAmbiguity(session, db::Range{ .offset = 0, .size = batchSize }, allowArtistMBIDFallback, [&](const db::ArtistInfo& info) {
-                    artistInfo.push_back(info);
-                });
-            }
-
-            if (artistInfo.empty())
-                break;
-
-            {
-                auto transaction{ session.createWriteTransaction() };
-                for (const db::ArtistInfo& info : artistInfo)
-                {
-                    recomputeArtist(session, info, allowArtistMBIDFallback);
-                    context.currentStepStats.processedElems++;
-                }
-
-                _progressCallback(context.currentStepStats);
-            }
-        }
-    }
-    void ScanStepArtistReconciliation::updateLinksForArtistNameNoLongerMatch(ScanContext& context)
-    {
-        static constexpr std::size_t batchSize{ 50 };
-
-        const bool allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
-        db::ISession& session{ _db.getTLSSession() };
-
-        std::vector<db::TrackArtistLink> links;
-        while (!_abortScan)
-        {
-            links.clear();
-            {
-                auto transaction{ session.createReadTransaction() };
-                db::TrackArtistLink::findArtistNameNoLongerMatch(session, db::Range{ .offset = 0, .size = batchSize }, [&](const db::TrackArtistLink& link) {
-                    links.push_back(link);
-                });
-            }
-
-            if (links.empty())
-                break;
-
-            {
-                auto transaction{ session.createWriteTransaction() };
-                for (const db::TrackArtistLink& link : links)
-                {
-                    recomputeArtist(session, link, allowArtistMBIDFallback);
-                    context.currentStepStats.processedElems++;
-                }
-
-                _progressCallback(context.currentStepStats);
-            }
-        }
-    }
-
-    void ScanStepArtistReconciliation::updateLinksWithArtistNameAmbiguity(ScanContext& context)
-    {
-        static constexpr std::size_t batchSize{ 50 };
-
-        const bool allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
-        db::ISession& session{ _db.getTLSSession() };
-
-        std::vector<db::TrackArtistLink> links;
-        while (!_abortScan)
-        {
-            links.clear();
-            {
-                auto transaction{ session.createReadTransaction() };
-                db::TrackArtistLink::findWithArtistNameAmbiguity(session, db::Range{ .offset = 0, .size = batchSize }, allowArtistMBIDFallback, [&](const db::TrackArtistLink& link) {
-                    links.push_back(link);
-                });
-            }
-
-            if (links.empty())
-                break;
-
-            {
-                auto transaction{ session.createWriteTransaction() };
-                for (const db::TrackArtistLink& link : links)
-                {
-                    recomputeArtist(session, link, allowArtistMBIDFallback);
-                    context.currentStepStats.processedElems++;
-                }
-
-                _progressCallback(context.currentStepStats);
-            }
-        }
     }
 } // namespace lms::scanner

@@ -72,7 +72,7 @@ namespace lms::scanner
 {
     namespace
     {
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
         {
             for (const Artist& artist : artists)
             {
@@ -87,13 +87,13 @@ namespace lms::scanner
             }
         }
 
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
         {
             constexpr std::string_view noRole{};
             createTrackArtistLinks(session, track, linkType, noRole, artists, allowArtistMBIDFallback);
         }
 
-        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
         {
             for (const Artist& artist : artists)
             {
@@ -205,7 +205,7 @@ namespace lms::scanner
             return false;
         }
 
-        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, helpers::AllowFallbackOnMBIDEntry allowFallback)
+        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, db::AllowArtistMBIDFallback allowFallback)
         {
             bool changed{};
             if (dbRelease.getName() != release.name)
@@ -288,7 +288,7 @@ namespace lms::scanner
                 && dbCandidateRelease.getBarcode() == release.barcode;
         }
 
-        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, helpers::AllowFallbackOnMBIDEntry allowFallback)
+        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, db::AllowArtistMBIDFallback allowFallback)
         {
             std::optional<db::Release> dbRelease;
 
@@ -849,7 +849,7 @@ namespace lms::scanner
         const db::Directory directory{ utils::getOrCreateDirectory(dbSession, getFilePath().parent_path(), mediaLibrary) };
         track->setDirectory(directory.getId());
 
-        const helpers::AllowFallbackOnMBIDEntry allowFallback{ getScannerSettings().allowArtistMBIDFallback };
+        const db::AllowArtistMBIDFallback allowFallback{ getScannerSettings().allowArtistMBIDFallback };
 
         // For now, alway tie a medium to a release, and a release mst have at least one medium, even if no disc number is set
         if (_file->track.medium && _file->track.medium->release)

@@ -32,6 +32,8 @@
 #include "database/ISession.hpp"
 #include "database/objects/Artist.hpp"
 #include "database/objects/MediaLibrary.hpp"
+#include "database/objects/Release.hpp"
+#include "database/objects/ReleaseArtistLink.hpp"
 #include "database/objects/Track.hpp"
 #include "database/objects/TrackArtistLink.hpp"
 
@@ -72,6 +74,8 @@ namespace lms::scanner::tests
                     auto transaction{ session.createWriteTransaction() };
                     db::tests::executeStatement(session, "DELETE FROM track_artist_link");
                     db::tests::executeStatement(session, "DELETE FROM track");
+                    db::tests::executeStatement(session, "DELETE FROM release_artist_link");
+                    db::tests::executeStatement(session, "DELETE FROM release");
                     db::tests::executeStatement(session, "DELETE FROM artist_info");
                     db::tests::executeStatement(session, "DELETE FROM directory");
                     db::tests::executeStatement(session, "DELETE FROM media_library");
@@ -104,6 +108,17 @@ namespace lms::scanner::tests
                 link.setArtistName(name);
                 link.setArtistSortName(sortName);
                 db::TrackArtistLink::update(session, link);
+            }
+
+            db::ReleaseId createReleaseArtistLink(db::ArtistId artistId, bool mbidMatched, std::string_view name)
+            {
+                auto transaction{ session.createWriteTransaction() };
+
+                const db::Release release{ db::Release::create(session, "Release") };
+                db::ReleaseArtistLink link{ db::ReleaseArtistLink::create(session, release.getId(), artistId, mbidMatched) };
+                link.setArtistName(name);
+                db::ReleaseArtistLink::update(session, link);
+                return release.getId();
             }
 
             std::string getArtistName(db::ArtistId artistId)
@@ -236,5 +251,38 @@ namespace lms::scanner::tests
         ASSERT_EQ(oldArtists.size(), 1);
         EXPECT_FALSE(oldArtists[0].hasMBID());
         EXPECT_EQ(oldArtists[0].getSortName(), "Artist, Recent Tag");
+    }
+
+    TEST_F(ArtistNames, releaseLinkRelinkedWhenArtistRenamed)
+    {
+        const db::ArtistId artistId{ createArtist("Old Artist", artistMBID, "") };
+        createTrackArtistLink(artistId, 2010, true, "New Artist", "");
+        const db::ReleaseId releaseId{ createReleaseArtistLink(artistId, false, "Old Artist") };
+
+        reconcileArtists();
+
+        EXPECT_EQ(getArtistName(artistId), "New Artist");
+
+        auto transaction{ session.createReadTransaction() };
+        std::vector<db::ReleaseArtistLink> links;
+        db::ReleaseArtistLink::find(session, releaseId, [&](const db::ReleaseArtistLink& link) { links.push_back(link); });
+        ASSERT_EQ(links.size(), 1);
+        EXPECT_NE(links[0].getArtistId(), artistId);
+        EXPECT_EQ(db::Artist::find(session, links[0].getArtistId())->getName(), "Old Artist");
+    }
+
+    TEST_F(ArtistNames, releaseLinkMergedWithMBIDArtist)
+    {
+        const db::ArtistId artistWithMBIDId{ createArtist("Artist", artistMBID, "") };
+        const db::ArtistId artistWithoutMBIDId{ createArtist("Artist", std::nullopt, "") };
+        const db::ReleaseId releaseId{ createReleaseArtistLink(artistWithoutMBIDId, false, "Artist") };
+
+        reconcileArtists();
+
+        auto transaction{ session.createReadTransaction() };
+        std::vector<db::ReleaseArtistLink> links;
+        db::ReleaseArtistLink::find(session, releaseId, [&](const db::ReleaseArtistLink& link) { links.push_back(link); });
+        ASSERT_EQ(links.size(), 1);
+        EXPECT_EQ(links[0].getArtistId(), artistWithMBIDId);
     }
 } // namespace lms::scanner::tests

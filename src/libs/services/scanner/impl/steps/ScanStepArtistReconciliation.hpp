@@ -36,9 +36,7 @@ namespace lms::scanner
 
         void updateArtistNames(ScanContext& context);
 
-        void updateLinksForArtistNameNoLongerMatch(ScanContext& context);
-        void updateLinksWithArtistNameAmbiguity(ScanContext& context);
-        void updateArtistInfoForArtistNameNoLongerMatch(ScanContext& context);
-        void updateArtistInfoWithArtistNameAmbiguity(ScanContext& context);
+        template<typename T>
+        void reconcileArtistLinks(ScanContext& context);
     };
 } // namespace lms::scanner

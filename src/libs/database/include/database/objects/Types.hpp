@@ -35,6 +35,8 @@ namespace lms::db
         std::size_t scanVersion{};
     };
 
+    using AllowArtistMBIDFallback = core::TaggedBool<struct AllowArtistMBIDFallbackTag>;
+
     enum class ArtistSortMethod
     {
         None,
