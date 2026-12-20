@@ -83,10 +83,13 @@ namespace lms::db
         static std::vector<GroupingId> findIds(ISession& session, const FindParameters& params);
         static void find(ISession& session, const FindParameters& params, const std::function<void(const Grouping&)>& func);
         static std::optional<Grouping> find(ISession& session, GroupingId id);
-        static std::optional<Grouping> find(ISession& session, std::string_view name);
+        static std::optional<Grouping> findByFoldedName(ISession& session, std::string_view name); // name is folded here
         static std::vector<GroupingId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
 
+        static void update(ISession& session, const Grouping& grouping);
+
         std::string_view getName() const { return _name; }
+        void setName(std::string_view name);
 
     protected:
         Grouping() = default;

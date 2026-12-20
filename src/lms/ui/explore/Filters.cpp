@@ -262,9 +262,8 @@ namespace lms::ui
         }
 
         template<typename Object>
-        std::optional<FilterValue> findValue(db::ISession& session, std::string_view name)
+        std::optional<FilterValue> toFilterValue(const std::optional<Object>& object)
         {
-            const auto object{ Object::find(session, name) };
             if (!object)
                 return std::nullopt;
 
@@ -280,28 +279,24 @@ namespace lms::ui
                 if (!clusterType)
                     return std::nullopt;
 
-                const std::optional<db::Cluster> cluster{ db::Cluster::find(session, clusterType->getId(), storedValue.name) };
-                if (!cluster)
-                    return std::nullopt;
-
-                return cluster->getId();
+                return toFilterValue(db::Cluster::findByFoldedName(session, clusterType->getId(), storedValue.name));
             }
             if (storedValue.type == "mediaLibrary")
-                return findValue<db::MediaLibrary>(session, storedValue.name);
+                return toFilterValue(db::MediaLibrary::find(session, std::string_view{ storedValue.name }));
             if (storedValue.type == "label")
-                return findValue<db::Label>(session, storedValue.name);
+                return toFilterValue(db::Label::findByFoldedName(session, storedValue.name));
             if (storedValue.type == "releaseType")
-                return findValue<db::ReleaseType>(session, storedValue.name);
+                return toFilterValue(db::ReleaseType::findByFoldedName(session, storedValue.name));
             if (storedValue.type == "codec")
                 return core::media::findCodec(storedValue.name);
             if (storedValue.type == "genre")
-                return findValue<db::Genre>(session, storedValue.name);
+                return toFilterValue(db::Genre::findByFoldedName(session, storedValue.name));
             if (storedValue.type == "grouping")
-                return findValue<db::Grouping>(session, storedValue.name);
+                return toFilterValue(db::Grouping::findByFoldedName(session, storedValue.name));
             if (storedValue.type == "language")
-                return findValue<db::Language>(session, storedValue.name);
+                return toFilterValue(db::Language::findByFoldedName(session, storedValue.name));
             if (storedValue.type == "mood")
-                return findValue<db::Mood>(session, storedValue.name);
+                return toFilterValue(db::Mood::findByFoldedName(session, storedValue.name));
 
             return std::nullopt;
         }

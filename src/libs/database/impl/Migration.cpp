@@ -38,7 +38,7 @@ namespace lms::db
 {
     namespace
     {
-        static constexpr Version LMS_DATABASE_VERSION{ 121 };
+        static constexpr Version LMS_DATABASE_VERSION{ 122 };
     }
 
     VersionInfo::VersionInfo()
@@ -2318,6 +2318,59 @@ WHERE w1.mbid IS NULL AND w2.mbid IS NULL AND w1.name = w2.name)" };
         utils::executeCommand(*session.getDboSession(), "UPDATE track SET scan_version = -1 WHERE container = 5");
     }
 
+    void migrateFromV121(Session& session)
+    {
+        auto& dboSession{ *session.getDboSession() };
+
+        // These objects are now identified by their folded name: merge the ones that only differ by case, accents, etc. into the oldest one
+        struct MergeInfo
+        {
+            std::string_view table;
+            std::string_view uniqueColumns;
+            std::string_view linkTable;
+            std::string_view linkColumn;
+        };
+
+        constexpr std::array mergeInfos{
+            MergeInfo{ .table = "cluster", .uniqueColumns = "cluster_type_id, folded_name", .linkTable = "track_cluster", .linkColumn = "cluster_id" },
+            MergeInfo{ .table = "genre", .uniqueColumns = "folded_name", .linkTable = "track_genre", .linkColumn = "genre_id" },
+            MergeInfo{ .table = "grouping", .uniqueColumns = "folded_name", .linkTable = "track_grouping", .linkColumn = "grouping_id" },
+            MergeInfo{ .table = "label", .uniqueColumns = "folded_name", .linkTable = "release_label", .linkColumn = "label_id" },
+            MergeInfo{ .table = "language", .uniqueColumns = "folded_name", .linkTable = "track_language", .linkColumn = "language_id" },
+            MergeInfo{ .table = "mood", .uniqueColumns = "folded_name", .linkTable = "track_mood", .linkColumn = "mood_id" },
+            MergeInfo{ .table = "release_type", .uniqueColumns = "folded_name", .linkTable = "release_release_type", .linkColumn = "release_type_id" },
+        };
+
+        for (const MergeInfo& info : mergeInfos)
+        {
+            const std::string table{ info.table };
+            const std::string linkTable{ info.linkTable };
+            const std::string linkColumn{ info.linkColumn };
+
+            using DuplicateAndKeptIds = std::tuple<IdType::ValueType, IdType::ValueType>;
+            const std::vector<DuplicateAndKeptIds> duplicates{ utils::fetchQueryResults(dboSession.query<DuplicateAndKeptIds>("SELECT d.id, d.kept_id FROM (SELECT id, MIN(id) OVER (PARTITION BY " + std::string{ info.uniqueColumns } + ") AS kept_id FROM " + table + ") d").where("d.id <> d.kept_id")) };
+
+            LMS_LOG(DB, INFO, "Merging " << duplicates.size() << " duplicate(s) from table '" << table << "'...");
+
+            for (const auto& [duplicateId, keptId] : duplicates)
+            {
+                // Links that cannot be moved are the ones that already exist on the kept object
+                utils::executeCommand(dboSession, "UPDATE OR IGNORE " + linkTable + " SET " + linkColumn + " = ? WHERE " + linkColumn + " = ?", keptId, duplicateId);
+                // Foreign keys are disabled during migrations: no cascade
+                utils::executeCommand(dboSession, "DELETE FROM " + linkTable + " WHERE " + linkColumn + " = ?", duplicateId);
+                utils::executeCommand(dboSession, "DELETE FROM " + table + " WHERE id = ?", duplicateId);
+            }
+        }
+
+        // Only computed by the scanner when some files have changed
+        utils::executeCommand(dboSession, R"(UPDATE genre SET
+track_count = (SELECT COUNT(t.id) FROM track t INNER JOIN track_genre t_g ON t_g.track_id = t.id WHERE t_g.genre_id = genre.id),
+release_count = (SELECT COUNT(DISTINCT t.release_id) FROM track t INNER JOIN track_genre t_g ON t_g.track_id = t.id WHERE t_g.genre_id = genre.id))");
+
+        // Folded name indexes are now unique and replace the name indexes
+        dropIndexes(session);
+    }
+
     std::optional<Version> doDbMigrationStep(Session& session)
     {
         constexpr std::string_view outdatedMsg{ "Outdated database, please rebuild it (delete the .db file and restart)" };
@@ -2415,6 +2468,7 @@ WHERE w1.mbid IS NULL AND w2.mbid IS NULL AND w1.name = w2.name)" };
             { 118, migrateFromV118 },
             { 119, migrateFromV119 },
             { 120, migrateFromV120 },
+            { 121, migrateFromV121 },
         };
 
         Version version{};

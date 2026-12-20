@@ -85,13 +85,16 @@ namespace lms::db
 
         static std::size_t getCount(ISession& session);
         static std::optional<Label> find(ISession& session, LabelId id);
-        static std::optional<Label> find(ISession& session, std::string_view name);
+        static std::optional<Label> findByFoldedName(ISession& session, std::string_view name); // name is folded here
         static void find(ISession& session, ReleaseId release, const std::function<void(const Label&)>& func);
         static void find(ISession& session, LabelSortMethod sortMethod, const std::function<void(const Label& label)>& func);
         static std::vector<LabelId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
 
+        static void update(ISession& session, const Label& label);
+
         // Accessors
         std::string_view getName() const { return _name; }
+        void setName(std::string_view name);
 
     protected:
         Label() = default;
@@ -110,13 +113,16 @@ namespace lms::db
 
         static std::size_t getCount(ISession& session);
         static std::optional<ReleaseType> find(ISession& session, ReleaseTypeId id);
-        static std::optional<ReleaseType> find(ISession& session, std::string_view name);
+        static std::optional<ReleaseType> findByFoldedName(ISession& session, std::string_view name); // name is folded here
         static void find(ISession& session, ReleaseId release, const std::function<void(const ReleaseType&)>& func);
         static void find(ISession& session, ReleaseTypeSortMethod sortMethod, const std::function<void(const ReleaseType& releaseType)>& func);
         static std::vector<ReleaseTypeId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
 
+        static void update(ISession& session, const ReleaseType& releaseType);
+
         // Accessors
         std::string_view getName() const { return _name; }
+        void setName(std::string_view name);
 
     protected:
         ReleaseType() = default;

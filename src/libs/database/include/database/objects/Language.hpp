@@ -83,10 +83,13 @@ namespace lms::db
         static std::vector<LanguageId> findIds(ISession& session, const FindParameters& params);
         static void find(ISession& session, const FindParameters& params, const std::function<void(const Language&)>& func);
         static std::optional<Language> find(ISession& session, LanguageId id);
-        static std::optional<Language> find(ISession& session, std::string_view name);
+        static std::optional<Language> findByFoldedName(ISession& session, std::string_view name); // name is folded here
         static std::vector<LanguageId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
 
+        static void update(ISession& session, const Language& language);
+
         std::string_view getName() const { return _name; }
+        void setName(std::string_view name);
 
     protected:
         Language() = default;

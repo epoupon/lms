@@ -116,8 +116,13 @@ namespace lms::db
     } // namespace
 
     Genre::Genre(std::string_view name)
-        : _name{ core::stringUtils::utf8Truncate(name, maxNameLength) }
     {
+        setName(name);
+    }
+
+    void Genre::setName(std::string_view name)
+    {
+        _name = core::stringUtils::utf8Truncate(name, maxNameLength);
         LMS_LOG_IF(DB, WARNING, name.size() > maxNameLength, "Genre name too long, truncated to '" << _name << "'");
     }
 
@@ -173,13 +178,13 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Genre>().where("id = ?").bind(id));
     }
 
-    std::optional<Genre> Genre::find(ISession& session, std::string_view name)
+    std::optional<Genre> Genre::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         name = core::stringUtils::utf8Truncate(name, maxNameLength);
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Genre>().where("name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Genre>().where("folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
     }
 
     void Genre::update(ISession& session, const Genre& genre)

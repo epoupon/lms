@@ -49,10 +49,10 @@ namespace lms::db::tests
         {
             auto transaction{ session.createReadTransaction() };
 
-            EXPECT_TRUE(Language::find(session, "fra"));
-            EXPECT_FALSE(Language::find(session, "FRA"));
-            EXPECT_FALSE(Language::find(session, ""));
-            EXPECT_FALSE(Language::find(session, "fr"));
+            EXPECT_TRUE(Language::findByFoldedName(session, "fra"));
+            EXPECT_TRUE(Language::findByFoldedName(session, "FRA"));
+            EXPECT_FALSE(Language::findByFoldedName(session, ""));
+            EXPECT_FALSE(Language::findByFoldedName(session, "fr"));
         }
     }
 

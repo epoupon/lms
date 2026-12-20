@@ -87,7 +87,7 @@ namespace lms::db
         static std::vector<Genre> find(ISession& session, const FindParameters& params);
         static void find(ISession& session, const FindParameters& params, const std::function<void(const Genre&)>& func);
         static std::optional<Genre> find(ISession& session, GenreId id);
-        static std::optional<Genre> find(ISession& session, std::string_view name);
+        static std::optional<Genre> findByFoldedName(ISession& session, std::string_view name); // name is folded here
         static std::vector<GenreId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
 
         static std::size_t computeTrackCount(ISession& session, GenreId id);
@@ -99,6 +99,7 @@ namespace lms::db
         std::size_t getTrackCount() const { return _trackCount; }
         std::size_t getReleaseCount() const { return _releaseCount; }
 
+        void setName(std::string_view name);
         void setTrackCount(std::size_t count) { _trackCount = count; }
         void setReleaseCount(std::size_t count) { _releaseCount = count; }
 

@@ -49,10 +49,10 @@ namespace lms::db::tests
         {
             auto transaction{ session.createReadTransaction() };
 
-            EXPECT_TRUE(Mood::find(session, "Chill"));
-            EXPECT_FALSE(Mood::find(session, "chill"));
-            EXPECT_FALSE(Mood::find(session, ""));
-            EXPECT_FALSE(Mood::find(session, "Chil"));
+            EXPECT_TRUE(Mood::findByFoldedName(session, "Chill"));
+            EXPECT_TRUE(Mood::findByFoldedName(session, "chill"));
+            EXPECT_FALSE(Mood::findByFoldedName(session, ""));
+            EXPECT_FALSE(Mood::findByFoldedName(session, "Chil"));
         }
     }
 
