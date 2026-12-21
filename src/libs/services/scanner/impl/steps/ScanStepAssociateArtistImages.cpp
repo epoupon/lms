@@ -344,6 +344,10 @@ namespace lms::scanner
         if (getLastScanSettings() && getLastScanSettings()->artistImageFallbackToRelease != _settings.artistImageFallbackToRelease)
             return true;
 
+        // Artists may have been created, or their links moved, without any file change
+        if (getLastScanSettings() && getLastScanSettings()->artistMergeOptions != _settings.artistMergeOptions)
+            return true;
+
         return false;
     }
 
