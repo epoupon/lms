@@ -77,7 +77,7 @@ namespace lms::db
             UserId feedbackUser;                                     // if valid, only tracks that have feedback from this user
             std::optional<FeedbackValue> feedbackValue;              // if set, only tracks with feedback matching this value (any user, unless feedbackUser is also set)
             ArtistId artist;                                         // only tracks that involve this artist
-            std::string artistName;                                  // only tracks that involve this artist name
+            std::string artistName;                                  // only tracks with this artist name (exact match on the display name, on a name in the tags or on the name of one of their artists)
             core::EnumSet<TrackArtistLinkType> trackArtistLinkTypes; //    and for these link types
             bool nonRelease{};                                       // only tracks that do not belong to a release
             MediumId medium;                                         // matching this medium

@@ -77,8 +77,7 @@ namespace lms::db
         static std::optional<TrackArtistLink> find(ISession& session, TrackArtistLinkId linkId);
         static std::size_t getCount(ISession& session);
         static core::EnumSet<TrackArtistLinkType> findUsedTypes(ISession& session, ArtistId _artist);
-        static void findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const TrackArtistLink&)>& func);
-        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const TrackArtistLink&)>& func);
+        static void findWithOutdatedArtist(ISession& session, TrackArtistLinkId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const TrackArtistLink&)>& func); // not matched by MBID, and no longer linked to the artist their name gives
 
         static void update(ISession& session, const TrackArtistLink& trackArtistLink);
 

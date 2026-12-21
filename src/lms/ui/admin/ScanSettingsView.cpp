@@ -104,6 +104,7 @@ namespace lms::ui
             static inline constexpr Field RecommendationEngineTypeField{ "recommendation-engine-type" };
             static inline constexpr Field SkipSingleReleasePlayListsField{ "skip-single-release-playlists" };
             static inline constexpr Field AllowMBIDArtistMergeField{ "allow-mbid-artist-merge" };
+            static inline constexpr Field AllowFoldedArtistNameMergeField{ "allow-folded-artist-name-merge" };
             static inline constexpr Field ArtistImageFallbackToReleaseField{ "artist-image-fallback-to-release" };
             static inline constexpr Field ArtistsToNotSplitField{ "artists-to-not-split" };
 
@@ -118,6 +119,7 @@ namespace lms::ui
                 addField(RecommendationEngineTypeField);
                 addField(SkipSingleReleasePlayListsField);
                 addField(AllowMBIDArtistMergeField);
+                addField(AllowFoldedArtistNameMergeField);
                 addField(ArtistImageFallbackToReleaseField);
                 addField(ArtistsToNotSplitField);
 
@@ -132,6 +134,7 @@ namespace lms::ui
 
                 setValidator(SkipSingleReleasePlayListsField, createMandatoryValidator());
                 setValidator(AllowMBIDArtistMergeField, createMandatoryValidator());
+                setValidator(AllowFoldedArtistNameMergeField, createMandatoryValidator());
                 setValidator(ArtistImageFallbackToReleaseField, createMandatoryValidator());
             }
 
@@ -161,6 +164,7 @@ namespace lms::ui
 
                 setValue(SkipSingleReleasePlayListsField, scanSettings->getSkipSingleReleasePlayLists());
                 setValue(AllowMBIDArtistMergeField, scanSettings->getAllowMBIDArtistMerge());
+                setValue(AllowFoldedArtistNameMergeField, scanSettings->getAllowFoldedArtistNameMerge());
                 setValue(ArtistImageFallbackToReleaseField, scanSettings->getArtistImageFallbackToRelease());
 
                 auto recommendationEngineTypeRow{ _recommendationEngineTypeModel->getRowFromValue(scanSettings->getRecommendationEngineType()) };
@@ -207,6 +211,11 @@ namespace lms::ui
                 {
                     const bool allowMBIDArtistMerge{ Wt::asNumber(value(AllowMBIDArtistMergeField)) != 0 };
                     scanSettings->setAllowMBIDArtistMerge(allowMBIDArtistMerge);
+                }
+
+                {
+                    const bool allowFoldedArtistNameMerge{ Wt::asNumber(value(AllowFoldedArtistNameMergeField)) != 0 };
+                    scanSettings->setAllowFoldedArtistNameMerge(allowFoldedArtistNameMerge);
                 }
 
                 {
@@ -418,6 +427,9 @@ namespace lms::ui
 
         // Allow to merge artists without MBID with those with one
         t->setFormWidget(DatabaseSettingsModel::AllowMBIDArtistMergeField, std::make_unique<Wt::WCheckBox>());
+
+        // Allow to merge artists whose names only differ by case, accents, etc.
+        t->setFormWidget(DatabaseSettingsModel::AllowFoldedArtistNameMergeField, std::make_unique<Wt::WCheckBox>());
 
         // Allow to fallback on release image if artist image is not available
         t->setFormWidget(DatabaseSettingsModel::ArtistImageFallbackToReleaseField, std::make_unique<Wt::WCheckBox>());

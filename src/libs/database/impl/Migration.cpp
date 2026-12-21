@@ -2367,6 +2367,42 @@ WHERE w1.mbid IS NULL AND w2.mbid IS NULL AND w1.name = w2.name)" };
 track_count = (SELECT COUNT(t.id) FROM track t INNER JOIN track_genre t_g ON t_g.track_id = t.id WHERE t_g.genre_id = genre.id),
 release_count = (SELECT COUNT(DISTINCT t.release_id) FROM track t INNER JOIN track_genre t_g ON t_g.track_id = t.id WHERE t_g.genre_id = genre.id))");
 
+        // Artists can now be matched by folded name: not enabled on existing installs
+        utils::executeCommand(dboSession, "ALTER TABLE scan_settings ADD COLUMN allow_folded_artist_name_merge BOOLEAN NOT NULL DEFAULT(false)");
+
+        auto addFoldedColumn{ [&](const std::string& table, const std::string& column) {
+            const std::string foldedColumn{ "folded_" + column };
+
+            LMS_LOG(DB, INFO, "Folding '" << column << "' from table '" << table << "'...");
+
+            utils::executeCommand(dboSession, R"(ALTER TABLE ")" + table + R"(" ADD COLUMN ")" + foldedColumn + R"(" text not null default '')");
+
+            // Each batch is fully read before being written back, and kept small to bound memory on large tables
+            const std::string updateSql{ R"(UPDATE ")" + table + R"(" SET ")" + foldedColumn + R"(" = ? WHERE id = ?)" };
+            using IdAndName = std::tuple<IdType::ValueType, std::string>;
+            constexpr int batchSize{ 1000 };
+            IdType::ValueType lastId{};
+            while (true)
+            {
+                const std::vector<IdAndName> rows{ utils::fetchQueryResults(dboSession.query<IdAndName>(R"(SELECT id, ")" + column + R"(" FROM ")" + table + R"(")").where("id > ?").bind(lastId).orderBy("id").limit(batchSize)) };
+                for (const auto& [id, name] : rows)
+                {
+                    const std::string foldedName{ core::stringUtils::foldForComparison(name) };
+                    if (!foldedName.empty())
+                        utils::executeCommand(dboSession, updateSql, foldedName, id);
+                }
+
+                if (rows.size() < static_cast<std::size_t>(batchSize))
+                    break;
+
+                lastId = std::get<0>(rows.back());
+            }
+        } };
+
+        addFoldedColumn("track_artist_link", "artist_name");
+        addFoldedColumn("release_artist_link", "artist_name");
+        addFoldedColumn("artist_info", "name");
+
         // Folded name indexes are now unique and replace the name indexes
         dropIndexes(session);
     }

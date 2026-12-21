@@ -31,6 +31,7 @@
 #include "Session.hpp"
 #include "Utils.hpp"
 #include "objects/FilterExprCompiler.hpp"
+#include "objects/detail/ArtistUtils.hpp"
 #include "objects/detail/Types.hpp"
 #include "traits/IdTypeTraits.hpp"
 #include "traits/StringViewTraits.hpp"
@@ -431,6 +432,15 @@ namespace lms::db
         return utils::fetchQueryObjects(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Artist>>("SELECT a FROM artist a").where("a.name = ?").bind(name).orderBy("LENGTH(a.mbid) DESC")); // put mbid entries first
     }
 
+    std::optional<Artist> Artist::findMergeTarget(ISession& session, std::string_view name, const ArtistMergeOptions& mergeOptions)
+    {
+        checkReadTransaction(session);
+
+        name = core::stringUtils::utf8Truncate(name, maxNameLength);
+
+        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Artist>>("SELECT a FROM (SELECT ? AS name, ? AS folded_name) n").bind(name).bind(core::stringUtils::foldForComparison(name)).join("artist a ON a.id = " + detail::createMergeTargetIdExpr("n.name", "n.folded_name", mergeOptions)));
+    }
+
     std::optional<Artist> Artist::find(ISession& session, const core::UUID& mbid)
     {
         checkReadTransaction(session);
@@ -518,7 +528,6 @@ AND NOT EXISTS (
         checkReadTransaction(session);
 
         // Source priority: artist info files, MBID-matched release then track links, other release then track links; then the most recent, then the last created
-        // Only artists with an MBID get renamed: the others are identified by their name
         // Correlated subqueries served by the artist_id/release_id indexes: automatic indexes are disabled, joins on derived tables would be nested scans
         const std::string sources{ R"(
             SELECT a_i.name AS name, a_i.sort_name AS sort_name, CASE WHEN a_i.mbid_matched THEN 0 ELSE 1 END AS priority, NULL AS date, a_i.id AS id
@@ -534,8 +543,8 @@ AND NOT EXISTS (
         auto query{ getDboSession(session)->query<std::tuple<Wt::Dbo::ptr<dbo::Artist>, std::string, std::string>>(
             "SELECT a, n.name, n.sort_name FROM ("
             " SELECT a_n.id AS artist_id,"
-            " CASE WHEN a_n.mbid IS NULL THEN a_n.name ELSE COALESCE((SELECT s.name FROM ("
-            + sources + ") s" + bestSourceFirst + "), a_n.name) END AS name,"
+            " COALESCE((SELECT s.name FROM ("
+            + sources + ") s" + bestSourceFirst + "), a_n.name) AS name,"
                                                   " COALESCE((SELECT s.sort_name FROM ("
             + sources + ") s WHERE s.sort_name <> ''" + bestSourceFirst + "), '') AS sort_name"
                                                                           " FROM artist a_n) n"

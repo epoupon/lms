@@ -141,6 +141,11 @@ namespace lms::db
         _allowMBIDArtistMerge = value;
     }
 
+    void ScanSettings::setAllowFoldedArtistNameMerge(bool value)
+    {
+        _allowFoldedArtistNameMerge = value;
+    }
+
     void ScanSettings::setArtistImageFallbackToRelease(bool value)
     {
         _artistImageFallbackToRelease = value;

@@ -45,13 +45,13 @@ namespace lms::scanner
 {
     namespace
     {
-        void recomputeArtist(db::ISession& session, db::TrackArtistLink link, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void recomputeArtist(db::ISession& session, db::TrackArtistLink link, const db::ArtistMergeOptions& mergeOptions)
         {
             assert(!link.isArtistMBIDMatched());
 
             Artist artistInfo{ std::nullopt, link.getArtistName(), link.getArtistSortName().empty() ? std::nullopt : std::make_optional<std::string>(link.getArtistSortName()) };
 
-            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, allowArtistMBIDFallback) };
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, mergeOptions) };
             LMS_LOG(DB, DEBUG, "Reconcile artist link for track " << db::Track::find(session, link.getTrackId())->getAbsoluteFilePath() << ", type " << static_cast<int>(link.getType()) << " from artist " << link.getArtistId().toString() << " to " << newArtist.getId().toString());
 
             assert(newArtist.getId() != link.getArtistId());
@@ -59,13 +59,13 @@ namespace lms::scanner
             db::TrackArtistLink::update(session, link);
         }
 
-        void recomputeArtist(db::ISession& session, db::ReleaseArtistLink link, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void recomputeArtist(db::ISession& session, db::ReleaseArtistLink link, const db::ArtistMergeOptions& mergeOptions)
         {
             assert(!link.isArtistMBIDMatched());
 
             Artist artistInfo{ std::nullopt, link.getArtistName(), link.getArtistSortName().empty() ? std::nullopt : std::make_optional<std::string>(link.getArtistSortName()) };
 
-            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, allowArtistMBIDFallback) };
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistInfo, mergeOptions) };
             LMS_LOG(DB, DEBUG, "Reconcile artist link for release '" << db::Release::find(session, link.getReleaseId())->getName() << "' from artist " << link.getArtistId().toString() << " to " << newArtist.getId().toString());
 
             assert(newArtist.getId() != link.getArtistId());
@@ -73,12 +73,12 @@ namespace lms::scanner
             db::ReleaseArtistLink::update(session, link);
         }
 
-        void recomputeArtist(db::ISession& session, db::ArtistInfo artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void recomputeArtist(db::ISession& session, db::ArtistInfo artistInfo, const db::ArtistMergeOptions& mergeOptions)
         {
             assert(!artistInfo.isMBIDMatched());
 
             Artist artistMetadata{ std::nullopt, artistInfo.getName(), artistInfo.getSortName().empty() ? std::nullopt : std::make_optional<std::string>(artistInfo.getSortName()) };
-            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistMetadata, allowArtistMBIDFallback) };
+            const db::Artist newArtist{ helpers::getOrCreateArtistByName(session, artistMetadata, mergeOptions) };
             LMS_LOG(DB, DEBUG, "Reconcile artist link for artist info " << artistInfo.getAbsoluteFilePath() << " from artist " << artistInfo.getArtistId().toString() << " to " << newArtist.getId().toString());
 
             assert(newArtist.getId() != artistInfo.getArtistId());
@@ -98,38 +98,32 @@ namespace lms::scanner
     {
         static constexpr std::size_t batchSize{ 50 };
 
-        const db::AllowArtistMBIDFallback allowArtistMBIDFallback{ _settings.allowArtistMBIDFallback };
         db::ISession& session{ _db.getTLSSession() };
 
-        auto reconcileInBatches{ [&](const auto& findBatch) {
-            std::vector<T> objects;
-            while (!_abortScan)
+        std::vector<T> objects;
+        typename T::IdType lastRetrievedId;
+        while (!_abortScan)
+        {
+            objects.clear();
             {
-                objects.clear();
-                {
-                    auto transaction{ session.createReadTransaction() };
-                    findBatch([&](const T& object) { objects.push_back(object); });
-                }
-
-                if (objects.empty())
-                    break;
-
-                {
-                    auto transaction{ session.createWriteTransaction() };
-                    for (const T& object : objects)
-                    {
-                        recomputeArtist(session, object, allowArtistMBIDFallback);
-                        context.currentStepStats.processedElems++;
-                    }
-
-                    _progressCallback(context.currentStepStats);
-                }
+                auto transaction{ session.createReadTransaction() };
+                T::findWithOutdatedArtist(session, lastRetrievedId, batchSize, _settings.artistMergeOptions, [&](const T& object) { objects.push_back(object); });
             }
-        } };
 
-        // Order is important
-        reconcileInBatches([&](const auto& func) { T::findArtistNameNoLongerMatch(session, db::Range{ .offset = 0, .size = batchSize }, func); });
-        reconcileInBatches([&](const auto& func) { T::findWithArtistNameAmbiguity(session, db::Range{ .offset = 0, .size = batchSize }, allowArtistMBIDFallback, func); });
+            if (objects.empty())
+                break;
+
+            {
+                auto transaction{ session.createWriteTransaction() };
+                for (const T& object : objects)
+                {
+                    recomputeArtist(session, object, _settings.artistMergeOptions);
+                    context.currentStepStats.processedElems++;
+                }
+
+                _progressCallback(context.currentStepStats);
+            }
+        }
     }
 
     void ScanStepArtistReconciliation::process(ScanContext& context)

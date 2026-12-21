@@ -33,8 +33,8 @@ namespace lms::scanner
 
 namespace lms::scanner::helpers
 {
-    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback);
-    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback);
-    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, db::AllowArtistMBIDFallback allowArtistMBIDFallback);
+    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
+    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
+    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
 
 } // namespace lms::scanner::helpers

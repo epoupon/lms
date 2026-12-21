@@ -51,8 +51,7 @@ namespace lms::db
         static void find(ISession& session, ArtistId id, const std::function<void(const ArtistInfo&)>& func);
         static std::optional<ArtistInfo> find(ISession& session, const std::filesystem::path& path);
         static void find(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const std::function<void(const ArtistInfo&)>& func);
-        static void findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ArtistInfo&)>& func);
-        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ArtistInfo&)>& func);
+        static void findWithOutdatedArtist(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const ArtistInfo&)>& func); // not matched by MBID, and no longer linked to the artist their name gives
         static void findAbsoluteFilePath(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const std::function<void(ArtistInfoId artistInfoId, const std::filesystem::path& absoluteFilePath)>& func);
 
         static void update(ISession& session, const ArtistInfo& artistInfo);

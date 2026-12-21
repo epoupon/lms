@@ -109,111 +109,40 @@ namespace lms::db::tests
         }
     }
 
-    TEST_F(DatabaseFixture, ArtistInfo_findArtistNameNoLongerMatch)
+    TEST_F(DatabaseFixture, ArtistInfo_findWithOutdatedArtist)
     {
         ScopedArtistInfo artistInfo{ session };
-        ScopedArtist artist{ session, "MyArtist" };
+        ScopedArtist artist1{ session, "MyArtist" };
+        ScopedArtist artist2{ session, "MYARTIST" };
 
         {
             auto transaction{ session.createWriteTransaction() };
-            std::optional<ArtistInfo> updatedArtistInfo{ artistInfo.get() };
-            updatedArtistInfo->setArtist(artist.getId());
-            updatedArtistInfo->setName("MyArtist");
-            updatedArtistInfo->setMBIDMatched(false);
-            ArtistInfo::update(session, *updatedArtistInfo);
+            ArtistInfo updatedArtistInfo{ *artistInfo.get() };
+            updatedArtistInfo.setArtist(artist2.getId());
+            updatedArtistInfo.setName("MYARTIST");
+            ArtistInfo::update(session, updatedArtistInfo);
         }
 
-        {
+        const auto isOutdated{ [&](const ArtistMergeOptions& mergeOptions) {
             auto transaction{ session.createReadTransaction() };
 
-            bool visited{};
-            ArtistInfo::findArtistNameNoLongerMatch(session, std::nullopt, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_FALSE(visited);
-        }
+            ArtistInfoId lastRetrievedId;
+            bool found{};
+            ArtistInfo::findWithOutdatedArtist(session, lastRetrievedId, 1, mergeOptions, [&](const ArtistInfo&) { found = true; });
+            return found;
+        } };
+
+        EXPECT_FALSE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true }));
 
         {
             auto transaction{ session.createWriteTransaction() };
-            std::optional<Artist> updatedArtist{ artist.get() };
-            updatedArtist->setName("MyArtist2");
-            Artist::update(session, *updatedArtist);
+            Artist updatedArtist{ *artist2.get() };
+            updatedArtist.setName("Other Artist");
+            Artist::update(session, updatedArtist);
         }
 
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            ArtistInfo::findArtistNameNoLongerMatch(session, std::nullopt, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-    }
-
-    TEST_F(DatabaseFixture, ArtistInfo_findWithArtistNameAmbiguity_split)
-    {
-        ScopedArtistInfo artistInfo1{ session };
-        ScopedArtist artist1{ session, "MyArtist", core::UUID::fromString("b227426f-98b8-4b39-b3a7-ff25e7711e9b") };
-
-        {
-            auto transaction{ session.createWriteTransaction() };
-            std::optional<ArtistInfo> updatedArtistInfo1{ artistInfo1.get() };
-            updatedArtistInfo1->setArtist(artist1.getId());
-            updatedArtistInfo1->setName("MyArtist");
-            ArtistInfo::update(session, *updatedArtistInfo1);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_FALSE(visited);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-
-        ScopedArtist artist2{ session, "MyArtist", core::UUID::fromString("97d1fb6f-db09-4760-b0b3-816559bcb632") };
-        ScopedArtistInfo artistInfo2{ session };
-
-        {
-            auto transaction{ session.createWriteTransaction() };
-            std::optional<ArtistInfo> updatedArtistInfo2{ artistInfo2.get() };
-            updatedArtistInfo2->setArtist(artist2.getId());
-            updatedArtistInfo2->setName("MyArtist");
-            ArtistInfo::update(session, *updatedArtistInfo2);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ true }, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            ArtistInfo::findWithArtistNameAmbiguity(session, std::nullopt, AllowArtistMBIDFallback{ false }, [&](const ArtistInfo&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
     }
 
     TEST_F(DatabaseFixture, ArtistInfo_findAbsoluteFilePath)

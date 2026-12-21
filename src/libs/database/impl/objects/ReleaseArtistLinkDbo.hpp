@@ -46,11 +46,13 @@ namespace lms::db::dbo
             _artistId = _artist.id();
         }
         void applyIds();
+        void updateFoldedNames();
 
         template<class Action>
         void persist(Action& a)
         {
             Wt::Dbo::field(a, _artistName, "artist_name");
+            Wt::Dbo::field(a, _foldedArtistName, "folded_artist_name");
             Wt::Dbo::field(a, _artistSortName, "artist_sort_name");
             Wt::Dbo::field(a, _artistMBIDMatched, "artist_mbid_matched");
 
@@ -60,6 +62,7 @@ namespace lms::db::dbo
 
         Wt::Dbo::ptr<Release> _release;
         Wt::Dbo::ptr<Artist> _artist;
+        std::string _foldedArtistName;
     };
 } // namespace lms::db::dbo
 

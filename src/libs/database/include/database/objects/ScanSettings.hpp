@@ -72,6 +72,7 @@ namespace lms::db
         std::vector<std::string> getArtistsToNotSplit() const;
         bool getSkipSingleReleasePlayLists() const { return _skipSingleReleasePlayLists; }
         bool getAllowMBIDArtistMerge() const { return _allowMBIDArtistMerge; }
+        bool getAllowFoldedArtistNameMerge() const { return _allowFoldedArtistNameMerge; }
         bool getArtistImageFallbackToRelease() const { return _artistImageFallbackToRelease; }
 
         // Setters
@@ -84,6 +85,7 @@ namespace lms::db
         void setDefaultTagDelimiters(std::span<const std::string_view> delimiters);
         void setSkipSingleReleasePlayLists(bool value);
         void setAllowMBIDArtistMerge(bool value);
+        void setAllowFoldedArtistNameMerge(bool value);
         void setArtistImageFallbackToRelease(bool value);
         void setMusicNNModelIdentifier(std::string_view identifier) { _musicnnModelIdentifier = identifier; }
 
@@ -105,6 +107,7 @@ namespace lms::db
         std::string _defaultTagDelimiters;
         bool _skipSingleReleasePlayLists{ true };
         bool _allowMBIDArtistMerge{ true };
+        bool _allowFoldedArtistNameMerge{ true };
         bool _artistImageFallbackToRelease{ true };
         std::string _musicnnModelIdentifier;
     };

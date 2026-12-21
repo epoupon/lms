@@ -96,7 +96,7 @@ namespace lms::scanner::tests
                 return artist.getId();
             }
 
-            void createTrackArtistLink(db::ArtistId artistId, int year, bool mbidMatched, std::string_view name, std::string_view sortName)
+            db::TrackArtistLinkId createTrackArtistLink(db::ArtistId artistId, int year, bool mbidMatched, std::string_view name, std::string_view sortName)
             {
                 auto transaction{ session.createWriteTransaction() };
 
@@ -108,6 +108,7 @@ namespace lms::scanner::tests
                 link.setArtistName(name);
                 link.setArtistSortName(sortName);
                 db::TrackArtistLink::update(session, link);
+                return link.getId();
             }
 
             db::ReleaseId createReleaseArtistLink(db::ArtistId artistId, bool mbidMatched, std::string_view name)
@@ -119,6 +120,12 @@ namespace lms::scanner::tests
                 link.setArtistName(name);
                 db::ReleaseArtistLink::update(session, link);
                 return release.getId();
+            }
+
+            db::ArtistId getLinkedArtist(db::TrackArtistLinkId linkId)
+            {
+                auto transaction{ session.createReadTransaction() };
+                return db::TrackArtistLink::find(session, linkId)->getArtistId();
             }
 
             std::string getArtistName(db::ArtistId artistId)
@@ -162,9 +169,10 @@ namespace lms::scanner::tests
                 scanOperation->processResult();
             }
 
-            void reconcileArtists()
+            void reconcileArtists(const db::ArtistMergeOptions& mergeOptions = { .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true })
             {
-                const ScannerSettings settings;
+                ScannerSettings settings;
+                settings.artistMergeOptions = mergeOptions;
                 std::atomic<bool> abortScan{};
                 const FileScanners fileScanners;
                 const std::filesystem::path cachePath;
@@ -284,5 +292,47 @@ namespace lms::scanner::tests
         db::ReleaseArtistLink::find(session, releaseId, [&](const db::ReleaseArtistLink& link) { links.push_back(link); });
         ASSERT_EQ(links.size(), 1);
         EXPECT_EQ(links[0].getArtistId(), artistWithMBIDId);
+    }
+
+    TEST_F(ArtistNames, foldedNamesMergedThenSplitThenMerged)
+    {
+        constexpr db::ArtistMergeOptions exactNames{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false };
+        constexpr db::ArtistMergeOptions foldedNames{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true };
+
+        const db::ArtistId artistId1{ createArtist("BJORK", std::nullopt, "") };
+        const db::ArtistId artistId2{ createArtist("Björk", std::nullopt, "") };
+        const db::TrackArtistLinkId olderLinkId{ createTrackArtistLink(artistId1, 2000, false, "BJORK", "") };
+        const db::TrackArtistLinkId recentLinkId{ createTrackArtistLink(artistId2, 2010, false, "Björk", "") };
+
+        reconcileArtists(exactNames);
+        EXPECT_EQ(getLinkedArtist(olderLinkId), artistId1);
+        EXPECT_EQ(getLinkedArtist(recentLinkId), artistId2);
+
+        reconcileArtists(foldedNames);
+        EXPECT_EQ(getLinkedArtist(olderLinkId), artistId1);
+        EXPECT_EQ(getLinkedArtist(recentLinkId), artistId1);
+        EXPECT_EQ(getArtistName(artistId1), "Björk");
+
+        reconcileArtists(exactNames);
+        EXPECT_NE(getLinkedArtist(olderLinkId), getLinkedArtist(recentLinkId));
+        EXPECT_EQ(getArtistName(getLinkedArtist(olderLinkId)), "BJORK");
+        EXPECT_EQ(getArtistName(getLinkedArtist(recentLinkId)), "Björk");
+
+        reconcileArtists(foldedNames);
+        EXPECT_EQ(getLinkedArtist(olderLinkId), getLinkedArtist(recentLinkId));
+        EXPECT_EQ(getArtistName(getLinkedArtist(olderLinkId)), "Björk");
+    }
+
+    TEST_F(ArtistNames, foldedNameMergedWithMBIDArtist)
+    {
+        const db::ArtistId artistWithoutMBIDId{ createArtist("BJORK", std::nullopt, "") };
+        const db::ArtistId artistWithMBIDId{ createArtist("Björk", artistMBID, "") };
+        createTrackArtistLink(artistWithMBIDId, 2000, true, "Björk", "");
+        const db::TrackArtistLinkId linkId{ createTrackArtistLink(artistWithoutMBIDId, 2010, false, "BJORK", "") };
+
+        reconcileArtists();
+
+        EXPECT_EQ(getLinkedArtist(linkId), artistWithMBIDId);
+        EXPECT_EQ(getArtistName(artistWithMBIDId), "Björk");
     }
 } // namespace lms::scanner::tests

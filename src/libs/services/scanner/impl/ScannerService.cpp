@@ -125,7 +125,7 @@ namespace lms::scanner
             settings->artistsToNotSplit = scanSettings->getArtistsToNotSplit();
 
             settings->skipSingleReleasePlayLists = scanSettings->getSkipSingleReleasePlayLists();
-            settings->allowArtistMBIDFallback = scanSettings->getAllowMBIDArtistMerge();
+            settings->artistMergeOptions = { .allowMBIDArtistMerge = scanSettings->getAllowMBIDArtistMerge(), .allowFoldedArtistNameMerge = scanSettings->getAllowFoldedArtistNameMerge() };
             settings->artistImageFallbackToRelease = scanSettings->getArtistImageFallbackToRelease();
 
             settings->extractMusicNNEmbeddings = scanSettings->getRecommendationEngineType() == db::RecommendationEngineType::AudioSimilarity;
@@ -146,7 +146,8 @@ namespace lms::scanner
             if (!scanSettings)
                 scanSettings = ScanSettings::create(session, name);
 
-            scanSettings->setAllowMBIDArtistMerge(settings.allowArtistMBIDFallback);
+            scanSettings->setAllowMBIDArtistMerge(settings.artistMergeOptions.allowMBIDArtistMerge);
+            scanSettings->setAllowFoldedArtistNameMerge(settings.artistMergeOptions.allowFoldedArtistNameMerge);
             scanSettings->setSkipSingleReleasePlayLists(settings.skipSingleReleasePlayLists);
             ScanSettings::update(session, *scanSettings);
             // TODO add more fields

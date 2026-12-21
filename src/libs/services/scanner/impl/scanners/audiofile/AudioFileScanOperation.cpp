@@ -74,11 +74,11 @@ namespace lms::scanner
 {
     namespace
     {
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             for (const Artist& artist : artists)
             {
-                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, allowArtistMBIDFallback) };
+                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, artistMergeOptions) };
 
                 const bool matchedUsingMbid{ artist.mbid.has_value() && dbArtist.getMBID() == artist.mbid };
                 db::TrackArtistLink link{ db::TrackArtistLink::create(session, track, dbArtist.getId(), linkType, role, matchedUsingMbid) };
@@ -89,17 +89,17 @@ namespace lms::scanner
             }
         }
 
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             constexpr std::string_view noRole{};
-            createTrackArtistLinks(session, track, linkType, noRole, artists, allowArtistMBIDFallback);
+            createTrackArtistLinks(session, track, linkType, noRole, artists, artistMergeOptions);
         }
 
-        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, db::AllowArtistMBIDFallback allowArtistMBIDFallback)
+        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             for (const Artist& artist : artists)
             {
-                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, allowArtistMBIDFallback) };
+                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, artistMergeOptions) };
 
                 const bool matchedUsingMbid{ artist.mbid.has_value() && dbArtist.getMBID() == artist.mbid };
                 db::ReleaseArtistLink link{ db::ReleaseArtistLink::create(session, releaseId, dbArtist.getId(), matchedUsingMbid) };
@@ -261,7 +261,7 @@ namespace lms::scanner
             return false;
         }
 
-        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, db::AllowArtistMBIDFallback allowFallback)
+        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, const db::ArtistMergeOptions& artistMergeOptions)
         {
             bool changed{};
             if (dbRelease.getName() != release.name)
@@ -332,7 +332,7 @@ namespace lms::scanner
             if (needUpdateReleaseArtists(session, releaseId, release))
             {
                 db::Release::clearArtistLinks(session, releaseId);
-                createReleaseArtistLinks(session, releaseId, release.artists, allowFallback);
+                createReleaseArtistLinks(session, releaseId, release.artists, artistMergeOptions);
             }
         }
 
@@ -347,7 +347,7 @@ namespace lms::scanner
                 && dbCandidateRelease.getBarcode() == release.barcode;
         }
 
-        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, db::AllowArtistMBIDFallback allowFallback)
+        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, const db::ArtistMergeOptions& artistMergeOptions)
         {
             std::optional<db::Release> dbRelease;
 
@@ -414,7 +414,7 @@ namespace lms::scanner
             if (!dbRelease)
                 dbRelease = db::Release::create(session, release.name);
 
-            updateReleaseIfNeeded(session, *dbRelease, release, allowFallback);
+            updateReleaseIfNeeded(session, *dbRelease, release, artistMergeOptions);
             return dbRelease->getId();
         }
 
@@ -854,12 +854,12 @@ namespace lms::scanner
         const db::Directory directory{ utils::getOrCreateDirectory(dbSession, getFilePath().parent_path(), mediaLibrary) };
         track->setDirectory(directory.getId());
 
-        const db::AllowArtistMBIDFallback allowFallback{ getScannerSettings().allowArtistMBIDFallback };
+        const db::ArtistMergeOptions& artistMergeOptions{ getScannerSettings().artistMergeOptions };
 
         // For now, alway tie a medium to a release, and a release mst have at least one medium, even if no disc number is set
         if (_file->track.medium && _file->track.medium->release)
         {
-            const db::ReleaseId releaseId{ getOrCreateRelease(dbSession, *_file->track.medium->release, directory, allowFallback) };
+            const db::ReleaseId releaseId{ getOrCreateRelease(dbSession, *_file->track.medium->release, directory, artistMergeOptions) };
             assert(releaseId.isValid());
             track->setRelease(releaseId);
             track->setMedium(getOrCreateMedium(dbSession, *_file->track.medium, releaseId));
@@ -872,16 +872,16 @@ namespace lms::scanner
 
         const db::TrackId trackId{ track->getId() };
         db::Track::clearArtistLinks(dbSession, trackId);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Artist, _file->track.artists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Conductor, _file->track.conductorArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Composer, _file->track.composerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Lyricist, _file->track.lyricistArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Mixer, _file->track.mixerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Producer, _file->track.producerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Remixer, _file->track.remixerArtists, allowFallback);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Artist, _file->track.artists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Conductor, _file->track.conductorArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Composer, _file->track.composerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Lyricist, _file->track.lyricistArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Mixer, _file->track.mixerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Producer, _file->track.producerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Remixer, _file->track.remixerArtists, artistMergeOptions);
 
         for (const auto& [role, performers] : _file->track.performerArtists)
-            createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Performer, role, performers, allowFallback);
+            createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Performer, role, performers, artistMergeOptions);
 
         db::Track::setClusters(dbSession, trackId, getOrCreateClusters(dbSession, _file->track));
         db::Track::setGenres(dbSession, trackId, getOrCreateByNames<db::Genre>(dbSession, _file->track.genres, "genre"));

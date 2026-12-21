@@ -450,6 +450,10 @@ INSERT INTO cluster (id, version, name, folded_name, cluster_type_id) VALUES
 INSERT INTO track_cluster (track_id, cluster_id) VALUES
 (5, 102),
 (5, 103);
+INSERT INTO artist (id, version, name, folded_name, sort_name, folded_sort_name) VALUES
+(101, 1, 'Zoé', 'zoe', '', '');
+INSERT INTO track_artist_link (id, version, type, subtype, artist_name, artist_sort_name, artist_mbid_matched, track_id, artist_id) VALUES
+(101, 1, 0, '', 'Zoé', '', 0, 5, 101);
 )",
                      .checksAfter = [](db::ISession& session) {
                          EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(id) FROM (SELECT id FROM genre WHERE id > 100 ORDER BY id)"), "101,103");
@@ -463,6 +467,9 @@ INSERT INTO track_cluster (track_id, cluster_id) VALUES
 
                          EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(id) FROM (SELECT id FROM cluster WHERE id > 100 ORDER BY id)"), "101,103");
                          EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(cluster_id) FROM (SELECT cluster_id FROM track_cluster WHERE track_id = 5 ORDER BY cluster_id)"), "101,103");
+
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT folded_artist_name FROM track_artist_link WHERE id = 101"), "zoe");
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT COUNT(*) FROM scan_settings WHERE allow_folded_artist_name_merge"), 0);
                      } } },
         };
 

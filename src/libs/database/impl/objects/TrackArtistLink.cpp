@@ -30,6 +30,7 @@
 #include "TrackArtistLinkDbo.hpp"
 #include "TrackDbo.hpp"
 #include "Utils.hpp"
+#include "objects/detail/ArtistUtils.hpp"
 #include "traits/IdTypeTraits.hpp"
 
 LMS_DB_INSTANTIATE_OBJECT(lms::db::TrackArtistLink)
@@ -127,39 +128,20 @@ namespace lms::db
         return res;
     }
 
-    void TrackArtistLink::findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const TrackArtistLink&)>& func)
+    void TrackArtistLink::findWithOutdatedArtist(ISession& session, TrackArtistLinkId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const TrackArtistLink&)>& func)
     {
         checkReadTransaction(session);
 
         auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::TrackArtistLink>>("SELECT t_a_l FROM track_artist_link t_a_l") };
-        query.join("artist a ON t_a_l.artist_id = a.id");
         query.where("t_a_l.artist_mbid_matched = FALSE");
-        query.where("t_a_l.artist_name <> a.name");
+        query.where("t_a_l.artist_id IS NOT " + detail::createMergeTargetIdExpr("t_a_l.artist_name", "t_a_l.folded_artist_name", mergeOptions));
+        query.where("t_a_l.id > ?").bind(lastRetrievedId);
+        query.orderBy("t_a_l.id").limit(static_cast<int>(count));
 
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
-    }
-
-    void TrackArtistLink::findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const TrackArtistLink&)>& func)
-    {
-        checkReadTransaction(session);
-
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::TrackArtistLink>>("SELECT t_a_l FROM track_artist_link t_a_l") };
-        query.join("artist a ON t_a_l.artist_id = a.id");
-        query.where("t_a_l.artist_mbid_matched = FALSE");
-        if (!allowArtistMBIDFallback.value())
-        {
-            query.where("a.mbid IS NOT NULL");
-        }
-        else
-        {
-            query.where(R"(
-                (a.mbid IS NOT NULL AND EXISTS (SELECT 1 FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL AND a2.mbid <> a.mbid))
-                OR (a.mbid IS NULL AND (SELECT COUNT(*) FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL) = 1))");
-        }
-
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
+        utils::forEachQueryObject(query, [&](const TrackArtistLink& object) {
+            func(object);
+            lastRetrievedId = object.getId();
+        });
     }
 
     void TrackArtistLink::setArtistName(std::string_view artistName)
@@ -181,5 +163,10 @@ namespace lms::db
     void dbo::TrackArtistLink::applyIds()
     {
         setRelation(*session(), _artist, _artistId);
+    }
+
+    void dbo::TrackArtistLink::updateFoldedNames()
+    {
+        _foldedArtistName = core::stringUtils::foldForComparison(_artistName);
     }
 } // namespace lms::db

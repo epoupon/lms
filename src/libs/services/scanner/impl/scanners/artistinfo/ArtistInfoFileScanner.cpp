@@ -125,7 +125,7 @@ namespace lms::scanner
 
             const Artist artistMetadata{ _parsedArtistInfo->mbid, _parsedArtistInfo->name, _parsedArtistInfo->sortName.empty() ? std::nullopt : std::make_optional<std::string>(_parsedArtistInfo->sortName) };
 
-            const db::Artist artist{ helpers::getOrCreateArtist(dbSession, artistMetadata, db::AllowArtistMBIDFallback{ getScannerSettings().allowArtistMBIDFallback }) };
+            const db::Artist artist{ helpers::getOrCreateArtist(dbSession, artistMetadata, getScannerSettings().artistMergeOptions) };
             artistInfo->setArtist(artist.getId());
             artistInfo->setMBIDMatched(_parsedArtistInfo->mbid.has_value() && _parsedArtistInfo->mbid == artist.getMBID());
             db::ArtistInfo::update(dbSession, *artistInfo);

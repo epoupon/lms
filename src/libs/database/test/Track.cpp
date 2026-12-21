@@ -716,6 +716,40 @@ namespace lms::db::tests
         }
     }
 
+    TEST_F(DatabaseFixture, Track_findByArtistName)
+    {
+        ScopedTrack track1{ session };
+        ScopedTrack track2{ session };
+        ScopedArtist artist{ session, "Bjork" };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+
+            Track updatedTrack{ *track1.get() };
+            updatedTrack.setArtistDisplayName("BJORK feat. Someone");
+            Track::update(session, updatedTrack);
+
+            TrackArtistLink link1{ TrackArtistLink::create(session, track1.getId(), artist.getId(), TrackArtistLinkType::Artist) };
+            link1.setArtistName("BJORK");
+            TrackArtistLink::update(session, link1);
+
+            TrackArtistLink link2{ TrackArtistLink::create(session, track2.getId(), artist.getId(), TrackArtistLinkType::Artist) };
+            link2.setArtistName("Björk");
+            TrackArtistLink::update(session, link2);
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            const auto findTracks{ [&](std::string_view artistName) { return Track::findIds(session, Track::FindParameters{}.setArtistName(artistName)); } };
+            EXPECT_EQ(findTracks("BJORK feat. Someone"), std::vector{ track1.getId() });
+            EXPECT_EQ(findTracks("BJORK"), std::vector{ track1.getId() });
+            EXPECT_EQ(findTracks("Björk"), std::vector{ track2.getId() });
+            EXPECT_EQ(findTracks("Bjork"), (std::vector{ track1.getId(), track2.getId() }));
+            EXPECT_TRUE(findTracks("bjork").empty());
+        }
+    }
+
     TEST_F(DatabaseFixture, Track_combinedTagFilters)
     {
         ScopedTrack track1{ session };

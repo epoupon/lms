@@ -89,6 +89,7 @@
 <message id="Lms.Admin.MediaLibrary.root-path">根目录</message>
 
 <!--Scan settings-->
+<message id="Lms.Admin.Database.allow-folded-artist-name-merge">允许合并名称仅在大小写或重音符号上不同的艺术家</message>
 <message id="Lms.Admin.Database.allow-mbid-artist-merge">允许将没有 MBID 的艺术家合并到有 MBID 的艺术家</message>
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">如果没有艺术家图片，则使用专辑封面</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">用于拆分艺术家标签的分隔符</message>

@@ -88,6 +88,7 @@
 <message id="Lms.Admin.MediaLibrary.root-path">Ruta raíz</message>
 
 <!--Scan settings-->
+<message id="Lms.Admin.Database.allow-folded-artist-name-merge">Permitir la fusión de artistas cuyos nombres solo difieren en mayúsculas/minúsculas o acentos</message>
 <message id="Lms.Admin.Database.allow-mbid-artist-merge">Permitir la fusión de artistas sin MBID con aquellos que sí lo tienen</message>
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Usar una imagen del álbum si no hay una imagen disponible del artista</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Delimitadores usados para separar las etiquetas de los artistas</message>

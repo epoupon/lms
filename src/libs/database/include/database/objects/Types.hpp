@@ -35,7 +35,14 @@ namespace lms::db
         std::size_t scanVersion{};
     };
 
-    using AllowArtistMBIDFallback = core::TaggedBool<struct AllowArtistMBIDFallbackTag>;
+    // Which artists can be merged, see ScanSettings
+    struct ArtistMergeOptions
+    {
+        bool allowMBIDArtistMerge{};       // an artist without an MBID can be merged into the one with an MBID
+        bool allowFoldedArtistNameMerge{}; // artists whose names only differ by case, accents, etc. can be merged
+
+        bool operator==(const ArtistMergeOptions&) const = default;
+    };
 
     enum class ArtistSortMethod
     {

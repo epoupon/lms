@@ -48,8 +48,7 @@ namespace lms::db
         static void find(ISession& session, ReleaseId release, const std::function<void(const ReleaseArtistLink&)>& func);
         static std::size_t getCount(ISession& session);
 
-        static void findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ReleaseArtistLink&)>& func);
-        static void findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func);
+        static void findWithOutdatedArtist(ISession& session, ReleaseArtistLinkId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const ReleaseArtistLink&)>& func); // not matched by MBID, and no longer linked to the artist their name gives
 
         static void update(ISession& session, const ReleaseArtistLink& releaseArtistLink);
 

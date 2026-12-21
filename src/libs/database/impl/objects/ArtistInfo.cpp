@@ -33,6 +33,7 @@
 #include "DirectoryDbo.hpp"
 #include "Session.hpp"
 #include "Utils.hpp"
+#include "objects/detail/ArtistUtils.hpp"
 #include "traits/IdTypeTraits.hpp"
 #include "traits/PathTraits.hpp"
 
@@ -99,39 +100,20 @@ namespace lms::db
         });
     }
 
-    void ArtistInfo::findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ArtistInfo&)>& func)
+    void ArtistInfo::findWithOutdatedArtist(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const ArtistInfo&)>& func)
     {
         checkReadTransaction(session);
 
         auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ArtistInfo>>("SELECT a_i FROM artist_info a_i") };
-        query.join("artist a ON a_i.artist_id = a.id");
         query.where("a_i.mbid_matched = FALSE");
-        query.where("a_i.name <> a.name");
+        query.where("a_i.artist_id IS NOT " + detail::createMergeTargetIdExpr("a_i.name", "a_i.folded_name", mergeOptions));
+        query.where("a_i.id > ?").bind(lastRetrievedId);
+        query.orderBy("a_i.id").limit(static_cast<int>(count));
 
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
-    }
-
-    void ArtistInfo::findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, AllowArtistMBIDFallback allowArtistMBIDFallback, const std::function<void(const ArtistInfo&)>& func)
-    {
-        checkReadTransaction(session);
-
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ArtistInfo>>("SELECT a_i FROM artist_info a_i") };
-        query.join("artist a ON a_i.artist_id = a.id");
-        query.where("a_i.mbid_matched = FALSE");
-        if (!allowArtistMBIDFallback.value())
-        {
-            query.where("a.mbid IS NOT NULL");
-        }
-        else
-        {
-            query.where(R"(
-                (a.mbid IS NOT NULL AND EXISTS (SELECT 1 FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL AND a2.mbid <> a.mbid))
-                OR (a.mbid IS NULL AND (SELECT COUNT(*) FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL) = 1))");
-        }
-
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
+        utils::forEachQueryObject(query, [&](const ArtistInfo& object) {
+            func(object);
+            lastRetrievedId = object.getId();
+        });
     }
 
     void ArtistInfo::findAbsoluteFilePath(ISession& session, ArtistInfoId& lastRetrievedId, std::size_t count, const std::function<void(ArtistInfoId artistInfoId, const std::filesystem::path& absoluteFilePath)>& func)
@@ -170,6 +152,11 @@ namespace lms::db
     {
         setRelation(*session(), _directory, _directoryId);
         setRelation(*session(), _artist, _artistId);
+    }
+
+    void dbo::ArtistInfo::updateFoldedNames()
+    {
+        _foldedName = core::stringUtils::foldForComparison(_name);
     }
 
     void ArtistInfo::update(ISession& session, const ArtistInfo& artistInfo)
