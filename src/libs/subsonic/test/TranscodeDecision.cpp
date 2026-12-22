@@ -1602,8 +1602,8 @@ namespace lms::api::subsonic
                         .codecProfiles = {},
                     },
                     .source = {
-                        .container = core::media::Container::WAV,
-                        .codec = core::media::Codec::MP3, // never a registered WAV/MP3 pair: guaranteed unsupported for decoding, on any build
+                        .container = core::media::Container::FLAC,
+                        .codec = core::media::Codec::MP3, // a FLAC container only holds FLAC: guaranteed unsupported for decoding, on any build
                         .duration = std::chrono::seconds{ 60 },
                         .bitrate = 128'000,
                         .channelCount = 2,
