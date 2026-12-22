@@ -42,7 +42,7 @@ int main(int argc, char* argv[])
             ("help,h",   "Display this help message")
             ("model,m",  program_options::value<std::string>()->required(), "Path to the MusicNN model file")
             ("input,i",  program_options::value<std::string>()->required(), "Input audio file path")
-            ("max-patch-count,p", program_options::value<unsigned>()->default_value(20), "Max non-overlapping patches (more = better accuracy but slower, must be > 0)");
+            ("max-patch-count,p", program_options::value<unsigned>()->default_value(15), "Max non-overlapping patches (more = better accuracy but slower, must be > 0)");
         // clang-format on
 
         program_options::variables_map vm;
