@@ -19,7 +19,7 @@
 
 #include <algorithm>
 #include <limits>
-#include <numeric>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -76,16 +76,32 @@ namespace lms::audio::features::tests
         }
     }
 
-    TEST(MelFilterBank, filtersAreUnitSum)
+    TEST(MelFilterBank, matchesLibrosa)
     {
-        const MelFilterBank bank{ computeMelFilterBank(NFFT, sampleRate, filterCount) };
-
-        for (std::size_t m{}; m < bank.getFilterCount(); ++m)
+        struct TestCase
         {
-            const auto& filter{ bank.getFilter(m) };
-            const float sum{ std::accumulate(filter.weights.begin(), filter.weights.end(), 0.F) };
+            std::size_t filterIndex;
+            std::size_t leftBinIndex;
+            std::vector<float> weights;
+        };
 
-            EXPECT_NEAR(sum, 1.F, epsilon) << "Filter " << m << " sum = " << sum;
+        // librosa.filters.mel(sr=16000, n_fft=512, n_mels=96)
+        const std::vector<TestCase> testCases{
+            { .filterIndex = 0, .leftBinIndex = 1, .weights = { 0.03199922F } },
+            { .filterIndex = 1, .leftBinIndex = 1, .weights = { 0.0001585724F, 0.03184065F } },
+            { .filterIndex = 30, .leftBinIndex = 30, .weights = { 0.004757172F, 0.02724205F } },
+            { .filterIndex = 60, .leftBinIndex = 79, .weights = { 0.004132088F, 0.008986572F, 0.01093231F, 0.00623104F, 0.001529766F } },
+        };
+
+        const MelFilterBank bank{ computeMelFilterBank(512, 16000, 96) };
+        for (const TestCase& testCase : testCases)
+        {
+            const auto& filter{ bank.getFilter(testCase.filterIndex) };
+
+            EXPECT_EQ(filter.leftBinIndex, testCase.leftBinIndex) << "Filter " << testCase.filterIndex;
+            ASSERT_EQ(filter.weights.size(), testCase.weights.size()) << "Filter " << testCase.filterIndex;
+            for (std::size_t i{}; i < testCase.weights.size(); ++i)
+                EXPECT_NEAR(filter.weights[i], testCase.weights[i], epsilon) << "Filter " << testCase.filterIndex << ", weight " << i;
         }
     }
 
@@ -190,7 +206,7 @@ namespace lms::audio::features::tests
     TEST(MelFilterBank, largeSpectrumValues)
     {
         const MelFilterBank bank{ computeMelFilterBank(NFFT, sampleRate, filterCount) };
-        // Weights sum to 1.0 per filter, so energy = input * 1.0, no overflow risk at max/2
+        // Weights sum to less than 1 per filter: no overflow risk at max/2
         const float largeValue{ std::numeric_limits<float>::max() / 2.F };
         std::vector<float> largeSpectrum(bank.getBinCount(), largeValue);
 

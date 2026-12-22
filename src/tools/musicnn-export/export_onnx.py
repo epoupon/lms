@@ -13,7 +13,7 @@ Output tensor : embedding  [1, 200]        float32
 
 Usage:
     pip install torch huggingface_hub onnx onnxruntime
-    cd tools/musicnn
+    cd src/tools/musicnn-export
     python export_onnx.py --model MSD_musicnn --output MSD_musicnn_embedding.onnx
 """
 

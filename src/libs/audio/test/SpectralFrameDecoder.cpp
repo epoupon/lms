@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <numeric>
 #include <random>
 #include <span>
 #include <vector>
@@ -30,6 +31,7 @@
 
 #include "audio/IAudioDecoder.hpp"
 #include "audio/PcmTypes.hpp"
+#include "math/Window.hpp"
 
 #include "utils/SpectralFrameDecoder.hpp"
 
@@ -182,6 +184,19 @@ namespace lms::audio::tests
         expectSpanEq<float, WindowSize>(
             frames[1],
             { 0.F, 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 7.F });
+    }
+
+    TEST(SpectralFrameDecoder, powerSpectrumIsNotNormalized)
+    {
+        FrameDecoder frameDecoder{ std::make_unique<SequenceAudioDecoder>(16), HopSize };
+        const math::HannWindow<WindowSize, float> window;
+
+        const std::size_t decoded{ frameDecoder.decodeFrames(2,
+                                                             [&](const FrameDecoder::SpectralFrameView& frame) {
+                                                                 const float windowedSum{ std::inner_product(std::cbegin(frame.rawSamples), std::cend(frame.rawSamples), std::cbegin(window.values()), 0.F) };
+                                                                 EXPECT_NEAR(frame.powerSpectrum[0], windowedSum * windowedSum, 1e-3F);
+                                                             }) };
+        EXPECT_EQ(decoded, 2);
     }
 
     TEST(SpectralFrameDecoder, skipFramesAdvancesState)

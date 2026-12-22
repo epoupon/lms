@@ -60,7 +60,6 @@ namespace lms::audio
         explicit SpectralFrameDecoder(std::unique_ptr<IAudioDecoder> decoder, std::size_t hopSize)
             : _pcmParams{ decoder->getParameters() }
             , _hopSize{ hopSize }
-            , _powerScale{ FloatType{ 1 } / (_window.energy() * static_cast<FloatType>(WindowSize)) }
             , _decoder{ std::move(decoder) }
             , _samplesBuffer(bufferFrameCount * _hopSize + WindowSize)
             , _bufferedSampleCount{ WindowSize / 2 } // first analysis frame centered on sample 0, matching librosa center=True semantics.
@@ -93,7 +92,7 @@ namespace lms::audio
         struct SpectralFrameView
         {
             std::span<const FloatType, WindowSize> rawSamples;
-            std::span<const FloatType, spectrumSize> powerSpectrum;
+            std::span<const FloatType, spectrumSize> powerSpectrum; // not normalized, as in librosa
         };
 
         // Decodes up to frameCount frames, invoking callback for each. May return fewer than
@@ -120,8 +119,8 @@ namespace lms::audio
                 // Reuse _windowedFrame for power spectrum (spectrumSize <= WindowSize).
                 const std::span<FloatType, spectrumSize> powerBuffer{ _windowedFrame.data(), spectrumSize };
                 std::transform(_fftOutput.cbegin(), _fftOutput.cend(), powerBuffer.begin(),
-                               [this](const std::complex<FloatType>& bin) {
-                                   return (bin.real() * bin.real() + bin.imag() * bin.imag()) * _powerScale;
+                               [](const std::complex<FloatType>& bin) {
+                                   return bin.real() * bin.real() + bin.imag() * bin.imag();
                                });
 
                 const SpectralFrameView frame{ .rawSamples = rawSamples,
@@ -213,7 +212,6 @@ namespace lms::audio
         const PcmParameters _pcmParams;
         const std::size_t _hopSize;
         const math::HannWindow<WindowSize, FloatType> _window;
-        const FloatType _powerScale;
         const FFTPlan _fftPlan{};
         std::unique_ptr<IAudioDecoder> _decoder;
         std::vector<FloatType> _samplesBuffer;

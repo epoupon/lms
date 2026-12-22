@@ -22,21 +22,35 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <numeric>
 
 #include "audio/Exception.hpp"
 
 namespace lms::audio::features
 {
-    float freqToMel(float freq)
+    namespace
     {
-        return 2595.F * std::log10(1.0F + freq / 700.F);
-    }
+        // Slaney mel scale: linear below 1 kHz, logarithmic above
+        constexpr float linearHzPerMel{ 200.F / 3.F };
+        constexpr float logStartFreq{ 1000.F };
+        constexpr float logStartMel{ logStartFreq / linearHzPerMel };
+        const float logStep{ std::log(6.4F) / 27.F };
 
-    float melToFreq(float mel)
-    {
-        return 700.F * (std::pow(10.F, mel / 2595.F) - 1.F);
-    }
+        float freqToMel(float freq)
+        {
+            if (freq < logStartFreq)
+                return freq / linearHzPerMel;
+
+            return logStartMel + std::log(freq / logStartFreq) / logStep;
+        }
+
+        float melToFreq(float mel)
+        {
+            if (mel < logStartMel)
+                return mel * linearHzPerMel;
+
+            return logStartFreq * std::exp(logStep * (mel - logStartMel));
+        }
+    } // namespace
 
     MelFilterBank::MelFilterBank(std::vector<Filter>&& _filters, std::size_t binCount)
         : _filters{ std::move(_filters) }
@@ -92,50 +106,30 @@ namespace lms::audio::features
         std::vector<float> freqs(filterCount + 2);
         std::transform(melPoints.begin(), melPoints.end(), freqs.begin(), melToFreq);
 
-        // 3. Hz -> bins
-        std::vector<size_t> bins(filterCount + 2);
-        for (std::size_t i{}; i < bins.size(); ++i)
-            bins[i] = static_cast<size_t>(std::floor(nfft * freqs[i] / sampleRate));
-
-        // 4. fix duplicates
-        for (std::size_t i{ 1 }; i < bins.size(); ++i)
-        {
-            if (bins[i] <= bins[i - 1])
-                bins[i] = bins[i - 1] + 1;
-        }
-
-        // 5. build filters
+        // 3. build filters
         const std::size_t binCount{ nfft / 2 + 1 };
+        const float binWidth{ static_cast<float>(sampleRate) / nfft };
         std::vector<MelFilterBank::Filter> filters{ filterCount };
 
         for (std::size_t m{}; m < filterCount; ++m)
         {
-            const std::size_t left{ bins[m] };
-            const std::size_t center{ bins[m + 1] };
-            const std::size_t right{ bins[m + 2] };
+            const float left{ freqs[m] };
+            const float center{ freqs[m + 1] };
+            const float right{ freqs[m + 2] };
+            const float peak{ 2.F / (right - left) }; // unit area, in Hz
+
+            // Low filters may be narrower than a bin: edges must not be rounded to bins
+            const std::size_t leftBinIndex{ static_cast<std::size_t>(std::floor(left / binWidth)) + 1 };
 
             std::vector<float> filterWeights;
-            filterWeights.reserve(right - left);
-
-            // rising edge of the triangle
-            for (std::size_t k{ left }; k < center; ++k)
-                filterWeights.push_back(float(k - left) / (center - left));
-
-            // falling edge of the triangle
-            for (std::size_t k{ center }; k < right; ++k)
-                filterWeights.push_back(float(right - k) / (right - center));
-
-            assert(filterWeights.size() == right - left);
-
-            // normalize the filter to sum = 1
-            const float sum{ std::accumulate(filterWeights.begin(), filterWeights.end(), 0.F) };
-            if (sum > 0.F)
+            for (std::size_t bin{ leftBinIndex }; bin < binCount && bin * binWidth < right; ++bin)
             {
-                for (float& weight : filterWeights)
-                    weight /= sum;
+                const float freq{ bin * binWidth };
+                const float weight{ std::min((freq - left) / (center - left), (right - freq) / (right - center)) };
+                filterWeights.push_back(peak * std::max(weight, 0.F));
             }
 
-            filters[m] = MelFilterBank::Filter{ std::move(filterWeights), left };
+            filters[m] = MelFilterBank::Filter{ std::move(filterWeights), leftBinIndex };
         }
 
         return MelFilterBank{ std::move(filters), binCount };

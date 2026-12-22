@@ -2403,6 +2403,9 @@ release_count = (SELECT COUNT(DISTINCT t.release_id) FROM track t INNER JOIN tra
         addFoldedColumn("release_artist_link", "artist_name");
         addFoldedColumn("artist_info", "name");
 
+        // MusicNN input now matches better the one used in training: embeddings computed by the previous versions must be recomputed
+        utils::executeCommand(dboSession, "UPDATE scan_settings SET musicnn_model_identifier = ''");
+
         // Folded name indexes are now unique and replace the name indexes
         dropIndexes(session);
     }

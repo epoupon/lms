@@ -28,10 +28,10 @@
 namespace lms::audio::musicnn
 {
     // The ONNX model must be exported with:
-    //   input  "mel_patch"  shape [1, 1, 187, 96]
+    //   input  "mel_patch"  shape [1, 187, 96]
     //   output "embedding"  shape [1, 200]
     //
-    // Export script: tools/musicnn/export_onnx.py
+    // Export script: src/tools/musicnn-export/export_onnx.py
     class MusicNNModel
     {
     public:
