@@ -36,7 +36,7 @@ _LMS_ provides several ways to help you find the music you like:
 * Random, starred, most played, recently played and recently added artists, albums and tracks, all restricted by the active filters
 
 __Note__: the recommendation engine supports two modes:
-* **Audio similarity** (default): uses MusicNN embeddings. Extraction throughput depends heavily on both the number of scanner threads and the speed of your storage. Typical reported speeds range from ~1k tracks/hour on a Raspberry Pi 4 to ~25k tracks/hour on an Intel Core i5-13500.
+* **Audio similarity** (default): uses MusicNN embeddings. Extraction throughput depends heavily on both the number of scanner threads and the speed of your storage. Typical reported speeds range from ~1k tracks/hour on a Raspberry Pi 4 to ~25k tracks/hour on an Intel Core i5-13500. The same analysis can also set the genres of tracks that have none (disabled by default, see the scan settings). Audio files are not modified.
 * **Tag-based**: uses metadata tags `genre`, `mood`, `grouping`, and `language`.
 
 ## Tags

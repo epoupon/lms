@@ -471,6 +471,15 @@ INSERT INTO track_artist_link (id, version, type, subtype, artist_name, artist_s
                          EXPECT_EQ(querySingleValue<std::string>(session, "SELECT folded_artist_name FROM track_artist_link WHERE id = 101"), "zoe");
                          EXPECT_EQ(querySingleValue<int>(session, "SELECT COUNT(*) FROM scan_settings WHERE allow_folded_artist_name_merge"), 0);
                      } } },
+            { 122, { .statementsBefore = R"(
+INSERT INTO scan_settings (id, version, audio_scan_version, update_period, recommendation_engine_type, name) VALUES
+(101, 1, 0, 0, 0, 'migration_test');
+)",
+                     .checksAfter = [](db::ISession& session) {
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT genre_source FROM track WHERE id = 1"), 0);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT genre_source FROM track WHERE id = 5"), 1);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT audio_analysis_genre_mode FROM scan_settings WHERE id = 101"), 0);
+                     } } },
         };
 
         // Now perform full migration, step by step

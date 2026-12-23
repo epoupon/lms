@@ -779,6 +779,31 @@ namespace lms::db::tests
         }
     }
 
+    TEST_F(DatabaseFixture, Track_genreSource)
+    {
+        ScopedTrack taggedTrack{ session };
+        ScopedTrack untaggedTrack{ session };
+        ScopedTrack musicnnTrack{ session };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            std::optional<Track> track{ taggedTrack.get() };
+            track->setGenreSource(GenreSource::FileTags);
+            Track::update(session, *track);
+
+            track = musicnnTrack.get();
+            track->setGenreSource(GenreSource::MusicNN);
+            Track::update(session, *track);
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            EXPECT_EQ(Track::findIds(session, Track::FindParameters{}.setGenreSources({ GenreSource::MusicNN })), std::vector{ musicnnTrack.getId() });
+            EXPECT_EQ(Track::findIds(session, Track::FindParameters{}.setGenreSources({ GenreSource::None, GenreSource::MusicNN }).setSortMethod(TrackSortMethod::Id)), (std::vector{ untaggedTrack.getId(), musicnnTrack.getId() }));
+        }
+    }
+
     TEST_F(DatabaseFixture, Track_hasLyricsWorkMovement)
     {
         ScopedTrack track{ session };

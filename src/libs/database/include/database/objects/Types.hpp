@@ -57,6 +57,15 @@ namespace lms::db
         FeedbackDateDesc,
     };
 
+    // Whether and how easily the tracks that have no genre get one from audio analysis
+    enum class AudioAnalysisGenreMode
+    {
+        Disabled = 0,
+        Strict = 1, // fewer genres, more reliable
+        Balanced = 2,
+        Permissive = 3, // more genres, less reliable
+    };
+
     enum class ClusterSortMethod
     {
         None,
@@ -75,6 +84,13 @@ namespace lms::db
         None,
         Name,
         TrackCountDesc,
+    };
+
+    enum class GenreSource
+    {
+        None = 0, // no genre
+        FileTags = 1,
+        MusicNN = 2,
     };
 
     enum class GroupingSortMethod

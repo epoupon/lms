@@ -93,6 +93,11 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Utiliser une image d'album si aucune image de l'artiste n'est disponible</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Délimiteurs à utiliser pour séparer les tags d'artistes</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artistes à ne pas séparer en utilisant les délimiteurs (un artiste par ligne)</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Définir les genres manquants par analyse audio</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Équilibré</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Désactivé</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Permissif</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.strict">Strict</message>
 <message id="Lms.Admin.Database.daily">Tous les jours</message>
 <message id="Lms.Admin.Database.default-tag-delimiters">Délimiteurs à utiliser pour séparer les autres tags</message>
 <message id="Lms.Admin.Database.extra-tags-to-scan">Tags supplémentaires à scanner</message>
@@ -120,7 +125,7 @@
 <!--Scanner Controller-->
 <message id="Lms.Admin.ScannerController.bad-duration">Impossible de récupérer la durée de la piste</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">Impossible de lire l'image à l'indice {1} : {2}</message>
-<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Impossible d'extraire les embeddings MusicNN : {1}</message>
+<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Impossible d'analyser l'audio : {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">Impossible d'analyser le fichier d'informations sur l'artiste</message>
 <message id="Lms.Admin.ScannerController.cannot-read-audio-file">Impossible d'analyser le fichier audio</message>
 <message id="Lms.Admin.ScannerController.cannot-read-file">Impossible de lire le fichier ({1})</message>
@@ -159,9 +164,10 @@
 <message id="Lms.Admin.ScannerController.step-checking-for-removed-files">Vérification des fichiers supprimés... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-compact">Compactage de la base de données...</message>
 <message id="Lms.Admin.ScannerController.step-compute-genre-stats">Calcul des statistiques... {1}%</message>
-<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Extraction des embeddings MusicNN : {1} sur {2} fichiers ({3}%)</message>
+<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Analyse audio : {1} sur {2} fichiers ({3}%)</message>
 <message id="Lms.Admin.ScannerController.step-optimize">Optimisation de la base de données... {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-reconciliate-artists">Reconciliation des artistes: {1} entrées...</message>
+<message id="Lms.Admin.ScannerController.step-refresh-musicnn-genres">Actualisation des genres par analyse audio... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-reloading-recommendation-engine">Rechargement du moteur de recommandation : {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-removing-orphaned-entries">Retrait des entrées orphelines: {1} entrées...</message>
 <message id="Lms.Admin.ScannerController.step-scanning-files">Analyse des bibliothèques : {1} fichiers...</message>
@@ -242,6 +248,7 @@
 	<plural case="0">Genre</plural>
 	<plural case="1">Genres</plural>
 </message>
+<message id="Lms.Explore.genre-source.musicnn">Source : analyse audio</message>
 <message id="Lms.Explore.grouping">
 	<plural case="0">Regroupement</plural>
 	<plural case="1">Regroupements</plural>

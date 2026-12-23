@@ -94,6 +94,11 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">如果没有艺术家图片，则使用专辑封面</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">用于拆分艺术家标签的分隔符</message>
 <message id="Lms.Admin.Database.artists-to-not-split">不使用分隔符拆分的艺术家（每行一个艺术家）</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">通过音频分析补全缺失的流派</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">平衡</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">禁用</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">宽松</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.strict">严格</message>
 <message id="Lms.Admin.Database.daily">每日</message>
 <message id="Lms.Admin.Database.default-tag-delimiters">用于拆分其他标签的分隔符</message>
 <message id="Lms.Admin.Database.extra-tags-to-scan">额外扫描的标签</message>
@@ -121,7 +126,7 @@
 <!--Scanner Controller-->
 <message id="Lms.Admin.ScannerController.bad-duration">无法获得曲目时长</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">无法读取索引 {1} 处的图片：{2}</message>
-<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">无法提取 MusicNN 嵌入：{1}</message>
+<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">无法分析音频：{1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">无法解析艺术家信息文件</message>
 <message id="Lms.Admin.ScannerController.cannot-read-audio-file">无法解析文件</message>
 <message id="Lms.Admin.ScannerController.cannot-read-file">无法读取文件（{1}）</message>
@@ -160,9 +165,10 @@
 <message id="Lms.Admin.ScannerController.step-checking-for-removed-files">检查文件中... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-compact">正在压缩数据库...</message>
 <message id="Lms.Admin.ScannerController.step-compute-genre-stats">正在计算统计信息... {1}%</message>
-<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">正在提取 MusicNN 嵌入：{1} / {2} 个文件（{3}%）</message>
+<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">正在分析音频：{1} / {2} 个文件（{3}%）</message>
 <message id="Lms.Admin.ScannerController.step-optimize">正在优化数据库... {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-reconciliate-artists">整理艺术家：{1} 条记录...</message>
+<message id="Lms.Admin.ScannerController.step-refresh-musicnn-genres">正在通过音频分析更新流派... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-reloading-recommendation-engine">正在重新加载推荐引擎：{1}%...</message>
 <message id="Lms.Admin.ScannerController.step-removing-orphaned-entries">移除孤立条目：{1} 条记录...</message>
 <message id="Lms.Admin.ScannerController.step-scanning-files">库分析：{1} 个文件...</message>
@@ -243,6 +249,7 @@
 	<plural case="0">流派</plural>
 	<plural case="1">流派</plural>
 </message>
+<message id="Lms.Explore.genre-source.musicnn">来源：音频分析</message>
 <message id="Lms.Explore.grouping">
 	<plural case="0">分组</plural>
 	<plural case="1">分组</plural>

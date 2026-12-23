@@ -25,6 +25,7 @@
 
 #include "audio/Exception.hpp"
 #include "audio/IMusicNNEmbeddingExtractor.hpp"
+#include "audio/IMusicNNGenreClassifier.hpp"
 #include "audio/Init.hpp"
 
 int main(int argc, char* argv[])
@@ -83,6 +84,15 @@ int main(int argc, char* argv[])
                 std::cout << result.embeddings.mean.values[i];
             }
             std::cout << "\n";
+
+            // No embeddings without any patch
+            if (result.patchCount > 0)
+            {
+                const auto classifier{ audio::createMusicNNGenreClassifier(modelPath) };
+                std::cout << "Tag scores:\n";
+                for (const audio::MusicNNTagScore& tagScore : classifier->computeTagScores(result.embeddings))
+                    std::cout << "'" << tagScore.tag << "' = " << tagScore.score << "\n";
+            }
         }
         catch (const audio::Exception& e)
         {

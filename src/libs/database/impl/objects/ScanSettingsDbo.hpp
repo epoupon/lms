@@ -56,6 +56,7 @@ namespace lms::db::dbo
             Wt::Dbo::field(a, _allowMBIDArtistMerge, "allow_mbid_artist_merge");
             Wt::Dbo::field(a, _allowFoldedArtistNameMerge, "allow_folded_artist_name_merge");
             Wt::Dbo::field(a, _artistImageFallbackToRelease, "artist_image_fallback_to_release");
+            Wt::Dbo::field(a, _audioAnalysisGenreMode, "audio_analysis_genre_mode");
             Wt::Dbo::field(a, _musicnnModelIdentifier, "musicnn_model_identifier");
         }
     };

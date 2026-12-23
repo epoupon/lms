@@ -88,6 +88,7 @@ namespace lms::db
             DirectoryId directory;                                   // if set, tracks in this directory
             std::optional<std::size_t> fileSize;                     // if set, tracks that match this file size
             std::optional<bool> hasMusicNNEmbeddings;                // If set, tracks that have (or not) MusicNN embeddings
+            core::EnumSet<GenreSource> genreSources;                 // if non empty, only tracks whose genre source is one of these
             TrackId lastTrackId;                                     // If set, tracks that are after this one, must be used with sort by id
 
             FindParameters& setFilter(std::optional<FilterExpr> _filter, UserId _user = {})
@@ -183,6 +184,11 @@ namespace lms::db
                 hasMusicNNEmbeddings = _hasMusicNNEmbeddings;
                 return *this;
             }
+            FindParameters& setGenreSources(core::EnumSet<GenreSource> _genreSources)
+            {
+                genreSources = _genreSources;
+                return *this;
+            }
             FindParameters& setLastTrackId(TrackId _lastTrackId)
             {
                 lastTrackId = _lastTrackId;
@@ -264,6 +270,7 @@ namespace lms::db
         void setAdvisory(Advisory advisory) { _advisory = advisory; }
         void setArtistDisplayName(std::string_view name) { _artistDisplayName = name; }
         void setComment(std::string_view comment) { _comment = comment; }
+        void setGenreSource(GenreSource source) { _genreSource = source; }
         void setRelease(ReleaseId release) { _releaseId = release; }
         void setMedium(MediumId medium) { _mediumId = medium; }
         void setMediaLibrary(MediaLibraryId mediaLibrary) { _mediaLibraryId = mediaLibrary; }
@@ -305,6 +312,7 @@ namespace lms::db
         std::string_view getArtistDisplayName() const { return _artistDisplayName; }
         std::string_view getComment() const { return _comment; }
         Advisory getAdvisory() const { return _advisory; }
+        GenreSource getGenreSource() const { return _genreSource; }
 
         // Relations
         ReleaseId getReleaseId() const { return _releaseId; }
@@ -350,6 +358,7 @@ namespace lms::db
         std::string _artistDisplayName;
         std::string _comment;
         Advisory _advisory{ Advisory::UnSet };
+        GenreSource _genreSource{ GenreSource::None };
 
         ReleaseId _releaseId;
         MediumId _mediumId;

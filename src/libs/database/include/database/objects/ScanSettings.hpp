@@ -74,6 +74,7 @@ namespace lms::db
         bool getAllowMBIDArtistMerge() const { return _allowMBIDArtistMerge; }
         bool getAllowFoldedArtistNameMerge() const { return _allowFoldedArtistNameMerge; }
         bool getArtistImageFallbackToRelease() const { return _artistImageFallbackToRelease; }
+        AudioAnalysisGenreMode getAudioAnalysisGenreMode() const { return _audioAnalysisGenreMode; }
 
         // Setters
         void setUpdateStartTime(Wt::WTime t) { _startTime = t; }
@@ -87,6 +88,7 @@ namespace lms::db
         void setAllowMBIDArtistMerge(bool value);
         void setAllowFoldedArtistNameMerge(bool value);
         void setArtistImageFallbackToRelease(bool value);
+        void setAudioAnalysisGenreMode(AudioAnalysisGenreMode mode) { _audioAnalysisGenreMode = mode; }
         void setMusicNNModelIdentifier(std::string_view identifier) { _musicnnModelIdentifier = identifier; }
 
     protected:
@@ -109,6 +111,7 @@ namespace lms::db
         bool _allowMBIDArtistMerge{ true };
         bool _allowFoldedArtistNameMerge{ true };
         bool _artistImageFallbackToRelease{ true };
+        AudioAnalysisGenreMode _audioAnalysisGenreMode{ AudioAnalysisGenreMode::Disabled };
         std::string _musicnnModelIdentifier;
     };
 } // namespace lms::db

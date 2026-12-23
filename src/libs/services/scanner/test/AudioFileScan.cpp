@@ -168,6 +168,43 @@ namespace lms::scanner::tests
         EXPECT_EQ(db::ReleaseType::findByFoldedName(session, "album")->getName(), "Album");
     }
 
+    TEST_F(AudioFileScan, genreSource)
+    {
+        scanFile("A/1.flac", { { audio::TagType::Album, { "A" } } });
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            std::optional<db::Track> track{ db::Track::findByPath(session, rootDirectory / "A/1.flac") };
+            db::Track::setGenres(session, track->getId(), std::array{ db::Genre::create(session, "Rock").getId() });
+            track->setGenreSource(db::GenreSource::MusicNN);
+            db::Track::update(session, *track);
+        }
+
+        scanFile("A/1.flac", { { audio::TagType::Album, { "A" } } });
+        {
+            auto transaction{ session.createReadTransaction() };
+            const std::optional<db::Track> track{ db::Track::findByPath(session, rootDirectory / "A/1.flac") };
+            EXPECT_EQ(track->getGenreSource(), db::GenreSource::MusicNN);
+            EXPECT_EQ(db::Genre::findIds(session, db::Genre::FindParameters{}.setTrack(track->getId())), std::vector{ db::Genre::findByFoldedName(session, "Rock")->getId() });
+        }
+
+        scanFile("A/1.flac", { { audio::TagType::Album, { "A" } }, { audio::TagType::Genre, { "Jazz" } } });
+        {
+            auto transaction{ session.createReadTransaction() };
+            const std::optional<db::Track> track{ db::Track::findByPath(session, rootDirectory / "A/1.flac") };
+            EXPECT_EQ(track->getGenreSource(), db::GenreSource::FileTags);
+            EXPECT_EQ(db::Genre::findIds(session, db::Genre::FindParameters{}.setTrack(track->getId())), std::vector{ db::Genre::findByFoldedName(session, "Jazz")->getId() });
+        }
+
+        scanFile("A/1.flac", { { audio::TagType::Album, { "A" } } });
+        {
+            auto transaction{ session.createReadTransaction() };
+            const std::optional<db::Track> track{ db::Track::findByPath(session, rootDirectory / "A/1.flac") };
+            EXPECT_EQ(track->getGenreSource(), db::GenreSource::None);
+            EXPECT_TRUE(db::Genre::findIds(session, db::Genre::FindParameters{}.setTrack(track->getId())).empty());
+        }
+    }
+
     TEST_F(AudioFileScan, releaseTypeOrderChanged)
     {
         scanFile("A/1.flac", { { audio::TagType::Album, { "A" } }, { audio::TagType::ReleaseType, { "live", "album" } } });

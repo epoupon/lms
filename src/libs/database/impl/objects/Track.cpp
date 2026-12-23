@@ -166,6 +166,18 @@ namespace lms::db
                     res.combineWithAnd({ "NOT EXISTS (SELECT t_m_e.track_id FROM track_musicnn_embeddings t_m_e WHERE t_m_e.track_id = t.id)" });
             }
 
+            if (!params.genreSources.empty())
+            {
+                SqlFragment genreSources;
+                for (const GenreSource genreSource : params.genreSources)
+                {
+                    if (!genreSources.isEmpty())
+                        genreSources.append(" OR ");
+                    genreSources.append("t.genre_source = ?", { static_cast<int>(genreSource) });
+                }
+                res.combineWithAnd(genreSources);
+            }
+
             if (params.lastTrackId.isValid())
             {
                 assert(params.sortMethod == TrackSortMethod::Id);

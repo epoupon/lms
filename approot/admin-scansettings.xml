@@ -109,6 +109,15 @@
 				${recommendation-engine-type-info}
 			</div>
 		</div>
+		<div class="col-12">
+			<label class="form-label" for="${id:audio-analysis-genre-mode}">
+				${tr:Lms.Admin.Database.audio-analysis-genre-mode}
+			</label>
+			${audio-analysis-genre-mode class="form-control"}
+			<div class="invalid-feedback">
+				${audio-analysis-genre-mode-info}
+			</div>
+		</div>
 	</form>
 	<hr/>
 	${save-btn class="btn btn-primary me-1"}${discard-btn class="btn btn-secondary"}

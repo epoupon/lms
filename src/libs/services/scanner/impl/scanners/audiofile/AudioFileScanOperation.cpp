@@ -884,7 +884,17 @@ namespace lms::scanner
             createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Performer, role, performers, artistMergeOptions);
 
         db::Track::setClusters(dbSession, trackId, getOrCreateClusters(dbSession, _file->track));
-        db::Track::setGenres(dbSession, trackId, getOrCreateByNames<db::Genre>(dbSession, _file->track.genres, "genre"));
+        if (!_file->track.genres.empty())
+        {
+            db::Track::setGenres(dbSession, trackId, getOrCreateByNames<db::Genre>(dbSession, _file->track.genres, "genre"));
+            track->setGenreSource(db::GenreSource::FileTags);
+        }
+        else if (track->getGenreSource() == db::GenreSource::FileTags)
+        {
+            // Genres have been removed from the file
+            db::Track::setGenres(dbSession, trackId, {});
+            track->setGenreSource(db::GenreSource::None);
+        }
         db::Track::setGroupings(dbSession, trackId, getOrCreateByNames<db::Grouping>(dbSession, _file->track.groupings, "grouping"));
         db::Track::setLanguages(dbSession, trackId, getOrCreateByNames<db::Language>(dbSession, _file->track.languages, "language"));
         db::Track::setMoods(dbSession, trackId, getOrCreateByNames<db::Mood>(dbSession, _file->track.moods, "mood"));

@@ -93,6 +93,11 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Use an album artwork if no artist image is available</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Delimiters to be used for splitting artist tags</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artists to not split using the delimiters (one artist per line)</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Set missing genres from audio analysis</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Balanced</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Disabled</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Permissive</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.strict">Strict</message>
 <message id="Lms.Admin.Database.daily">Daily</message>
 <message id="Lms.Admin.Database.default-tag-delimiters">Delimiters to be used for splitting other tags</message>
 <message id="Lms.Admin.Database.extra-tags-to-scan">Extra tags to scan</message>
@@ -120,7 +125,7 @@
 <!--Scanner Controller-->
 <message id="Lms.Admin.ScannerController.bad-duration">Cannot get track duration</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">Unable to read the image at index {1}: {2}</message>
-<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Cannot extract MusicNN embeddings: {1}</message>
+<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Cannot analyze audio: {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">Cannot parse artist info file</message>
 <message id="Lms.Admin.ScannerController.cannot-read-audio-file">Cannot parse audio file</message>
 <message id="Lms.Admin.ScannerController.cannot-read-file">Cannot read file ({1})</message>
@@ -159,9 +164,10 @@
 <message id="Lms.Admin.ScannerController.step-checking-for-removed-files">Checking for removed files... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-compact">Compacting database...</message>
 <message id="Lms.Admin.ScannerController.step-compute-genre-stats">Computing stats... {1}%</message>
-<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Extracting MusicNN embeddings: {1} of {2} files ({3}%)</message>
+<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Analyzing audio: {1} of {2} files ({3}%)</message>
 <message id="Lms.Admin.ScannerController.step-optimize">Optimizing database... {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-reconciliate-artists">Reconciliating artists: {1} entries...</message>
+<message id="Lms.Admin.ScannerController.step-refresh-musicnn-genres">Refreshing genres from audio analysis... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-reloading-recommendation-engine">Reloading recommendation engine: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-removing-orphaned-entries">Removing orphaned entries: {1} entries...</message>
 <message id="Lms.Admin.ScannerController.step-scanning-files">Analyzing library: {1} files...</message>
@@ -242,6 +248,7 @@
 	<plural case="0">Genre</plural>
 	<plural case="1">Genres</plural>
 </message>
+<message id="Lms.Explore.genre-source.musicnn">Source: audio analysis</message>
 <message id="Lms.Explore.grouping">
 	<plural case="0">Grouping</plural>
 	<plural case="1">Groupings</plural>

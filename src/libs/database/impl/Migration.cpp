@@ -38,7 +38,7 @@ namespace lms::db
 {
     namespace
     {
-        static constexpr Version LMS_DATABASE_VERSION{ 122 };
+        static constexpr Version LMS_DATABASE_VERSION{ 123 };
     }
 
     VersionInfo::VersionInfo()
@@ -2410,6 +2410,16 @@ release_count = (SELECT COUNT(DISTINCT t.release_id) FROM track t INNER JOIN tra
         dropIndexes(session);
     }
 
+    void migrateFromV122(Session& session)
+    {
+        Wt::Dbo::Session& dboSession{ *session.getDboSession() };
+
+        // Audio analysis can now set the genres of the tracks that have none: disabled by default
+        utils::executeCommand(dboSession, "ALTER TABLE track ADD COLUMN genre_source INTEGER NOT NULL DEFAULT(0)");
+        utils::executeCommand(dboSession, "UPDATE track SET genre_source = 1 WHERE id IN (SELECT track_id FROM track_genre)"); // all the existing genres come from the file tags
+        utils::executeCommand(dboSession, "ALTER TABLE scan_settings ADD COLUMN audio_analysis_genre_mode INTEGER NOT NULL DEFAULT(0)");
+    }
+
     std::optional<Version> doDbMigrationStep(Session& session)
     {
         constexpr std::string_view outdatedMsg{ "Outdated database, please rebuild it (delete the .db file and restart)" };
@@ -2508,6 +2518,7 @@ release_count = (SELECT COUNT(DISTINCT t.release_id) FROM track t INNER JOIN tra
             { 119, migrateFromV119 },
             { 120, migrateFromV120 },
             { 121, migrateFromV121 },
+            { 122, migrateFromV122 },
         };
 
         Version version{};

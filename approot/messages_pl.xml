@@ -94,6 +94,11 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Użyj okładki albumu, jeśli zdjęcie artysty nie jest dostępne</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Znaki rozdzielające artystów</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artyści, których nie należy dzielić przy użyciu separatorów (jeden artysta na linię)</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Ustaw brakujące gatunki na podstawie analizy dźwięku</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Zrównoważone</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Wyłączone</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Łagodne</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode.strict">Rygorystyczne</message>
 <message id="Lms.Admin.Database.daily">Codziennie</message>
 <message id="Lms.Admin.Database.default-tag-delimiters">Znaki rozdzielające inne oznaczenia</message>
 <message id="Lms.Admin.Database.extra-tags-to-scan">Szukaj dodatkowych znaczników</message>
@@ -121,7 +126,7 @@
 <!--Scanner Controller-->
 <message id="Lms.Admin.ScannerController.bad-duration">Nie udało się ustalić długości utworu</message>
 <message id="Lms.Admin.ScannerController.bad-embedded-image">Nie można odczytać obrazu pod indeksem {1} : {2}</message>
-<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Nie można wyodrębnić embeddingów MusicNN: {1}</message>
+<message id="Lms.Admin.ScannerController.cannot-extract-musicnn-embeddings">Nie można przeanalizować dźwięku: {1}</message>
 <message id="Lms.Admin.ScannerController.cannot-read-artist-info-file">Nie można przetworzyć pliku z informacjami o artyście"</message>
 <message id="Lms.Admin.ScannerController.cannot-read-audio-file">Nie można przeanalizować pliku audio</message>
 <message id="Lms.Admin.ScannerController.cannot-read-file">Nie udało się odczytać pliku ({1})</message>
@@ -172,9 +177,10 @@
 <message id="Lms.Admin.ScannerController.step-checking-for-removed-files">Sprawdzanie plików... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-compact">Prasowanie bazy danych...</message>
 <message id="Lms.Admin.ScannerController.step-compute-genre-stats">Obliczanie statystyk... {1}%</message>
-<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Ekstrakcja embeddingów MusicNN: {1} z {2} plików ({3}%)</message>
+<message id="Lms.Admin.ScannerController.step-extract-musicnn-embeddings">Analiza dźwięku: {1} z {2} plików ({3}%)</message>
 <message id="Lms.Admin.ScannerController.step-optimize">Optymalizowanie bazy danych... {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-reconciliate-artists">Uzgodnianie artystów: {1} wpisów...</message>
+<message id="Lms.Admin.ScannerController.step-refresh-musicnn-genres">Odświeżanie gatunków na podstawie analizy dźwięku... {1}%</message>
 <message id="Lms.Admin.ScannerController.step-reloading-recommendation-engine">Przeładowywanie silnika rekomendacji: {1}%...</message>
 <message id="Lms.Admin.ScannerController.step-removing-orphaned-entries">Usuwanie osieroconych wpisów: {1} wpisów...</message>
 <message id="Lms.Admin.ScannerController.step-scanning-files">
@@ -262,6 +268,7 @@
 	<plural case="1">Gatunki</plural>
 	<plural case="2">Gatunków</plural>
 </message>
+<message id="Lms.Explore.genre-source.musicnn">Źródło: analiza dźwięku</message>
 <message id="Lms.Explore.grouping">
 	<plural case="0">Grupowanie</plural>
 	<plural case="1">Grupowania</plural>

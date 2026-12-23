@@ -86,6 +86,11 @@
 						<div class="row align-items-center">
 							<div class="col-4">
 								${genres-label}
+								${<if-has-musicnn-genres>}
+								<button type="button" class="btn btn-sm p-0" data-bs-toggle="tooltip" data-bs-placement="right" title="${tr:Lms.Explore.genre-source.musicnn}">
+									<i class="fa fa-fw fa-info-circle" aria-hidden="true"></i>
+								</button>
+								${</if-has-musicnn-genres>}
 							</div>
 							<div class="col">
 								${genres class="d-flex flex-wrap gap-1"}

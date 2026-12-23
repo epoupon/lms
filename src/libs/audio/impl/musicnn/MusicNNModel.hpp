@@ -28,8 +28,11 @@
 namespace lms::audio::musicnn
 {
     // The ONNX model must be exported with:
-    //   input  "mel_patch"  shape [1, 187, 96]
-    //   output "embedding"  shape [1, 200]
+    //   input  "mel_patch"            shape [1, 187, 96]
+    //   input  "input_embedding"      shape [1, 200]
+    //   input  "use_input_embedding"  shape [1], if true the network is not run and "input_embedding" is used instead
+    //   output "embedding"            shape [1, 200]
+    //   output "tag_scores"           shape [1, 50]
     //
     // Export script: src/tools/musicnn-export/export_onnx.py
     class MusicNNModel
@@ -44,8 +47,10 @@ namespace lms::audio::musicnn
         static inline constexpr std::size_t inputFrames{ 187 };
         static inline constexpr std::size_t inputBands{ 96 };
         static inline constexpr std::size_t outputSize{ 200 };
+        static inline constexpr std::size_t tagCount{ 50 };
 
         [[nodiscard]] std::array<float, outputSize> forward(std::span<const float, inputFrames * inputBands> melPatch) const;
+        [[nodiscard]] std::array<float, tagCount> computeTagScores(std::span<const float, outputSize> embedding) const;
 
     private:
         // Pimpl: keep ORT headers out of translation units that include this header.

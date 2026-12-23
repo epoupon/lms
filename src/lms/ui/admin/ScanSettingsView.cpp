@@ -107,8 +107,10 @@ namespace lms::ui
             static inline constexpr Field AllowFoldedArtistNameMergeField{ "allow-folded-artist-name-merge" };
             static inline constexpr Field ArtistImageFallbackToReleaseField{ "artist-image-fallback-to-release" };
             static inline constexpr Field ArtistsToNotSplitField{ "artists-to-not-split" };
+            static inline constexpr Field AudioAnalysisGenreModeField{ "audio-analysis-genre-mode" };
 
             using UpdatePeriodModel = ValueStringModel<db::ScanSettings::UpdatePeriod>;
+            using AudioAnalysisGenreModeModel = ValueStringModel<db::AudioAnalysisGenreMode>;
 
             DatabaseSettingsModel()
             {
@@ -122,6 +124,7 @@ namespace lms::ui
                 addField(AllowFoldedArtistNameMergeField);
                 addField(ArtistImageFallbackToReleaseField);
                 addField(ArtistsToNotSplitField);
+                addField(AudioAnalysisGenreModeField);
 
                 setValidator(UpdatePeriodField, createMandatoryValidator());
                 setValidator(UpdateStartTimeField, createMandatoryValidator());
@@ -136,11 +139,13 @@ namespace lms::ui
                 setValidator(AllowMBIDArtistMergeField, createMandatoryValidator());
                 setValidator(AllowFoldedArtistNameMergeField, createMandatoryValidator());
                 setValidator(ArtistImageFallbackToReleaseField, createMandatoryValidator());
+                setValidator(AudioAnalysisGenreModeField, createMandatoryValidator());
             }
 
             std::shared_ptr<UpdatePeriodModel> updatePeriodModel() { return _updatePeriodModel; }
             std::shared_ptr<Wt::WAbstractItemModel> updateStartTimeModel() { return _updateStartTimeModel; }
             std::shared_ptr<Wt::WAbstractItemModel> recommendationEngineTypeModel() { return _recommendationEngineTypeModel; }
+            std::shared_ptr<AudioAnalysisGenreModeModel> audioAnalysisGenreModeModel() { return _audioAnalysisGenreModeModel; }
 
             void loadData(std::vector<std::string>& extraTagsToScan, std::vector<std::string>& artistDelimiters, std::vector<std::string>& defaultDelimiters)
             {
@@ -171,6 +176,11 @@ namespace lms::ui
                 if (recommendationEngineTypeRow)
                     setValue(RecommendationEngineTypeField, _recommendationEngineTypeModel->getString(*recommendationEngineTypeRow));
 
+                auto audioAnalysisGenreModeRow{ _audioAnalysisGenreModeModel->getRowFromValue(scanSettings->getAudioAnalysisGenreMode()) };
+                if (audioAnalysisGenreModeRow)
+                    setValue(AudioAnalysisGenreModeField, _audioAnalysisGenreModeModel->getString(*audioAnalysisGenreModeRow));
+                updateAudioAnalysisGenreModeReadOnly();
+
                 const auto extraTags{ scanSettings->getExtraTagsToScan() };
                 extraTagsToScan.clear();
                 std::transform(std::cbegin(extraTags), std::cend(extraTags), std::back_inserter(extraTagsToScan), [](std::string_view extraTag) { return std::string{ extraTag }; });
@@ -183,6 +193,15 @@ namespace lms::ui
                     if (artistDelimiters.empty())
                         setReadOnly(ArtistsToNotSplitField, true);
                 }
+            }
+
+            // MusicNN genres rely on the embeddings extracted for audio similarity
+            void updateAudioAnalysisGenreModeReadOnly()
+            {
+                const auto recommendationEngineTypeRow{ _recommendationEngineTypeModel->getRowFromString(valueText(RecommendationEngineTypeField)) };
+                const bool isAudioSimilarity{ recommendationEngineTypeRow && _recommendationEngineTypeModel->getValue(*recommendationEngineTypeRow) == db::RecommendationEngineType::AudioSimilarity };
+
+                setReadOnly(AudioAnalysisGenreModeField, !isAudioSimilarity);
             }
 
             void saveData(std::span<const std::string_view> extraTagsToScan, std::span<const std::string_view> artistDelimiters, std::span<const std::string_view> defaultDelimiters)
@@ -229,6 +248,12 @@ namespace lms::ui
                         scanSettings->setRecommendationEngineType(_recommendationEngineTypeModel->getValue(*recommendationEngineTypeRow));
                 }
 
+                {
+                    const auto audioAnalysisGenreModeRow{ _audioAnalysisGenreModeModel->getRowFromString(valueText(AudioAnalysisGenreModeField)) };
+                    if (audioAnalysisGenreModeRow)
+                        scanSettings->setAudioAnalysisGenreMode(_audioAnalysisGenreModeModel->getValue(*audioAnalysisGenreModeRow));
+                }
+
                 scanSettings->setExtraTagsToScan(extraTagsToScan);
                 scanSettings->setArtistTagDelimiters(artistDelimiters);
                 scanSettings->setDefaultTagDelimiters(defaultDelimiters);
@@ -263,11 +288,18 @@ namespace lms::ui
                 _recommendationEngineTypeModel->add(Wt::WString::tr("Lms.Admin.Database.recommendation-engine-type.audio-similarity"), db::RecommendationEngineType::AudioSimilarity);
                 _recommendationEngineTypeModel->add(Wt::WString::tr("Lms.Admin.Database.recommendation-engine-type.clusters"), db::RecommendationEngineType::Clusters);
                 _recommendationEngineTypeModel->add(Wt::WString::tr("Lms.Admin.Database.recommendation-engine-type.none"), db::RecommendationEngineType::None);
+
+                _audioAnalysisGenreModeModel = std::make_shared<AudioAnalysisGenreModeModel>();
+                _audioAnalysisGenreModeModel->add(Wt::WString::tr("Lms.Admin.Database.audio-analysis-genre-mode.disabled"), db::AudioAnalysisGenreMode::Disabled);
+                _audioAnalysisGenreModeModel->add(Wt::WString::tr("Lms.Admin.Database.audio-analysis-genre-mode.strict"), db::AudioAnalysisGenreMode::Strict);
+                _audioAnalysisGenreModeModel->add(Wt::WString::tr("Lms.Admin.Database.audio-analysis-genre-mode.balanced"), db::AudioAnalysisGenreMode::Balanced);
+                _audioAnalysisGenreModeModel->add(Wt::WString::tr("Lms.Admin.Database.audio-analysis-genre-mode.permissive"), db::AudioAnalysisGenreMode::Permissive);
             }
 
             std::shared_ptr<UpdatePeriodModel> _updatePeriodModel;
             std::shared_ptr<ValueStringModel<Wt::WTime>> _updateStartTimeModel;
             std::shared_ptr<RecommendationEngineTypeModel> _recommendationEngineTypeModel;
+            std::shared_ptr<AudioAnalysisGenreModeModel> _audioAnalysisGenreModeModel;
         };
 
         class LineEditEntryModel : public Wt::WFormModel
@@ -437,7 +469,17 @@ namespace lms::ui
         // Recommendation engine type
         auto recommendationEngineType{ std::make_unique<Wt::WComboBox>() };
         recommendationEngineType->setModel(model->recommendationEngineTypeModel());
+        recommendationEngineType->activated().connect([=] {
+            t->updateModel(model.get());
+            model->updateAudioAnalysisGenreModeReadOnly();
+            t->updateView(model.get());
+        });
         t->setFormWidget(DatabaseSettingsModel::RecommendationEngineTypeField, std::move(recommendationEngineType));
+
+        // Missing genres set from audio analysis
+        auto audioAnalysisGenreMode{ std::make_unique<Wt::WComboBox>() };
+        audioAnalysisGenreMode->setModel(model->audioAnalysisGenreModeModel());
+        t->setFormWidget(DatabaseSettingsModel::AudioAnalysisGenreModeField, std::move(audioAnalysisGenreMode));
 
         // Extra tags
         std::shared_ptr<Wt::WValidator> extraTagValidator{ createUppercaseValidator() };

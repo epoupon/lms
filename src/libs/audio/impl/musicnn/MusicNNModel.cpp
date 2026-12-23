@@ -29,17 +29,18 @@ namespace lms::audio::musicnn
 {
     namespace
     {
-        // Shape of the ONNX model's single input tensor: [batch=1, T=187, mel=96]
-        const std::array<std::int64_t, 3> inputShape{ 1,
-                                                      static_cast<std::int64_t>(MusicNNModel::inputFrames),
-                                                      static_cast<std::int64_t>(MusicNNModel::inputBands) };
+        constexpr std::size_t inputCount{ 3 };
 
-        // Shape of the ONNX model's single output tensor: [batch=1, embedding=200]
-        const std::array<std::int64_t, 2> outputShape{ 1,
-                                                       static_cast<std::int64_t>(MusicNNModel::outputSize) };
+        const std::array<std::int64_t, 3> melPatchShape{ 1,
+                                                         static_cast<std::int64_t>(MusicNNModel::inputFrames),
+                                                         static_cast<std::int64_t>(MusicNNModel::inputBands) };
+        const std::array<std::int64_t, 2> embeddingShape{ 1,
+                                                          static_cast<std::int64_t>(MusicNNModel::outputSize) };
+        const std::array<std::int64_t, 1> useInputEmbeddingShape{ 1 };
 
-        constexpr const char* inputName{ "mel_patch" };
-        constexpr const char* outputName{ "embedding" };
+        // Inputs that are not used by the model still have to be provided
+        constexpr std::array<float, MusicNNModel::inputFrames * MusicNNModel::inputBands> unusedMelPatch{};
+        constexpr std::array<float, MusicNNModel::outputSize> unusedEmbedding{};
     } // namespace
 
     struct MusicNNModel::Impl
@@ -59,6 +60,31 @@ namespace lms::audio::musicnn
             , memoryInfo{ Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault) }
         {
         }
+
+        void run(std::span<const float> melPatch, std::span<const float> inputEmbedding, bool useInputEmbedding, const char* outputName, std::span<float> output)
+        {
+            const std::array<std::int64_t, 2> outputShape{ 1, static_cast<std::int64_t>(output.size()) };
+
+            try
+            {
+                // const_cast: safe, inputs are not modified
+                const std::array<Ort::Value, inputCount> inputTensors{
+                    Ort::Value::CreateTensor<float>(memoryInfo, const_cast<float*>(melPatch.data()), melPatch.size(), melPatchShape.data(), melPatchShape.size()),
+                    Ort::Value::CreateTensor<float>(memoryInfo, const_cast<float*>(inputEmbedding.data()), inputEmbedding.size(), embeddingShape.data(), embeddingShape.size()),
+                    Ort::Value::CreateTensor<bool>(memoryInfo, &useInputEmbedding, 1, useInputEmbeddingShape.data(), useInputEmbeddingShape.size())
+                };
+                Ort::Value outputTensor{ Ort::Value::CreateTensor<float>(memoryInfo, output.data(), output.size(), outputShape.data(), outputShape.size()) };
+
+                constexpr std::array<const char*, inputCount> inputNames{ "mel_patch", "input_embedding", "use_input_embedding" };
+                session.Run(Ort::RunOptions{ nullptr },
+                            inputNames.data(), inputTensors.data(), inputTensors.size(),
+                            &outputName, &outputTensor, 1);
+            }
+            catch (const Ort::Exception& e)
+            {
+                throw audio::Exception{ std::string{ "ONNX inference failed: " } + e.what() };
+            }
+        }
     };
 
     MusicNNModel::MusicNNModel(const std::filesystem::path& onnxPath)
@@ -71,6 +97,10 @@ namespace lms::audio::musicnn
         {
             throw audio::Exception{ std::string{ "Failed to load ONNX model '" } + onnxPath.string() + "': " + e.what() };
         }
+
+        // Models exported for the previous versions only have the mel patch as input
+        if (_impl->session.GetInputCount() != inputCount)
+            throw audio::Exception{ "Unsupported MusicNN model '" + onnxPath.string() + "'" };
     }
 
     MusicNNModel::~MusicNNModel() = default;
@@ -78,33 +108,16 @@ namespace lms::audio::musicnn
     std::array<float, MusicNNModel::outputSize> MusicNNModel::forward(
         std::span<const float, inputFrames * inputBands> melPatch) const
     {
-        Ort::Value inputTensor{ Ort::Value::CreateTensor<float>(
-            _impl->memoryInfo,
-            const_cast<float*>(melPatch.data()), // safe cast
-            melPatch.size(),
-            inputShape.data(),
-            inputShape.size()) };
-
         std::array<float, outputSize> result{};
-        Ort::Value outputTensor{ Ort::Value::CreateTensor<float>(
-            _impl->memoryInfo,
-            result.data(),
-            result.size(),
-            outputShape.data(),
-            outputShape.size()) };
+        _impl->run(melPatch, unusedEmbedding, false, "embedding", result);
 
-        try
-        {
-            auto inputNames{ std::to_array({ inputName }) };
-            auto outputNames{ std::to_array({ outputName }) };
-            _impl->session.Run(Ort::RunOptions{ nullptr },
-                               inputNames.data(), &inputTensor, 1,
-                               outputNames.data(), &outputTensor, 1);
-        }
-        catch (const Ort::Exception& e)
-        {
-            throw audio::Exception{ std::string{ "ONNX inference failed: " } + e.what() };
-        }
+        return result;
+    }
+
+    std::array<float, MusicNNModel::tagCount> MusicNNModel::computeTagScores(std::span<const float, outputSize> embedding) const
+    {
+        std::array<float, tagCount> result{};
+        _impl->run(unusedMelPatch, embedding, true, "tag_scores", result);
 
         return result;
     }

@@ -49,6 +49,7 @@ namespace lms::scanner
         bool extractMusicNNEmbeddings{};
         std::filesystem::path musicnnModelPath;
         std::size_t musicnnMaxPatchCountPerTrack{};
+        db::AudioAnalysisGenreMode audioAnalysisGenreMode{ db::AudioAnalysisGenreMode::Disabled };
 
         std::vector<MediaLibraryInfo> mediaLibraries;
 
