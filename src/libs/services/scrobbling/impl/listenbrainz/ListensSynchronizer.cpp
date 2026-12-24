@@ -60,6 +60,9 @@ namespace lms::scrobbling::listenBrainz
             return std::chrono::minutes{ 1 << std::min(consecutiveFailures, maxExportRetryDoublings) };
         }
 
+        // larger pages mean fewer requests, but the server must still answer before the client times out
+        constexpr std::size_t listenCountPerRequest{ 250 };
+
         struct Artist
         {
             std::string name;
@@ -168,7 +171,7 @@ namespace lms::scrobbling::listenBrainz
             }
             catch (const Wt::WException& e)
             {
-                LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse listen count response: " << e.what());
+                LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse listen count response: " << std::string_view{ e.what() }.substr(0, 200));
                 return std::nullopt;
             }
         }
@@ -591,8 +594,8 @@ namespace lms::scrobbling::listenBrainz
     {
         assert(context.import.listenBrainzUserName.empty());
 
-        const std::string listenBrainzToken{ utils::getListenBrainzToken(_db.getTLSSession(), context.userId) };
-        if (listenBrainzToken.empty())
+        context.import.listenBrainzToken = utils::getListenBrainzToken(_db.getTLSSession(), context.userId);
+        if (context.import.listenBrainzToken.empty())
         {
             onImportEnded(context);
             return;
@@ -601,7 +604,7 @@ namespace lms::scrobbling::listenBrainz
         core::http::ClientGETRequestParameters request;
         request.priority = core::http::ClientRequestParameters::Priority::Low;
         request.relativeUrl = "/1/validate-token";
-        request.headers = { { "Authorization", "Token " + listenBrainzToken } };
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::optional<std::string> listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenBrainzUserName = std::move(listenBrainzUserName), &context]() mutable {
@@ -637,6 +640,7 @@ namespace lms::scrobbling::listenBrainz
         core::http::ClientGETRequestParameters request;
         request.relativeUrl = "/1/user/" + std::string{ context.import.listenBrainzUserName } + "/listen-count";
         request.priority = core::http::ClientRequestParameters::Priority::Low;
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             const auto listenCount{ parseListenCount(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenCount, &context] {
@@ -674,8 +678,9 @@ namespace lms::scrobbling::listenBrainz
         assert(!context.import.listenBrainzUserName.empty());
 
         core::http::ClientGETRequestParameters request;
-        request.relativeUrl = "/1/user/" + context.import.listenBrainzUserName + "/listens?max_ts=" + std::to_string(context.import.maxDateTime.toTime_t());
+        request.relativeUrl = "/1/user/" + context.import.listenBrainzUserName + "/listens?max_ts=" + std::to_string(context.import.maxDateTime.toTime_t()) + "&count=" + std::to_string(listenCountPerRequest);
         request.priority = core::http::ClientRequestParameters::Priority::Low;
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::string body{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {

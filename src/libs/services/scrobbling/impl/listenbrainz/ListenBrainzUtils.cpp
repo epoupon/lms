@@ -65,7 +65,7 @@ namespace lms::scrobbling::listenBrainz::utils
         }
         catch (const Wt::WException& e)
         {
-            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'validate-token' result: " << std::string_view{ e.what() }.substr(0, 200));
             return std::nullopt;
         }
     }

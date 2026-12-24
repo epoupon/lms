@@ -68,7 +68,7 @@ namespace lms::feedback::listenBrainz::utils
         }
         catch (const Wt::WException& e)
         {
-            LOG(ERROR, "Cannot parse 'validate-token' result: " << e.what());
+            LOG(ERROR, "Cannot parse 'validate-token' result: " << std::string_view{ e.what() }.substr(0, 200));
             return std::nullopt;
         }
     }
