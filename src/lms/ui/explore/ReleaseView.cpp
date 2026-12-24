@@ -751,6 +751,7 @@ namespace lms::ui
 
         setCondition("if-has-other-versions", true);
         auto* container{ bindNew<Wt::WContainerWidget>("other-versions") };
+        utils::bindScrollButtons(*this, "other-versions-scroll-buttons", *container);
 
         for (const db::ReleaseId id : releaseIds)
         {
@@ -772,7 +773,7 @@ namespace lms::ui
 
         setCondition("if-has-related-releases", true);
         auto* similarReleasesContainer{ bindNew<Wt::WContainerWidget>("related-releases") };
-        utils::bindScrollButtons(*this, *similarReleasesContainer);
+        utils::bindScrollButtons(*this, "related-releases-scroll-buttons", *similarReleasesContainer);
 
         for (const db::ReleaseId id : similarReleaseIds)
         {

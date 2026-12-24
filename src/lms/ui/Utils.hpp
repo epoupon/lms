@@ -70,9 +70,10 @@ namespace lms::ui::utils
     // A tag per cluster, type by type: params is used to find the clusters of each type
     void addClusterTags(Wt::WContainerWidget& container, db::Cluster::FindParameters params, Filters& filters);
 
-    // Binds "scroll-buttons" in t: they scroll row, a row that scrolls sideways, by its width, and are disabled at its ends
+    // Binds varName in t to buttons that scroll row, a row that scrolls sideways, by its width, and that are disabled at its ends
+    // They are hidden if there is nothing to scroll
     // Each time the contents of row change, it goes back to its start
-    void bindScrollButtons(Wt::WTemplate& t, Wt::WContainerWidget& row);
+    void bindScrollButtons(Wt::WTemplate& t, const std::string& varName, Wt::WContainerWidget& row);
 
     std::unique_ptr<Wt::WAnchor> createArtistAnchor(const db::Artist& artist, bool setText = true);
     Wt::WLink createReleaseLink(const db::Release& release);

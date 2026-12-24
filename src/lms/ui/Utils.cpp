@@ -255,9 +255,9 @@ namespace lms::ui::utils
         }
     }
 
-    void bindScrollButtons(Wt::WTemplate& t, Wt::WContainerWidget& row)
+    void bindScrollButtons(Wt::WTemplate& t, const std::string& varName, Wt::WContainerWidget& row)
     {
-        auto* buttons{ t.bindNew<Wt::WTemplate>("scroll-buttons", Wt::WString::tr("Lms.Explore.template.scroll-buttons")) };
+        auto* buttons{ t.bindNew<Wt::WTemplate>(varName, Wt::WString::tr("Lms.Explore.template.scroll-buttons")) };
         buttons->addFunction("tr", &Wt::WTemplate::Functions::tr);
         row.doJavaScript("LMS.setupScrollButtons(" + row.jsRef() + "," + buttons->jsRef() + ")");
     }

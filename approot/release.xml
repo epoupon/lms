@@ -42,13 +42,16 @@
 		</div>
 	</div>
 	${<if-has-other-versions>}
-	<h3>${tr:Lms.Explore.Release.other-versions}</h3>
-	${other-versions class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 gx-2 gy-4"}
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h3 class="mb-0 me-auto">${tr:Lms.Explore.Release.other-versions}</h3>
+		${other-versions-scroll-buttons class="btn-group btn-group-sm"}
+	</div>
+	${other-versions class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto mb-4 Lms-scrolling-row"}
 	${</if-has-other-versions>}
 	${<if-has-related-releases>}
 	<div class="d-flex align-items-center gap-2 mb-2">
 		<h3 class="mb-0 me-auto">${tr:Lms.Explore.Release.related-releases}</h3>
-		${scroll-buttons class="btn-group btn-group-sm"}
+		${related-releases-scroll-buttons class="btn-group btn-group-sm"}
 	</div>
 	${related-releases class="row row-cols-2 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 gx-2 flex-nowrap overflow-x-auto Lms-scrolling-row"}
 	${</if-has-related-releases>}

@@ -398,7 +398,7 @@ namespace lms::ui
 
         setCondition("if-has-related-artists", true);
         Wt::WContainerWidget* similarArtistsContainer{ bindNew<Wt::WContainerWidget>("related-artists") };
-        utils::bindScrollButtons(*this, *similarArtistsContainer);
+        utils::bindScrollButtons(*this, "scroll-buttons", *similarArtistsContainer);
 
         for (const db::ArtistId artistId : similarArtistsId)
         {
