@@ -35,6 +35,15 @@ namespace lms::db
         std::size_t scanVersion{};
     };
 
+    // Which artists can be merged, see ScanSettings
+    struct ArtistMergeOptions
+    {
+        bool allowMBIDArtistMerge{};       // an artist without an MBID can be merged into the one with an MBID
+        bool allowFoldedArtistNameMerge{}; // artists whose names only differ by case, accents, etc. can be merged
+
+        bool operator==(const ArtistMergeOptions&) const = default;
+    };
+
     enum class ArtistSortMethod
     {
         None,
@@ -46,6 +55,15 @@ namespace lms::db
         LastWrittenDesc,
         AddedDesc,
         FeedbackDateDesc,
+    };
+
+    // Whether and how easily the tracks that have no genre get one from audio analysis
+    enum class AudioAnalysisGenreMode
+    {
+        Disabled = 0,
+        Strict = 1, // fewer genres, more reliable
+        Balanced = 2,
+        Permissive = 3, // more genres, less reliable
     };
 
     enum class ClusterSortMethod
@@ -66,6 +84,13 @@ namespace lms::db
         None,
         Name,
         TrackCountDesc,
+    };
+
+    enum class GenreSource
+    {
+        None = 0, // no genre
+        FileTags = 1,
+        MusicNN = 2,
     };
 
     enum class GroupingSortMethod

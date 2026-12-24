@@ -55,6 +55,9 @@ namespace lms::feedback::listenBrainz
             return std::chrono::minutes{ 1 << std::min(consecutiveFailures, maxExportRetryDoublings) };
         }
 
+        // larger pages mean fewer requests, but the server must still answer before the client times out
+        constexpr std::size_t feedbackCountPerRequest{ 250 };
+
         Wt::Json::Object feedbackToJsonPayload(const core::UUID& recordingMBID, db::FeedbackValue value)
         {
             Wt::Json::Object root;
@@ -82,7 +85,7 @@ namespace lms::feedback::listenBrainz
             }
             catch (const Wt::WException& e)
             {
-                LOG(ERROR, "Cannot parse feedback count response: " << e.what());
+                LOG(ERROR, "Cannot parse feedback count response: " << std::string_view{ e.what() }.substr(0, 200));
                 return std::nullopt;
             }
         }
@@ -406,8 +409,8 @@ namespace lms::feedback::listenBrainz
     {
         assert(context.import.listenBrainzUserName.empty());
 
-        const std::string listenBrainzToken{ utils::getListenBrainzToken(_db.getTLSSession(), context.userId) };
-        if (listenBrainzToken.empty())
+        context.import.listenBrainzToken = utils::getListenBrainzToken(_db.getTLSSession(), context.userId);
+        if (context.import.listenBrainzToken.empty())
         {
             onImportEnded(context);
             return;
@@ -416,7 +419,7 @@ namespace lms::feedback::listenBrainz
         core::http::ClientGETRequestParameters request;
         request.priority = core::http::ClientRequestParameters::Priority::Low;
         request.relativeUrl = "/1/validate-token";
-        request.headers = { { "Authorization", "Token " + listenBrainzToken } };
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::optional<std::string> listenBrainzUserName{ utils::parseValidateToken(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, listenBrainzUserName = std::move(listenBrainzUserName), &context]() mutable {
@@ -449,6 +452,7 @@ namespace lms::feedback::listenBrainz
         core::http::ClientGETRequestParameters request;
         request.relativeUrl = "/1/feedback/user/" + std::string{ context.import.listenBrainzUserName } + "/get-feedback?count=0";
         request.priority = core::http::ClientRequestParameters::Priority::Low;
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             const auto feedbackCount{ parseTotalFeedbackCount(msg.body()) };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, feedbackCount, &context] {
@@ -482,8 +486,9 @@ namespace lms::feedback::listenBrainz
         assert(!context.import.listenBrainzUserName.empty());
 
         core::http::ClientGETRequestParameters request;
-        request.relativeUrl = "/1/feedback/user/" + context.import.listenBrainzUserName + "/get-feedback?offset=" + std::to_string(context.import.fetchedFeedbackCount);
+        request.relativeUrl = "/1/feedback/user/" + context.import.listenBrainzUserName + "/get-feedback?offset=" + std::to_string(context.import.fetchedFeedbackCount) + "&count=" + std::to_string(feedbackCountPerRequest);
         request.priority = core::http::ClientRequestParameters::Priority::Low;
+        request.headers = { { "Authorization", "Token " + context.import.listenBrainzToken } };
         request.onSuccessFunc = [this, &context](const Wt::Http::Message& msg) {
             std::string body{ msg.body() };
             boost::asio::post(boost::asio::bind_executor(_strand, [this, body = std::move(body), &context] {

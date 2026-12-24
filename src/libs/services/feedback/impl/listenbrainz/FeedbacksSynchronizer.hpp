@@ -89,6 +89,7 @@ namespace lms::feedback::listenBrainz
             struct ImportState
             {
                 std::optional<SyncStatus::Import::State> state; // unset until the first import
+                std::string listenBrainzToken;                  // the validated one, even if changed since
                 std::string listenBrainzUserName;               // need to be resolved first
                 std::size_t fetchedFeedbackCount{};
                 std::size_t matchedFeedbackCount{};

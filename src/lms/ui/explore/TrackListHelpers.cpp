@@ -43,6 +43,7 @@
 #include "LmsApplication.hpp"
 #include "MediaPlayer.hpp"
 #include "ModalManager.hpp"
+#include "Tooltip.hpp"
 #include "Utils.hpp"
 #include "common/Template.hpp"
 #include "explore/PlayQueueController.hpp"
@@ -115,6 +116,7 @@ namespace lms::ui::trackListHelpers
             {
                 trackInfo->bindString("genres-label", Wt::WString::trn("Lms.Explore.genre", count));
                 trackInfo->setCondition("if-has-genres", true);
+                trackInfo->setCondition("if-has-musicnn-genres", track->getGenreSource() == db::GenreSource::MusicNN);
             }
         }
 
@@ -164,6 +166,7 @@ namespace lms::ui::trackListHelpers
             LmsApp->getModalManager().dispose(trackInfoPtr);
         });
 
+        initTooltipsForWidgetTree(*trackInfo);
         LmsApp->getModalManager().show(std::move(trackInfo));
     }
 

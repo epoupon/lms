@@ -116,8 +116,13 @@ namespace lms::db
     } // namespace
 
     Language::Language(std::string_view name)
-        : _name{ core::stringUtils::utf8Truncate(name, maxNameLength) }
     {
+        setName(name);
+    }
+
+    void Language::setName(std::string_view name)
+    {
+        _name = core::stringUtils::utf8Truncate(name, maxNameLength);
         LMS_LOG_IF(DB, WARNING, name.size() > maxNameLength, "Language name too long, truncated to '" << _name << "'");
     }
 
@@ -166,13 +171,18 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Language>().where("id = ?").bind(id));
     }
 
-    std::optional<Language> Language::find(ISession& session, std::string_view name)
+    std::optional<Language> Language::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         name = core::stringUtils::utf8Truncate(name, maxNameLength);
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Language>().where("name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Language>().where("folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
+    }
+
+    void Language::update(ISession& session, const Language& language)
+    {
+        utils::updateObject<dbo::Language>(session, language);
     }
 
     std::vector<LanguageId> Language::findOrphanIds(ISession& session, std::optional<Range> range)

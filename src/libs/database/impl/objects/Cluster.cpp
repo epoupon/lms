@@ -130,11 +130,16 @@ namespace lms::db
     } // namespace
 
     Cluster::Cluster(std::string_view name)
-        : _name{ name }
     {
-        // As we use the name to uniquely identify clusters and cluster types, we must throw (and not truncate)
+        setName(name);
+    }
+
+    void Cluster::setName(std::string_view name)
+    {
+        // Truncating could give different names the same folded name, which uniquely identifies clusters within a cluster type: throw instead
         if (name.size() > maxNameLength)
             throw Exception{ "Cluster name is too long: " + std::string{ name } + "'" };
+        _name = name;
     }
 
     dbo::Cluster::Cluster(Wt::Dbo::ptr<ClusterType> type, std::string_view name)
@@ -189,14 +194,19 @@ namespace lms::db
         return utils::execRangeQuery<ClusterId>(query, range);
     }
 
-    std::optional<Cluster> Cluster::find(ISession& session, ClusterTypeId type, std::string_view name)
+    std::optional<Cluster> Cluster::findByFoldedName(ISession& session, ClusterTypeId type, std::string_view name)
     {
         checkReadTransaction(session);
 
         if (name.size() > maxNameLength)
             throw Exception{ "Requested Cluster name is too long: " + std::string{ name } + "'" };
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Cluster>>("SELECT c FROM cluster c").where("c.name = ?").bind(name).where("c.cluster_type_id = ?").bind(type));
+        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Cluster>>("SELECT c FROM cluster c").where("c.folded_name = ?").bind(core::stringUtils::foldForComparison(name)).where("c.cluster_type_id = ?").bind(type));
+    }
+
+    void Cluster::update(ISession& session, const Cluster& cluster)
+    {
+        utils::updateObject<dbo::Cluster>(session, cluster);
     }
 
     std::optional<Cluster> Cluster::find(ISession& session, ClusterId id)
@@ -230,7 +240,7 @@ namespace lms::db
     ClusterType::ClusterType(std::string_view name)
         : _name{ name }
     {
-        // As we use the name to uniquely identify clusters and cluster types, we must throw
+        // As we use the name to uniquely identify cluster types, we must throw
         if (name.size() > maxNameLength)
             throw Exception{ "ClusterType name is too long: " + std::string{ name } + "'" };
     }

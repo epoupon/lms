@@ -36,7 +36,7 @@ _LMS_ provides several ways to help you find the music you like:
 * Random, starred, most played, recently played and recently added artists, albums and tracks, all restricted by the active filters
 
 __Note__: the recommendation engine supports two modes:
-* **Audio similarity** (default): uses MusicNN embeddings. Extraction throughput depends heavily on both the number of scanner threads and the speed of your storage. Typical reported speeds range from ~1k tracks/hour on a Raspberry Pi 4 to ~25k tracks/hour on an Intel Core i5-13500.
+* **Audio similarity** (default): uses MusicNN embeddings. Extraction throughput depends heavily on both the number of scanner threads and the speed of your storage. Typical reported speeds range from ~1k tracks/hour on a Raspberry Pi 4 to ~25k tracks/hour on an Intel Core i5-13500. The same analysis can also set the genres of tracks that have none (disabled by default, see the scan settings). Audio files are not modified.
 * **Tag-based**: uses metadata tags `genre`, `mood`, `grouping`, and `language`.
 
 ## Tags
@@ -60,7 +60,7 @@ $setmulti(albumartistssort,%_albumartists_sort%)
 ### Extended artist and MusicBrainz ID support
 _LMS_ supports several non-standard tags to allow more accurate artist identification:
 * **MusicBrainz identifiers** for artist relationships: `musicbrainz_composerid`, `musicbrainz_conductorid`, `musicbrainz_lyricistid`, `musicbrainz_mixerid`, `musicbrainz_producerid`, `musicbrainz_remixerid`
-* **Sort order variants**: , `albumartistssort`, `composerssort`, `conductorssort`, `lyricistssort`, `mixerssort`, `producerssort`, `remixerssort`. Singular forms of these tags are also accepted (e.g., `conductorsort`, `lyricistsort`, etc.)
+* **Sort order variants**: `albumartistssort`, `composerssort`, `conductorssort`, `lyricistssort`, `mixerssort`, `producerssort`, `remixerssort`. Singular forms of these tags are also accepted (e.g., `conductorsort`, `lyricistsort`, etc.)
 
 ### Album track grouping
 The recommended way to group tracks within an album is to use the `musicbrainz_albumid` tag.
@@ -80,8 +80,11 @@ _LMS_ supports an Artist information folder to manage metadata and images for ar
 
 The folder must follow a structure defined by Kodi, as detailed [here](https://kodi.wiki/view/Artist_information_folder). `artist.nfo` files are used to define additional artist information such as biography, sort name, and MusicBrainz ArtistID. See the format [here](https://kodi.wiki/view/NFO_files/Artists).
 
-The canonical artist name used by _LMS_ is the one specified in the `artist.nfo` file; If an `artist.nfo` exists but does not provide a name, the name of the containing folder is used. The same goes for the sort name, when the `artist.nfo` file provides one.
-Otherwise, _LMS_ picks the artist name and sort name found in the most recent album artist tags, then in the most recent artist tags of any kind, tags matched using a MusicBrainz ArtistID first. Artists without a MusicBrainz ArtistID keep their name, as it is what identifies them.
+The artist name used by _LMS_ comes from the first of these sources:
+1. The `artist.nfo` file, or the name of its folder if the file does not provide a name
+2. The most recent album artist tags, then the most recent artist tags of any kind, using tags that have a MusicBrainz ArtistID first
+
+The sort name is chosen separately, from the first of these sources that provides one.
 
 ## Artwork
 _LMS_ scans and serves artwork in `jpg`/`jpeg`, `png`, `bmp`, `webp` and `gif` formats, both as standalone files and embedded in track tags. `webp` and `gif` images are always served at their original size: they are never resized, even when a client requests a specific size.

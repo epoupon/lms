@@ -33,6 +33,7 @@ add_library(lmsaudio STATIC
 	impl/AudioOutput.cpp
 	impl/Init.cpp
 	impl/MusicNNEmbeddingExtractorCreator.cpp
+	impl/MusicNNGenreClassifierCreator.cpp
 	impl/PcmTypes.cpp
 	impl/TagReader.cpp
 	)
@@ -94,6 +95,7 @@ endif()
 if (OnnxRuntime_FOUND)
     target_sources(lmsaudio PRIVATE
 		impl/musicnn/MusicNNEmbeddingExtractor.cpp
+		impl/musicnn/MusicNNGenreClassifier.cpp
 		impl/musicnn/MusicNNModel.cpp
     )
     target_link_libraries(lmsaudio PRIVATE PkgConfig::OnnxRuntime)

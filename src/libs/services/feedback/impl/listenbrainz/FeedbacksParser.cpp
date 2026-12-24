@@ -85,7 +85,7 @@ namespace lms::feedback::listenBrainz
         }
         catch (const Wt::WException& error)
         {
-            LOG(ERROR, "Cannot parse 'feedback' result: " << error.what());
+            LOG(ERROR, "Cannot parse 'feedback' result: " << std::string_view{ error.what() }.substr(0, 200));
             return std::nullopt;
         }
 

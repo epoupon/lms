@@ -128,7 +128,7 @@ namespace lms::db::tests
         EXPECT_EQ(Genre::getCount(session), 3);
 
         for (const std::string_view name : { "Rock", "Jazz", "Folk" })
-            Genre::destroy(session, std::array{ Genre::find(session, name)->getId() });
+            Genre::destroy(session, std::array{ Genre::findByFoldedName(session, name)->getId() });
     }
 
     TEST_F(DatabaseFixture, Transaction_writeAfterFailedCommit)

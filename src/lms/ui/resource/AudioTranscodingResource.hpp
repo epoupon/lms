@@ -33,12 +33,12 @@ namespace lms::ui
     class AudioTranscodingResource : public Wt::WResource
     {
     public:
-        ~AudioTranscodingResource();
+        ~AudioTranscodingResource() override;
 
         // Url depends on the user since settings are used in parameters
         std::string getUrl(db::TrackId trackId) const;
 
-        void handleRequest(const Wt::Http::Request& request, Wt::Http::Response& response);
+        void handleRequest(const Wt::Http::Request& request, Wt::Http::Response& response) override;
 
     private:
         void handleAbort(const Wt::Http::Request& request) override;

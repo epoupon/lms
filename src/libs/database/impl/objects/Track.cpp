@@ -100,12 +100,21 @@ namespace lms::db
             if (joinsArtists(params))
             {
                 joins.add("track_artist_link t_a_l ON t_a_l.track_id = t.id");
-                joins.add("artist a ON a.id = t_a_l.artist_id");
 
                 if (params.artist.isValid())
+                {
+                    joins.add("artist a ON a.id = t_a_l.artist_id");
                     res.combineWithAnd({ "a.id = ?", { params.artist.getValue() } });
+                }
                 if (!params.artistName.empty())
-                    res.combineWithAnd({ "a.name = ?", { params.artistName } });
+                {
+                    // The name of the artist alone is not enough: it may be another spelling than the tags if artists have been merged
+                    // - display name: what we give to scrobblers and Subsonic clients, may contain several artists ("A feat. B")
+                    // - link name: others may only use one of the artists
+                    // - artist name: may come from artist.nfo or MusicBrainz instead of the tags
+                    joins.add("artist a ON a.id = t_a_l.artist_id");
+                    res.combineWithAnd({ "(t.artist_display_name = ? OR t_a_l.artist_name = ? OR a.name = ?)", { params.artistName, params.artistName, params.artistName } });
+                }
 
                 SqlFragment linkTypes;
                 for (const TrackArtistLinkType linkType : params.trackArtistLinkTypes)
@@ -155,6 +164,18 @@ namespace lms::db
                     res.combineWithAnd({ "EXISTS (SELECT t_m_e.track_id FROM track_musicnn_embeddings t_m_e WHERE t_m_e.track_id = t.id)" });
                 else
                     res.combineWithAnd({ "NOT EXISTS (SELECT t_m_e.track_id FROM track_musicnn_embeddings t_m_e WHERE t_m_e.track_id = t.id)" });
+            }
+
+            if (!params.genreSources.empty())
+            {
+                SqlFragment genreSources;
+                for (const GenreSource genreSource : params.genreSources)
+                {
+                    if (!genreSources.isEmpty())
+                        genreSources.append(" OR ");
+                    genreSources.append("t.genre_source = ?", { static_cast<int>(genreSource) });
+                }
+                res.combineWithAnd(genreSources);
             }
 
             if (params.lastTrackId.isValid())

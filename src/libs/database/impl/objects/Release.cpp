@@ -136,7 +136,7 @@ namespace lms::db
             {
                 joins.add("release_release_type r_r_t ON r_r_t.release_id = r.id");
                 joins.add("release_type r_t ON r_t.id = r_r_t.release_type_id");
-                res.combineWithAnd({ "r_t.name = ?", { params.releaseType } });
+                res.combineWithAnd({ "r_t.folded_name = ?", { core::stringUtils::foldForComparison(params.releaseType) } });
             }
 
             if (!params.name.empty())
@@ -348,11 +348,16 @@ namespace lms::db
     }
 
     Label::Label(std::string_view name)
-        : _name{ name }
     {
-        // As we use the name to uniquely identify this label, we must throw (and not truncate)
+        setName(name);
+    }
+
+    void Label::setName(std::string_view name)
+    {
+        // Truncating could give different names the same folded name, which uniquely identifies labels: throw instead
         if (name.size() > _maxNameLength)
             throw Exception{ "Label name is too long: '" + std::string{ name } + "'" };
+        _name = name;
     }
 
     void dbo::Label::updateFoldedNames()
@@ -387,14 +392,19 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Label>>("SELECT l from label l").where("l.id = ?").bind(id));
     }
 
-    std::optional<Label> Label::find(ISession& session, std::string_view name)
+    std::optional<Label> Label::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         if (name.size() > _maxNameLength)
             throw Exception{ "Label name is too long: '" + std::string{ name } + "'" };
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Label>>("SELECT l from label l").where("l.name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::Label>>("SELECT l from label l").where("l.folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
+    }
+
+    void Label::update(ISession& session, const Label& label)
+    {
+        utils::updateObject<dbo::Label>(session, label);
     }
 
     void Label::find(ISession& session, LabelSortMethod sortMethod, const std::function<void(const Label& label)>& func)
@@ -417,7 +427,8 @@ namespace lms::db
     {
         checkReadTransaction(session);
 
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::Label>>("SELECT l FROM label l").join("release_label r_l ON r_l.label_id = l.id").where("r_l.release_id = ?").bind(release) };
+        // Keep the tag order
+        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::Label>>("SELECT l FROM label l").join("release_label r_l ON r_l.label_id = l.id").where("r_l.release_id = ?").bind(release).orderBy("r_l.rowid") };
         utils::forEachQueryObject(query, func);
     }
 
@@ -431,11 +442,16 @@ namespace lms::db
     }
 
     ReleaseType::ReleaseType(std::string_view name)
-        : _name{ name }
     {
-        // As we use the name to uniquely identify release types, we must throw (and not truncate)
+        setName(name);
+    }
+
+    void ReleaseType::setName(std::string_view name)
+    {
+        // Truncating could give different names the same folded name, which uniquely identifies release types: throw instead
         if (name.size() > _maxNameLength)
             throw Exception{ "ReleaseType is too long: '" + std::string{ name } + "'" };
+        _name = name;
     }
 
     void dbo::ReleaseType::updateFoldedNames()
@@ -470,14 +486,19 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseType>>("SELECT r_t from release_type r_t").where("r_t.id = ?").bind(id));
     }
 
-    std::optional<ReleaseType> ReleaseType::find(ISession& session, std::string_view name)
+    std::optional<ReleaseType> ReleaseType::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         if (name.size() > _maxNameLength)
             throw Exception{ "ReleaseType is too long: '" + std::string{ name } + "'" };
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseType>>("SELECT r_t from release_type r_t").where("r_t.name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseType>>("SELECT r_t from release_type r_t").where("r_t.folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
+    }
+
+    void ReleaseType::update(ISession& session, const ReleaseType& releaseType)
+    {
+        utils::updateObject<dbo::ReleaseType>(session, releaseType);
     }
 
     void ReleaseType::find(ISession& session, ReleaseTypeSortMethod sortMethod, const std::function<void(const ReleaseType& releaseType)>& func)
@@ -500,7 +521,8 @@ namespace lms::db
     {
         checkReadTransaction(session);
 
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseType>>("SELECT r_t FROM release_type r_t").join("release_release_type r_r_t ON r_r_t.release_type_id = r_t.id").where("r_r_t.release_id = ?").bind(release) };
+        // Keep the tag order: the first release type is the primary one
+        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseType>>("SELECT r_t FROM release_type r_t").join("release_release_type r_r_t ON r_r_t.release_type_id = r_t.id").where("r_r_t.release_id = ?").bind(release).orderBy("r_r_t.rowid") };
         utils::forEachQueryObject(query, func);
     }
 
@@ -858,6 +880,8 @@ namespace lms::db
     void Release::addLabel(ISession& session, ReleaseId id, LabelId labelId)
     {
         utils::modifyObject<dbo::Release>(session, id)._labels.insert(getDboSession(session)->loadLazy<dbo::Label>(labelId.getValue()));
+        // Wt does not keep the order of pending links: write them one by one
+        getDboSession(session)->flush();
     }
 
     void Release::addCountry(ISession& session, ReleaseId id, CountryId countryId)
@@ -868,5 +892,7 @@ namespace lms::db
     void Release::addReleaseType(ISession& session, ReleaseId id, ReleaseTypeId releaseTypeId)
     {
         utils::modifyObject<dbo::Release>(session, id)._releaseTypes.insert(getDboSession(session)->loadLazy<dbo::ReleaseType>(releaseTypeId.getValue()));
+        // Wt does not keep the order of pending links: write them one by one
+        getDboSession(session)->flush();
     }
 } // namespace lms::db

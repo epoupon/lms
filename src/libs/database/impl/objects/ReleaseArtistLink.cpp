@@ -30,6 +30,7 @@
 #include "ReleaseDbo.hpp"
 #include "Session.hpp"
 #include "Utils.hpp"
+#include "objects/detail/ArtistUtils.hpp"
 #include "traits/IdTypeTraits.hpp"
 
 LMS_DB_INSTANTIATE_OBJECT(lms::db::ReleaseArtistLink)
@@ -83,39 +84,20 @@ namespace lms::db
         utils::forEachQueryObject(query, func);
     }
 
-    void ReleaseArtistLink::findArtistNameNoLongerMatch(ISession& session, std::optional<Range> range, const std::function<void(const ReleaseArtistLink&)>& func)
+    void ReleaseArtistLink::findWithOutdatedArtist(ISession& session, ReleaseArtistLinkId& lastRetrievedId, std::size_t count, const ArtistMergeOptions& mergeOptions, const std::function<void(const ReleaseArtistLink&)>& func)
     {
         checkReadTransaction(session);
 
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseArtistLink>>("SELECT r_a_l from release_artist_link r_a_l") };
-        query.join("artist a ON r_a_l.artist_id = a.id");
+        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseArtistLink>>("SELECT r_a_l FROM release_artist_link r_a_l") };
         query.where("r_a_l.artist_mbid_matched = FALSE");
-        query.where("r_a_l.artist_name <> a.name");
+        query.where("r_a_l.artist_id IS NOT " + detail::createMergeTargetIdExpr("r_a_l.artist_name", "r_a_l.folded_artist_name", mergeOptions));
+        query.where("r_a_l.id > ?").bind(lastRetrievedId);
+        query.orderBy("r_a_l.id").limit(static_cast<int>(count));
 
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
-    }
-
-    void ReleaseArtistLink::findWithArtistNameAmbiguity(ISession& session, std::optional<Range> range, bool allowArtistMBIDFallback, const std::function<void(const ReleaseArtistLink&)>& func)
-    {
-        checkReadTransaction(session);
-
-        auto query{ getDboSession(session)->query<Wt::Dbo::ptr<dbo::ReleaseArtistLink>>("SELECT r_a_l from release_artist_link r_a_l") };
-        query.join("artist a ON r_a_l.artist_id = a.id");
-        query.where("r_a_l.artist_mbid_matched = FALSE");
-        if (!allowArtistMBIDFallback)
-        {
-            query.where("a.mbid IS NOT NULL");
-        }
-        else
-        {
-            query.where(R"(
-                (a.mbid IS NOT NULL AND EXISTS (SELECT 1 FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL AND a2.mbid <> a.mbid))
-                OR (a.mbid IS NULL AND (SELECT COUNT(*) FROM artist a2 WHERE a2.name = a.name AND a2.mbid IS NOT NULL) = 1))");
-        }
-
-        utils::applyRange(query, range);
-        utils::forEachQueryObject(query, func);
+        utils::forEachQueryObject(query, [&](const ReleaseArtistLink& object) {
+            func(object);
+            lastRetrievedId = object.getId();
+        });
     }
 
     void ReleaseArtistLink::setArtistName(std::string_view artistName)
@@ -137,5 +119,10 @@ namespace lms::db
     void dbo::ReleaseArtistLink::applyIds()
     {
         setRelation(*session(), _artist, _artistId);
+    }
+
+    void dbo::ReleaseArtistLink::updateFoldedNames()
+    {
+        _foldedArtistName = core::stringUtils::foldForComparison(_artistName);
     }
 } // namespace lms::db

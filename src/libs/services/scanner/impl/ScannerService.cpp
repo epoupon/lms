@@ -54,6 +54,7 @@
 #include "steps/ScanStepComputeGenreStats.hpp"
 #include "steps/ScanStepExtractMusicNNEmbeddings.hpp"
 #include "steps/ScanStepOptimize.hpp"
+#include "steps/ScanStepRefreshMusicNNGenres.hpp"
 #include "steps/ScanStepRemoveOrphanedDbEntries.hpp"
 #include "steps/ScanStepScanFiles.hpp"
 #include "steps/ScanStepUpdateLibraryFields.hpp"
@@ -125,12 +126,13 @@ namespace lms::scanner
             settings->artistsToNotSplit = scanSettings->getArtistsToNotSplit();
 
             settings->skipSingleReleasePlayLists = scanSettings->getSkipSingleReleasePlayLists();
-            settings->allowArtistMBIDFallback = scanSettings->getAllowMBIDArtistMerge();
+            settings->artistMergeOptions = { .allowMBIDArtistMerge = scanSettings->getAllowMBIDArtistMerge(), .allowFoldedArtistNameMerge = scanSettings->getAllowFoldedArtistNameMerge() };
             settings->artistImageFallbackToRelease = scanSettings->getArtistImageFallbackToRelease();
 
             settings->extractMusicNNEmbeddings = scanSettings->getRecommendationEngineType() == db::RecommendationEngineType::AudioSimilarity;
             settings->musicnnModelPath = core::Service<core::IConfig>::get()->getPath("musicnn-model-path", "/usr/share/lms/models/MSD_musicnn_embedding.onnx");
-            settings->musicnnMaxPatchCountPerTrack = core::Service<core::IConfig>::get()->getULong("musicnn-max-patch-count-per-track", 20);
+            settings->musicnnMaxPatchCountPerTrack = core::Service<core::IConfig>::get()->getULong("musicnn-max-patch-count-per-track", 15);
+            settings->audioAnalysisGenreMode = settings->extractMusicNNEmbeddings ? scanSettings->getAudioAnalysisGenreMode() : db::AudioAnalysisGenreMode::Disabled;
 
             // TODO, store this in DB + expose in UI
             settings->skipDuplicateTrackMBID = core::Service<core::IConfig>::get()->getBool("scanner-skip-duplicate-mbid", false);
@@ -146,7 +148,8 @@ namespace lms::scanner
             if (!scanSettings)
                 scanSettings = ScanSettings::create(session, name);
 
-            scanSettings->setAllowMBIDArtistMerge(settings.allowArtistMBIDFallback);
+            scanSettings->setAllowMBIDArtistMerge(settings.artistMergeOptions.allowMBIDArtistMerge);
+            scanSettings->setAllowFoldedArtistNameMerge(settings.artistMergeOptions.allowFoldedArtistNameMerge);
             scanSettings->setSkipSingleReleasePlayLists(settings.skipSingleReleasePlayLists);
             ScanSettings::update(session, *scanSettings);
             // TODO add more fields
@@ -535,9 +538,10 @@ namespace lms::scanner
         _scanSteps.emplace_back(std::make_unique<ScanStepComputeGenreStats>(params));
         _scanSteps.emplace_back(std::make_unique<ScanStepCheckForDuplicatedFiles>(params));
 
-        // Audio extraction scan step must be last as it is the most long running
+        // Audio extraction scan step must come after all the steps that do not rely on it, as it is the most long running
         if (_settings.extractMusicNNEmbeddings)
             _scanSteps.emplace_back(std::make_unique<ScanStepExtractMusicNNEmbeddings>(params));
+        _scanSteps.emplace_back(std::make_unique<ScanStepRefreshMusicNNGenres>(params)); // must come after ScanStepExtractMusicNNEmbeddings (because it relies on the embeddings)
     }
 
     void ScannerService::notifyInProgress(const ScanStepStats& stepStats)

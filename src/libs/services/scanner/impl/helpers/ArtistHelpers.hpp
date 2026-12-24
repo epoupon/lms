@@ -21,9 +21,8 @@
 
 #include <iosfwd>
 
-#include "core/TaggedType.hpp"
-
 #include "database/objects/Artist.hpp"
+#include "database/objects/Types.hpp"
 
 namespace lms::scanner
 {
@@ -34,10 +33,8 @@ namespace lms::scanner
 
 namespace lms::scanner::helpers
 {
-    using AllowFallbackOnMBIDEntry = core::TaggedBool<struct AllowFallbackOnMBIDEntryTag>;
-
-    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries);
-    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries);
-    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, AllowFallbackOnMBIDEntry allowFallbackOnMBIDEntries);
+    db::Artist getOrCreateArtistByMBID(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
+    db::Artist getOrCreateArtistByName(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
+    db::Artist getOrCreateArtist(db::ISession& session, const Artist& artistInfo, const db::ArtistMergeOptions& mergeOptions);
 
 } // namespace lms::scanner::helpers

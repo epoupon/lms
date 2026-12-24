@@ -24,14 +24,11 @@
 
 namespace lms::audio::features
 {
-    float freqToMel(float freq);
-    float melToFreq(float mel);
-
     struct MelFilterBank
     {
         struct Filter
         {
-            std::vector<float> weights; // normalized so that the sum of weights equals 1.0
+            std::vector<float> weights; // normalized so that the filter has a unit area (in Hz)
             std::size_t leftBinIndex;   // index of the leftmost FFT bin covered by the filter
         };
 
@@ -49,7 +46,7 @@ namespace lms::audio::features
         const std::size_t _binCount;
     };
 
-    // Each filter covers a range of FFT bins and is normalized so that the sum of its weights equals 1.0
+    // Same filters as librosa.filters.mel with its default settings (Slaney mel scale and normalization)
     // Each filter stores only its non-zero triangular region (sparse representation)
     // fMin/fMax: frequency range in Hz. Defaults (0.f, 0.f) span from 0 to Nyquist.
     MelFilterBank computeMelFilterBank(size_t nfft, size_t sampleRate, size_t filterCount, float fMin = 0.F, float fMax = 0.F);

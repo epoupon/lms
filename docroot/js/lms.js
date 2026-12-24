@@ -79,6 +79,8 @@ const LMS = {
 	setupScrollButtons(row, buttons) {
 		const [prev, next] = buttons.querySelectorAll("button");
 		const update = () => {
+			// Not d-none: the header must keep its height
+			buttons.classList.toggle("invisible", row.scrollWidth <= row.clientWidth + 1);
 			prev.disabled = row.scrollLeft <= 0;
 			next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
 		};

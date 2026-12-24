@@ -116,8 +116,13 @@ namespace lms::db
     } // namespace
 
     Grouping::Grouping(std::string_view name)
-        : _name{ core::stringUtils::utf8Truncate(name, maxNameLength) }
     {
+        setName(name);
+    }
+
+    void Grouping::setName(std::string_view name)
+    {
+        _name = core::stringUtils::utf8Truncate(name, maxNameLength);
         LMS_LOG_IF(DB, WARNING, name.size() > maxNameLength, "Grouping name too long, truncated to '" << _name << "'");
     }
 
@@ -166,13 +171,18 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Grouping>().where("id = ?").bind(id));
     }
 
-    std::optional<Grouping> Grouping::find(ISession& session, std::string_view name)
+    std::optional<Grouping> Grouping::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         name = core::stringUtils::utf8Truncate(name, maxNameLength);
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Grouping>().where("name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Grouping>().where("folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
+    }
+
+    void Grouping::update(ISession& session, const Grouping& grouping)
+    {
+        utils::updateObject<dbo::Grouping>(session, grouping);
     }
 
     std::vector<GroupingId> Grouping::findOrphanIds(ISession& session, std::optional<Range> range)

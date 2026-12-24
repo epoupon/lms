@@ -1,4 +1,4 @@
-FROM	alpine:3.24.3 AS build
+FROM	alpine:3.25.1 AS build
 
 WORKDIR	/tmp/workdir
 
@@ -147,7 +147,7 @@ RUN \
 	rm -rf /tmp/fakeroot/share/Wt/resources/themes
 
 ## Release Stage
-FROM		alpine:3.24.3 AS release
+FROM		alpine:3.25.1 AS release
 LABEL		maintainer="Emeric Poupon <itmfr@yahoo.fr>"
 
 ARG	RUNTIME_PACKAGES=" \

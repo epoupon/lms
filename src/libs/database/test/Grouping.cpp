@@ -49,10 +49,10 @@ namespace lms::db::tests
         {
             auto transaction{ session.createReadTransaction() };
 
-            EXPECT_TRUE(Grouping::find(session, "Live"));
-            EXPECT_FALSE(Grouping::find(session, "live"));
-            EXPECT_FALSE(Grouping::find(session, ""));
-            EXPECT_FALSE(Grouping::find(session, "Liv"));
+            EXPECT_TRUE(Grouping::findByFoldedName(session, "Live"));
+            EXPECT_TRUE(Grouping::findByFoldedName(session, "live"));
+            EXPECT_FALSE(Grouping::findByFoldedName(session, ""));
+            EXPECT_FALSE(Grouping::findByFoldedName(session, "Liv"));
         }
     }
 

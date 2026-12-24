@@ -87,7 +87,7 @@ namespace lms::api::subsonic
                 // Mandatory param
                 const std::string genre{ getMandatoryParameterAs<std::string>(context.getParameters(), "genre") };
 
-                if (const std::optional<Genre> genreObj{ Genre::find(context.getDbSession(), genre) })
+                if (const std::optional<Genre> genreObj{ Genre::findByFoldedName(context.getDbSession(), genre) })
                 {
                     FilterExpr filter{ FilterExpr::equal(genreObj->getId()) };
                     if (mediaLibraryId.isValid())
@@ -296,7 +296,7 @@ namespace lms::api::subsonic
 
         auto transaction{ context.getDbSession().createReadTransaction() };
 
-        const std::optional<Genre> genreObj{ Genre::find(context.getDbSession(), genre) };
+        const std::optional<Genre> genreObj{ Genre::findByFoldedName(context.getDbSession(), genre) };
         if (!genreObj)
             throw RequestedDataNotFoundError{};
 

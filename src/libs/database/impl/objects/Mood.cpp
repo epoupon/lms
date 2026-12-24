@@ -116,8 +116,13 @@ namespace lms::db
     } // namespace
 
     Mood::Mood(std::string_view name)
-        : _name{ core::stringUtils::utf8Truncate(name, maxNameLength) }
     {
+        setName(name);
+    }
+
+    void Mood::setName(std::string_view name)
+    {
+        _name = core::stringUtils::utf8Truncate(name, maxNameLength);
         LMS_LOG_IF(DB, WARNING, name.size() > maxNameLength, "Mood name too long, truncated to '" << _name << "'");
     }
 
@@ -166,13 +171,18 @@ namespace lms::db
         return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Mood>().where("id = ?").bind(id));
     }
 
-    std::optional<Mood> Mood::find(ISession& session, std::string_view name)
+    std::optional<Mood> Mood::findByFoldedName(ISession& session, std::string_view name)
     {
         checkReadTransaction(session);
 
         name = core::stringUtils::utf8Truncate(name, maxNameLength);
 
-        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Mood>().where("name = ?").bind(name));
+        return utils::fetchQuerySingleObject(getDboSession(session)->find<dbo::Mood>().where("folded_name = ?").bind(core::stringUtils::foldForComparison(name)));
+    }
+
+    void Mood::update(ISession& session, const Mood& mood)
+    {
+        utils::updateObject<dbo::Mood>(session, mood);
     }
 
     std::vector<MoodId> Mood::findOrphanIds(ISession& session, std::optional<Range> range)

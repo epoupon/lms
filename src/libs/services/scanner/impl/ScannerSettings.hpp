@@ -26,6 +26,7 @@
 #include <Wt/WDateTime.h>
 
 #include "database/objects/ScanSettings.hpp"
+#include "database/objects/Types.hpp"
 
 #include "MediaLibraryInfo.hpp"
 
@@ -43,11 +44,12 @@ namespace lms::scanner
         std::vector<std::string> artistsToNotSplit;
         std::vector<std::string> defaultTagDelimiters;
         bool skipSingleReleasePlayLists{};
-        bool allowArtistMBIDFallback{ true };
+        db::ArtistMergeOptions artistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true };
         bool artistImageFallbackToRelease{};
         bool extractMusicNNEmbeddings{};
         std::filesystem::path musicnnModelPath;
         std::size_t musicnnMaxPatchCountPerTrack{};
+        db::AudioAnalysisGenreMode audioAnalysisGenreMode{ db::AudioAnalysisGenreMode::Disabled };
 
         std::vector<MediaLibraryInfo> mediaLibraries;
 

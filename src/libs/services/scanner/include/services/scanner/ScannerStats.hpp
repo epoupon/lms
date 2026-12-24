@@ -58,6 +58,7 @@ namespace lms::scanner
         ExtractMusicNNEmbeddings,
         Optimize,
         ReconciliateArtists,
+        RefreshMusicNNGenres,
         ReloadRecommendationEngine,
         RemoveOrphanedDbEntries,
         ScanFiles,

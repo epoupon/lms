@@ -94,10 +94,10 @@ namespace lms::db::tests
         {
             auto transaction{ session.createReadTransaction() };
 
-            EXPECT_TRUE(Genre::find(session, "Jazz"));
-            EXPECT_FALSE(Genre::find(session, "jazz"));
-            EXPECT_FALSE(Genre::find(session, ""));
-            EXPECT_FALSE(Genre::find(session, "Jaz"));
+            EXPECT_TRUE(Genre::findByFoldedName(session, "Jazz"));
+            EXPECT_TRUE(Genre::findByFoldedName(session, "jazz"));
+            EXPECT_FALSE(Genre::findByFoldedName(session, ""));
+            EXPECT_FALSE(Genre::findByFoldedName(session, "Jaz"));
         }
     }
 

@@ -58,4 +58,39 @@ namespace lms::db::tests
             EXPECT_EQ(links[0].getArtistId(), artist.getId());
         }
     }
+
+    TEST_F(DatabaseFixture, ReleaseArtistLink_findWithOutdatedArtist)
+    {
+        ScopedRelease release{ session, "MyRelease" };
+        ScopedArtist artist1{ session, "MyArtist" };
+        ScopedArtist artist2{ session, "MYARTIST" };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            ReleaseArtistLink link{ ReleaseArtistLink::create(session, release.getId(), artist2.getId(), false) };
+            link.setArtistName("MYARTIST");
+            ReleaseArtistLink::update(session, link);
+        }
+
+        const auto isOutdated{ [&](const ArtistMergeOptions& mergeOptions) {
+            auto transaction{ session.createReadTransaction() };
+
+            ReleaseArtistLinkId lastRetrievedId;
+            bool found{};
+            ReleaseArtistLink::findWithOutdatedArtist(session, lastRetrievedId, 1, mergeOptions, [&](const ReleaseArtistLink&) { found = true; });
+            return found;
+        } };
+
+        EXPECT_FALSE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true }));
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            Artist updatedArtist{ *artist2.get() };
+            updatedArtist.setName("Other Artist");
+            Artist::update(session, updatedArtist);
+        }
+
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
+    }
 } // namespace lms::db::tests

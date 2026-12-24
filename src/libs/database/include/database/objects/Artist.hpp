@@ -137,6 +137,7 @@ namespace lms::db
         static std::vector<ArtistId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt); // No track related
         static bool exists(ISession& session, ArtistId id);
         static void findNameUpdates(ISession& session, const std::function<void(const Artist& artist, std::string_view newName, std::string_view newSortName)>& func);
+        static std::optional<Artist> findMergeTarget(ISession& session, std::string_view name, const ArtistMergeOptions& mergeOptions); // artist the scanner attaches a name without MBID to
 
         // Updates
         static void update(ISession& session, const Artist& artist);

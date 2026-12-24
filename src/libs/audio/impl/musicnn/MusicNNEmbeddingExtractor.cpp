@@ -44,15 +44,10 @@ namespace lms::audio::musicnn
         }
 
         // We want something like this:
-        // gap patch(0) gap patch(1) gap patch(maxPatchCount) gap
-        std::size_t computePatchGap(std::size_t totalFrameCount, std::size_t patchFrameCount, std::size_t maxPatchCount)
+        // gap patch(0) gap patch(1) gap ... patch(patchCount - 1) gap
+        std::size_t computePatchGap(std::size_t totalFrameCount, std::size_t patchFrameCount, std::size_t patchCount)
         {
-            assert(maxPatchCount > 0);
-            assert(patchFrameCount > 0);
-
-            const std::size_t patchCount{ std::min(maxPatchCount, totalFrameCount / patchFrameCount) };
-            if (patchCount == 0)
-                return 0;
+            assert(patchCount * patchFrameCount <= totalFrameCount);
 
             return (totalFrameCount - patchCount * patchFrameCount) / (patchCount + 1);
         }
@@ -119,12 +114,12 @@ namespace lms::audio::musicnn
         std::array<math::StatsAccumulator<float>, decltype(_model)::outputSize> embeddingAccumulators;
         ExtractionResult result;
         const std::size_t estimatedFrameCount{ frameDecoder->getEstimatedFrameCount() };
-
-        // Fallback: use a gap of two patch lengths if the frame count is unknown
-        const std::size_t patchGapFrameCount{ estimatedFrameCount ? computePatchGap(frameDecoder->getEstimatedFrameCount(), patchFrameCount, _maxPatchCount) : (2 * patchFrameCount) };
+        const std::size_t patchCount{ std::min(_maxPatchCount, estimatedFrameCount / patchFrameCount) };
+        const std::size_t patchGapFrameCount{ computePatchGap(estimatedFrameCount, patchFrameCount, patchCount) };
         const auto patchAccumulator{ std::make_unique<PatchAccumulator>() };
 
-        while (true)
+        // Only the planned patches: some demuxers still return audio after a seek past the end of the stream
+        for (std::size_t patchIndex{}; patchIndex < patchCount; ++patchIndex)
         {
             patchAccumulator->reset();
 

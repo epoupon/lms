@@ -19,6 +19,7 @@
 
 #include "AudioFileScanOperation.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -27,6 +28,7 @@
 #include "core/ITraceLogger.hpp"
 #include "core/PartialDateTime.hpp"
 #include "core/Path.hpp"
+#include "core/String.hpp"
 #include "core/XxHash3.hpp"
 
 #include "audio/Exception.hpp"
@@ -72,11 +74,11 @@ namespace lms::scanner
 {
     namespace
     {
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::string_view role, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             for (const Artist& artist : artists)
             {
-                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, allowArtistMBIDFallback) };
+                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, artistMergeOptions) };
 
                 const bool matchedUsingMbid{ artist.mbid.has_value() && dbArtist.getMBID() == artist.mbid };
                 db::TrackArtistLink link{ db::TrackArtistLink::create(session, track, dbArtist.getId(), linkType, role, matchedUsingMbid) };
@@ -87,17 +89,17 @@ namespace lms::scanner
             }
         }
 
-        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createTrackArtistLinks(db::ISession& session, db::TrackId track, db::TrackArtistLinkType linkType, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             constexpr std::string_view noRole{};
-            createTrackArtistLinks(session, track, linkType, noRole, artists, allowArtistMBIDFallback);
+            createTrackArtistLinks(session, track, linkType, noRole, artists, artistMergeOptions);
         }
 
-        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, helpers::AllowFallbackOnMBIDEntry allowArtistMBIDFallback)
+        void createReleaseArtistLinks(db::ISession& session, db::ReleaseId releaseId, std::span<const Artist> artists, const db::ArtistMergeOptions& artistMergeOptions)
         {
             for (const Artist& artist : artists)
             {
-                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, allowArtistMBIDFallback) };
+                const db::Artist dbArtist{ helpers::getOrCreateArtist(session, artist, artistMergeOptions) };
 
                 const bool matchedUsingMbid{ artist.mbid.has_value() && dbArtist.getMBID() == artist.mbid };
                 db::ReleaseArtistLink link{ db::ReleaseArtistLink::create(session, releaseId, dbArtist.getId(), matchedUsingMbid) };
@@ -108,12 +110,58 @@ namespace lms::scanner
             }
         }
 
-        db::ReleaseType getOrCreateReleaseType(db::ISession& session, std::string_view name)
+        // Several spellings of a name in the same file are stored as a single object: keep the first one, and keep sorting as it was
+        std::vector<std::string_view> removeFoldedDuplicates(std::span<const std::string> names)
         {
-            if (std::optional<db::ReleaseType> releaseType{ db::ReleaseType::find(session, name) })
-                return *releaseType;
+            std::vector<std::string_view> uniqueNames;
+            std::vector<std::string> foldedNames;
+            for (const std::string& name : names)
+            {
+                std::string foldedName{ core::stringUtils::foldForComparison(name) };
+                if (std::ranges::find(foldedNames, foldedName) != std::cend(foldedNames))
+                    continue;
 
-            return db::ReleaseType::create(session, name);
+                foldedNames.push_back(std::move(foldedName));
+                uniqueNames.push_back(name);
+            }
+
+            return uniqueNames;
+        }
+
+        // Objects are found using their folded name: the latest scanned spelling wins, so that fixing the tags also fixes the stored name
+        template<typename Object>
+        void updateName(db::ISession& session, Object& object, std::string_view name, core::LiteralString objectType)
+        {
+            if (object.getName() == name)
+                return;
+
+            const std::string previousName{ object.getName() };
+            object.setName(name);
+            // may be equal if the name was truncated
+            if (object.getName() == previousName)
+                return;
+
+            LMS_LOG(DBUPDATER, DEBUG, "Updating " << objectType << " name from '" << previousName << "' to '" << object.getName() << "'");
+            Object::update(session, object);
+        }
+
+        template<typename Object>
+        std::vector<typename Object::IdType> getOrCreateByNames(db::ISession& session, std::span<const std::string> names, core::LiteralString objectType)
+        {
+            std::vector<typename Object::IdType> ids;
+            ids.reserve(names.size());
+            for (std::string_view name : removeFoldedDuplicates(names))
+            {
+                std::optional<Object> object{ Object::findByFoldedName(session, name) };
+                if (!object)
+                    object = Object::create(session, name);
+                else
+                    updateName(session, *object, name, objectType);
+
+                ids.push_back(object->getId());
+            }
+
+            return ids;
         }
 
         db::Country getOrCreateCountry(db::ISession& session, std::string_view name)
@@ -122,14 +170,6 @@ namespace lms::scanner
                 return *country;
 
             return db::Country::create(session, name);
-        }
-
-        db::Label getOrCreateLabel(db::ISession& session, std::string_view name)
-        {
-            if (std::optional<db::Label> label{ db::Label::find(session, name) })
-                return *label;
-
-            return db::Label::create(session, name);
         }
 
         std::vector<std::string> getLabelNames(db::ISession& session, db::ReleaseId releaseId)
@@ -152,14 +192,30 @@ namespace lms::scanner
             return names;
         }
 
-        std::vector<std::string> getReleaseTypeNames(db::ISession& session, db::ReleaseId releaseId)
+        std::vector<db::LabelId> getLabelIds(db::ISession& session, db::ReleaseId releaseId)
         {
-            std::vector<std::string> names;
-            db::ReleaseType::find(session, releaseId, [&](const db::ReleaseType& releaseType) {
-                names.emplace_back(releaseType.getName());
+            std::vector<db::LabelId> ids;
+            db::Label::find(session, releaseId, [&](const db::Label& label) {
+                ids.push_back(label.getId());
             });
 
-            return names;
+            return ids;
+        }
+
+        std::vector<db::ReleaseTypeId> getReleaseTypeIds(db::ISession& session, db::ReleaseId releaseId)
+        {
+            std::vector<db::ReleaseTypeId> ids;
+            db::ReleaseType::find(session, releaseId, [&](const db::ReleaseType& releaseType) {
+                ids.push_back(releaseType.getId());
+            });
+
+            return ids;
+        }
+
+        // The stored spelling may come from another file
+        bool areSameFoldedNames(std::span<const std::string> dbNames, std::span<const std::string_view> uniqueNames)
+        {
+            return std::ranges::equal(dbNames, uniqueNames, {}, core::stringUtils::foldForComparison, core::stringUtils::foldForComparison);
         }
 
         bool needUpdateReleaseArtists(db::ISession& session, db::ReleaseId releaseId, const Release& release)
@@ -205,7 +261,7 @@ namespace lms::scanner
             return false;
         }
 
-        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, helpers::AllowFallbackOnMBIDEntry allowFallback)
+        void updateReleaseIfNeeded(db::ISession& session, db::Release dbRelease, const Release& release, const db::ArtistMergeOptions& artistMergeOptions)
         {
             bool changed{};
             if (dbRelease.getName() != release.name)
@@ -252,11 +308,13 @@ namespace lms::scanner
                 db::Release::update(session, dbRelease);
 
             const db::ReleaseId releaseId{ dbRelease.getId() };
-            if (getReleaseTypeNames(session, releaseId) != release.releaseTypes)
+
+            const std::vector<db::ReleaseTypeId> releaseTypeIds{ getOrCreateByNames<db::ReleaseType>(session, release.releaseTypes, "release type") };
+            if (getReleaseTypeIds(session, releaseId) != releaseTypeIds)
             {
                 db::Release::clearReleaseTypes(session, releaseId);
-                for (std::string_view releaseType : release.releaseTypes)
-                    db::Release::addReleaseType(session, releaseId, getOrCreateReleaseType(session, releaseType).getId());
+                for (const db::ReleaseTypeId releaseTypeId : releaseTypeIds)
+                    db::Release::addReleaseType(session, releaseId, releaseTypeId);
             }
             if (getCountryNames(session, releaseId) != release.countries)
             {
@@ -264,16 +322,17 @@ namespace lms::scanner
                 for (std::string_view country : release.countries)
                     db::Release::addCountry(session, releaseId, getOrCreateCountry(session, country).getId());
             }
-            if (getLabelNames(session, releaseId) != release.labels)
+            const std::vector<db::LabelId> labelIds{ getOrCreateByNames<db::Label>(session, release.labels, "label") };
+            if (getLabelIds(session, releaseId) != labelIds)
             {
                 db::Release::clearLabels(session, releaseId);
-                for (std::string_view label : release.labels)
-                    db::Release::addLabel(session, releaseId, getOrCreateLabel(session, label).getId());
+                for (const db::LabelId labelId : labelIds)
+                    db::Release::addLabel(session, releaseId, labelId);
             }
             if (needUpdateReleaseArtists(session, releaseId, release))
             {
                 db::Release::clearArtistLinks(session, releaseId);
-                createReleaseArtistLinks(session, releaseId, release.artists, allowFallback);
+                createReleaseArtistLinks(session, releaseId, release.artists, artistMergeOptions);
             }
         }
 
@@ -284,11 +343,11 @@ namespace lms::scanner
             return dbCandidateRelease.getName() == release.name
                 && dbCandidateRelease.getTotalDisc() == release.mediumCount
                 && dbCandidateRelease.isCompilation() == release.isCompilation
-                && getLabelNames(session, dbCandidateRelease.getId()) == release.labels
+                && areSameFoldedNames(getLabelNames(session, dbCandidateRelease.getId()), removeFoldedDuplicates(release.labels))
                 && dbCandidateRelease.getBarcode() == release.barcode;
         }
 
-        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, helpers::AllowFallbackOnMBIDEntry allowFallback)
+        db::ReleaseId getOrCreateRelease(db::ISession& session, const Release& release, const db::Directory& currentDirectory, const db::ArtistMergeOptions& artistMergeOptions)
         {
             std::optional<db::Release> dbRelease;
 
@@ -355,7 +414,7 @@ namespace lms::scanner
             if (!dbRelease)
                 dbRelease = db::Release::create(session, release.name);
 
-            updateReleaseIfNeeded(session, *dbRelease, release, allowFallback);
+            updateReleaseIfNeeded(session, *dbRelease, release, artistMergeOptions);
             return dbRelease->getId();
         }
 
@@ -398,62 +457,6 @@ namespace lms::scanner
             return dbMedium->getId();
         }
 
-        std::vector<db::GenreId> getOrCreateGenres(db::ISession& session, std::span<const std::string> names)
-        {
-            std::vector<db::GenreId> genres;
-            genres.reserve(names.size());
-            for (const std::string& name : names)
-            {
-                std::optional<db::Genre> genre{ db::Genre::find(session, name) };
-                if (!genre)
-                    genre = db::Genre::create(session, name);
-                genres.push_back(genre->getId());
-            }
-            return genres;
-        }
-
-        std::vector<db::GroupingId> getOrCreateGroupings(db::ISession& session, std::span<const std::string> names)
-        {
-            std::vector<db::GroupingId> groupings;
-            groupings.reserve(names.size());
-            for (const std::string& name : names)
-            {
-                std::optional<db::Grouping> grouping{ db::Grouping::find(session, name) };
-                if (!grouping)
-                    grouping = db::Grouping::create(session, name);
-                groupings.push_back(grouping->getId());
-            }
-            return groupings;
-        }
-
-        std::vector<db::LanguageId> getOrCreateLanguages(db::ISession& session, std::span<const std::string> names)
-        {
-            std::vector<db::LanguageId> languages;
-            languages.reserve(names.size());
-            for (const std::string& name : names)
-            {
-                std::optional<db::Language> language{ db::Language::find(session, name) };
-                if (!language)
-                    language = db::Language::create(session, name);
-                languages.push_back(language->getId());
-            }
-            return languages;
-        }
-
-        std::vector<db::MoodId> getOrCreateMoods(db::ISession& session, std::span<const std::string> names)
-        {
-            std::vector<db::MoodId> moods;
-            moods.reserve(names.size());
-            for (const std::string& name : names)
-            {
-                std::optional<db::Mood> mood{ db::Mood::find(session, name) };
-                if (!mood)
-                    mood = db::Mood::create(session, name);
-                moods.push_back(mood->getId());
-            }
-            return moods;
-        }
-
         std::vector<db::WorkId> getOrCreateWorks(db::ISession& session, db::ReleaseId releaseId, std::span<const Work> works)
         {
             std::vector<db::WorkId> dbWorks;
@@ -484,11 +487,13 @@ namespace lms::scanner
                 if (!clusterType)
                     clusterType = db::ClusterType::create(session, tag);
 
-                for (const auto& value : values)
+                for (std::string_view value : removeFoldedDuplicates(values))
                 {
-                    auto cluster{ db::Cluster::find(session, clusterType->getId(), value) };
+                    auto cluster{ db::Cluster::findByFoldedName(session, clusterType->getId(), value) };
                     if (!cluster)
                         cluster = db::Cluster::create(session, clusterType->getId(), value);
+                    else
+                        updateName(session, *cluster, value, "cluster");
 
                     clusters.push_back(cluster->getId());
                 }
@@ -849,12 +854,12 @@ namespace lms::scanner
         const db::Directory directory{ utils::getOrCreateDirectory(dbSession, getFilePath().parent_path(), mediaLibrary) };
         track->setDirectory(directory.getId());
 
-        const helpers::AllowFallbackOnMBIDEntry allowFallback{ getScannerSettings().allowArtistMBIDFallback };
+        const db::ArtistMergeOptions& artistMergeOptions{ getScannerSettings().artistMergeOptions };
 
         // For now, alway tie a medium to a release, and a release mst have at least one medium, even if no disc number is set
         if (_file->track.medium && _file->track.medium->release)
         {
-            const db::ReleaseId releaseId{ getOrCreateRelease(dbSession, *_file->track.medium->release, directory, allowFallback) };
+            const db::ReleaseId releaseId{ getOrCreateRelease(dbSession, *_file->track.medium->release, directory, artistMergeOptions) };
             assert(releaseId.isValid());
             track->setRelease(releaseId);
             track->setMedium(getOrCreateMedium(dbSession, *_file->track.medium, releaseId));
@@ -867,22 +872,32 @@ namespace lms::scanner
 
         const db::TrackId trackId{ track->getId() };
         db::Track::clearArtistLinks(dbSession, trackId);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Artist, _file->track.artists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Conductor, _file->track.conductorArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Composer, _file->track.composerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Lyricist, _file->track.lyricistArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Mixer, _file->track.mixerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Producer, _file->track.producerArtists, allowFallback);
-        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Remixer, _file->track.remixerArtists, allowFallback);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Artist, _file->track.artists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Conductor, _file->track.conductorArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Composer, _file->track.composerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Lyricist, _file->track.lyricistArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Mixer, _file->track.mixerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Producer, _file->track.producerArtists, artistMergeOptions);
+        createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Remixer, _file->track.remixerArtists, artistMergeOptions);
 
         for (const auto& [role, performers] : _file->track.performerArtists)
-            createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Performer, role, performers, allowFallback);
+            createTrackArtistLinks(dbSession, trackId, db::TrackArtistLinkType::Performer, role, performers, artistMergeOptions);
 
         db::Track::setClusters(dbSession, trackId, getOrCreateClusters(dbSession, _file->track));
-        db::Track::setGenres(dbSession, trackId, getOrCreateGenres(dbSession, _file->track.genres));
-        db::Track::setGroupings(dbSession, trackId, getOrCreateGroupings(dbSession, _file->track.groupings));
-        db::Track::setLanguages(dbSession, trackId, getOrCreateLanguages(dbSession, _file->track.languages));
-        db::Track::setMoods(dbSession, trackId, getOrCreateMoods(dbSession, _file->track.moods));
+        if (!_file->track.genres.empty())
+        {
+            db::Track::setGenres(dbSession, trackId, getOrCreateByNames<db::Genre>(dbSession, _file->track.genres, "genre"));
+            track->setGenreSource(db::GenreSource::FileTags);
+        }
+        else if (track->getGenreSource() == db::GenreSource::FileTags)
+        {
+            // Genres have been removed from the file
+            db::Track::setGenres(dbSession, trackId, {});
+            track->setGenreSource(db::GenreSource::None);
+        }
+        db::Track::setGroupings(dbSession, trackId, getOrCreateByNames<db::Grouping>(dbSession, _file->track.groupings, "grouping"));
+        db::Track::setLanguages(dbSession, trackId, getOrCreateByNames<db::Language>(dbSession, _file->track.languages, "language"));
+        db::Track::setMoods(dbSession, trackId, getOrCreateByNames<db::Mood>(dbSession, _file->track.moods, "mood"));
         db::Track::setWorks(dbSession, trackId, getOrCreateWorks(dbSession, track->getReleaseId(), _file->track.works));
 
         db::Track::clearMovements(dbSession, trackId);

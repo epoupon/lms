@@ -423,6 +423,63 @@ INSERT INTO track_work (work_id, track_id) VALUES
                     EXPECT_EQ(querySingleValue<int>(session, "SELECT COUNT(*) FROM track_work WHERE track_id = 2 AND work_id = 3"), 1);
                     EXPECT_EQ(querySingleValue<int>(session, "SELECT scan_version FROM track WHERE id = 2"), 1);
                 } } },
+            { 121, { .statementsBefore = R"(
+-- Track 5 (release 1) has both spellings, track 6 (release 1) the duplicated one only
+INSERT INTO genre (id, version, name, folded_name) VALUES
+(101, 1, 'Électro', 'electro'),
+(102, 1, 'electro', 'electro'),
+(103, 1, 'Jazz', 'jazz');
+INSERT INTO track_genre (track_id, genre_id) VALUES
+(5, 101),
+(5, 102),
+(6, 102),
+(6, 103);
+INSERT INTO label (id, version, name, folded_name) VALUES
+(101, 1, 'ECM', 'ecm'),
+(102, 1, 'ecm', 'ecm');
+INSERT INTO release_label (label_id, release_id) VALUES
+(102, 1);
+-- Same names in distinct types are not duplicates
+INSERT INTO cluster_type (id, version, name) VALUES
+(101, 1, 'TYPE1'),
+(102, 1, 'TYPE2');
+INSERT INTO cluster (id, version, name, folded_name, cluster_type_id) VALUES
+(101, 1, 'Foo', 'foo', 101),
+(102, 1, 'foo', 'foo', 101),
+(103, 1, 'foo', 'foo', 102);
+INSERT INTO track_cluster (track_id, cluster_id) VALUES
+(5, 102),
+(5, 103);
+INSERT INTO artist (id, version, name, folded_name, sort_name, folded_sort_name) VALUES
+(101, 1, 'Zoé', 'zoe', '', '');
+INSERT INTO track_artist_link (id, version, type, subtype, artist_name, artist_sort_name, artist_mbid_matched, track_id, artist_id) VALUES
+(101, 1, 0, '', 'Zoé', '', 0, 5, 101);
+)",
+                     .checksAfter = [](db::ISession& session) {
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(id) FROM (SELECT id FROM genre WHERE id > 100 ORDER BY id)"), "101,103");
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(genre_id) FROM track_genre WHERE track_id = 5"), "101");
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(genre_id) FROM (SELECT genre_id FROM track_genre WHERE track_id = 6 ORDER BY genre_id)"), "101,103");
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT track_count FROM genre WHERE id = 101"), 2);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT release_count FROM genre WHERE id = 101"), 1);
+
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT COUNT(*) FROM label WHERE id = 102"), 0);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT label_id FROM release_label WHERE release_id = 1"), 101);
+
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(id) FROM (SELECT id FROM cluster WHERE id > 100 ORDER BY id)"), "101,103");
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT GROUP_CONCAT(cluster_id) FROM (SELECT cluster_id FROM track_cluster WHERE track_id = 5 ORDER BY cluster_id)"), "101,103");
+
+                         EXPECT_EQ(querySingleValue<std::string>(session, "SELECT folded_artist_name FROM track_artist_link WHERE id = 101"), "zoe");
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT COUNT(*) FROM scan_settings WHERE allow_folded_artist_name_merge"), 0);
+                     } } },
+            { 122, { .statementsBefore = R"(
+INSERT INTO scan_settings (id, version, audio_scan_version, update_period, recommendation_engine_type, name) VALUES
+(101, 1, 0, 0, 0, 'migration_test');
+)",
+                     .checksAfter = [](db::ISession& session) {
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT genre_source FROM track WHERE id = 1"), 0);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT genre_source FROM track WHERE id = 5"), 1);
+                         EXPECT_EQ(querySingleValue<int>(session, "SELECT audio_analysis_genre_mode FROM scan_settings WHERE id = 101"), 0);
+                     } } },
         };
 
         // Now perform full migration, step by step

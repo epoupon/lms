@@ -80,6 +80,17 @@
 		</div>
 		<div class="col-12">
 			<div class="form-check">
+				${allow-folded-artist-name-merge class="form-check-input"}
+				<label class="form-check-label" for="${id:allow-folded-artist-name-merge}">
+					${tr:Lms.Admin.Database.allow-folded-artist-name-merge}
+				</label>
+				<div class="invalid-feedback">
+					${allow-folded-artist-name-merge-info}
+				</div>
+			</div>
+		</div>
+		<div class="col-12">
+			<div class="form-check">
 				${artist-image-fallback-to-release class="form-check-input"}
 				<label class="form-check-label" for="${id:artist-image-fallback-to-release}">
 					${tr:Lms.Admin.Database.artist-image-fallback-to-release}
@@ -96,6 +107,15 @@
 			${recommendation-engine-type class="form-control"}
 			<div class="invalid-feedback">
 				${recommendation-engine-type-info}
+			</div>
+		</div>
+		<div class="col-12">
+			<label class="form-label" for="${id:audio-analysis-genre-mode}">
+				${tr:Lms.Admin.Database.audio-analysis-genre-mode}
+			</label>
+			${audio-analysis-genre-mode class="form-control"}
+			<div class="invalid-feedback">
+				${audio-analysis-genre-mode-info}
 			</div>
 		</div>
 	</form>

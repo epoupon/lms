@@ -44,6 +44,7 @@ namespace lms::db::dbo
             _directoryId = _directory.id();
         }
         void applyIds();
+        void updateFoldedNames();
 
         template<class Action>
         void persist(Action& a)
@@ -53,6 +54,7 @@ namespace lms::db::dbo
             Wt::Dbo::field(a, _fileLastWrite, "file_last_write");
 
             Wt::Dbo::field(a, _name, "name");
+            Wt::Dbo::field(a, _foldedName, "folded_name");
             Wt::Dbo::field(a, _sortName, "sort_name");
             Wt::Dbo::field(a, _type, "type");
             Wt::Dbo::field(a, _gender, "gender");
@@ -67,6 +69,7 @@ namespace lms::db::dbo
 
         Wt::Dbo::ptr<Directory> _directory;
         Wt::Dbo::ptr<Artist> _artist;
+        std::string _foldedName;
     };
 } // namespace lms::db::dbo
 

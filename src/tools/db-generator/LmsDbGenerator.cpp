@@ -130,6 +130,8 @@ namespace lms
             track.setRecordingMBID(core::UUID::generate());
             if (mediaLibrary)
                 track.setMediaLibrary(mediaLibrary->getId());
+            if (!context.genres.empty() && params.genreCountPerTrack > 0)
+                track.setGenreSource(GenreSource::FileTags);
             Track::update(context.session, track);
 
             TrackArtistLink::create(context.session, trackId, artist.getId(), TrackArtistLinkType::Artist);

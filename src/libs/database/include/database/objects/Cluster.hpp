@@ -107,8 +107,10 @@ namespace lms::db
         static std::vector<ClusterId> findIds(ISession& session, const FindParameters& params);
         static void find(ISession& session, const FindParameters& params, const std::function<void(const Cluster& cluster)>& func);
         static std::optional<Cluster> find(ISession& session, ClusterId id);
-        static std::optional<Cluster> find(ISession& session, ClusterTypeId type, std::string_view name);
+        static std::optional<Cluster> findByFoldedName(ISession& session, ClusterTypeId type, std::string_view name); // name is folded here
         static std::vector<ClusterId> findOrphanIds(ISession& session, std::optional<Range> range = std::nullopt);
+
+        static void update(ISession& session, const Cluster& cluster);
 
         // May be very slow
         static std::size_t computeTrackCount(ISession& session, ClusterId id);
@@ -119,6 +121,7 @@ namespace lms::db
 
         // Accessors
         std::string_view getName() const { return _name; }
+        void setName(std::string_view name);
         ClusterTypeId getTypeId() const { return _typeId; }
 
     protected:

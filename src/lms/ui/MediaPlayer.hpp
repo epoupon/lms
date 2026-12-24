@@ -63,6 +63,8 @@ namespace lms::ui
                 Mode mode{ defaultMode };
                 Format format{ defaultFormat };
                 Bitrate bitrate{ defaultBitrate };
+
+                bool operator==(const Transcoding&) const = default;
             };
 
             struct ReplayGain
@@ -102,6 +104,8 @@ namespace lms::ui
         std::optional<Settings> getSettings() const { return _settings; }
         void setSettings(const Settings& settings);
 
+        void setReplayGain(float replayGain); // of the loaded track
+
         void onPlayQueueUpdated(std::size_t trackCount);
 
         // Signals
@@ -109,6 +113,7 @@ namespace lms::ui
         Wt::JSignal<> playNext;
         Wt::Signal<db::TrackId> trackLoaded;
         Wt::Signal<> settingsLoaded;
+        Wt::Signal<> settingsChanged;
 
         Wt::JSignal<db::TrackId::ValueType> scrobbleListenNow;
         Wt::JSignal<db::TrackId::ValueType, unsigned /* ms */> scrobbleListenFinished;
@@ -116,7 +121,7 @@ namespace lms::ui
         Wt::JSignal<> playbackEnded;
 
     private:
-        void pushSettingsToJs(const Settings& settings);
+        void pushTranscodingSettingsToJs(const Settings::Transcoding& transcoding);
 
         std::unique_ptr<AudioFileResource> _audioFileResource;
         std::unique_ptr<AudioTranscodingResource> _audioTranscodingResource;

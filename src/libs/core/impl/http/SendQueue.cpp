@@ -359,7 +359,7 @@ namespace lms::core::http
             }
             else
             {
-                LOG(ERROR, "Send error, status = " << msg.status() << ", body = '" << msg.body() << "'");
+                LOG(ERROR, "Send error, status = " << msg.status() << ", body = '" << std::string_view{ msg.body() }.substr(0, 200) << "'");
                 if (requestParameters.onFailureFunc)
                     requestParameters.onFailureFunc(msg.status());
             }

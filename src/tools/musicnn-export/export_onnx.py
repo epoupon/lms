@@ -1,27 +1,36 @@
 #!/usr/bin/env python3
 """
-Export MusicNN (oriyonay/musicnn-pytorch) to ONNX, stopping at the 200-D embedding
-(after fc1 + BN, before the fc2 classification head).
+Export MusicNN (oriyonay/musicnn-pytorch) to ONNX, with two outputs: the 200-D embedding
+(after fc1 + BN, before the fc2 classification head) and the scores of the 50 tags.
+
+The tag scores can also be computed from an already known embedding, without running the network.
 
 Everything (model code + weights) is downloaded automatically from HuggingFace.
 No git clone required.
 
-Input tensor  : mel_patch  [1, 187, 96]   float32
-                            batch=1, T=187 frames, mel=96 bands
-                            (log-mel spectrogram, pre-BN — bn_input is inside the graph)
-Output tensor : embedding  [1, 200]        float32
+Input tensors : mel_patch            [1, 187, 96]  float32
+                                      batch=1, T=187 frames, mel=96 bands
+                                      (log-mel spectrogram, pre-BN — bn_input is inside the graph)
+                                      ignored if use_input_embedding is true
+                input_embedding      [1, 200]      float32
+                                      ignored if use_input_embedding is false
+                use_input_embedding  [1]           bool
+Output tensors: embedding            [1, 200]      float32, input_embedding if use_input_embedding is true
+                tag_scores           [1, 50]       float32, between 0 and 1
 
 Usage:
     pip install torch huggingface_hub onnx onnxruntime
-    cd tools/musicnn
+    cd src/tools/musicnn-export
     python export_onnx.py --model MSD_musicnn --output MSD_musicnn_embedding.onnx
 """
 
 import argparse
 import importlib.util
+import io
 import sys
 from pathlib import Path
 
+import onnx
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -109,8 +118,61 @@ class MusicNNEmbeddingWrapper(nn.Module):
         return embedding
 
 
+class MusicNNTagWrapper(nn.Module):
+    def __init__(self, model: nn.Module) -> None:
+        super().__init__()
+        self.fc2 = model.backend.fc2
+
+    def forward(self, embedding: torch.Tensor) -> torch.Tensor:
+        return torch.sigmoid(self.fc2(embedding))
+
+
+def export(wrapper: nn.Module, dummy: torch.Tensor, input_name: str, output_name: str, opset: int) -> onnx.ModelProto:
+    wrapper.eval()
+    buffer = io.BytesIO()
+    torch.onnx.export(
+        wrapper,
+        dummy,
+        buffer,
+        input_names=[input_name],
+        output_names=[output_name],
+        dynamic_axes=None,          # fixed shape: batch=1 always
+        opset_version=opset,
+        do_constant_folding=True,
+        dynamo=False,               # force legacy exporter (no onnxscript dependency)
+    )
+    return onnx.load_from_string(buffer.getvalue())
+
+
+def merge(network: onnx.ModelProto, tags: onnx.ModelProto) -> onnx.ModelProto:
+    """ONNX Runtime always runs the whole graph: an If node is needed to skip the network."""
+    from onnx import TensorProto, helper
+
+    embedding_shape = [1, 200]
+    run_network = helper.make_graph(
+        list(network.graph.node), "run_network", [],
+        [helper.make_tensor_value_info("network_embedding", TensorProto.FLOAT, embedding_shape)],
+        initializer=list(network.graph.initializer))
+    use_input = helper.make_graph(
+        [helper.make_node("Identity", ["input_embedding"], ["selected_input_embedding"])], "use_input", [],
+        [helper.make_tensor_value_info("selected_input_embedding", TensorProto.FLOAT, embedding_shape)])
+
+    graph = helper.make_graph(
+        [helper.make_node("If", ["use_input_embedding"], ["embedding"], then_branch=use_input, else_branch=run_network), *tags.graph.node],
+        "musicnn",
+        [helper.make_tensor_value_info("mel_patch", TensorProto.FLOAT, [1, 187, 96]),
+         helper.make_tensor_value_info("input_embedding", TensorProto.FLOAT, embedding_shape),
+         helper.make_tensor_value_info("use_input_embedding", TensorProto.BOOL, [1])],
+        [helper.make_tensor_value_info("embedding", TensorProto.FLOAT, embedding_shape),
+         helper.make_tensor_value_info("tag_scores", TensorProto.FLOAT, [1, 50])],
+        initializer=list(tags.graph.initializer))
+    model = helper.make_model(graph, opset_imports=network.opset_import, ir_version=network.ir_version)
+    onnx.checker.check_model(model, full_check=True)
+    return model
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export MusicNN to ONNX (embedding output)")
+    parser = argparse.ArgumentParser(description="Export MusicNN to ONNX (embedding and tag outputs)")
     parser.add_argument("--model", default="MSD_musicnn",
                         choices=["MTT_musicnn", "MSD_musicnn"],
                         help="Which checkpoint to download from HuggingFace (default: MSD_musicnn)")
@@ -138,31 +200,17 @@ def main() -> None:
     model.load_state_dict(sd)
     model.eval()
 
-    wrapper = MusicNNEmbeddingWrapper(model)
-    wrapper.eval()
-
     # Input: [batch=1, T=187, mel=96]
-    dummy = torch.zeros(1, 187, 96, dtype=torch.float32)
-
-    with torch.no_grad():
-        ref_out = wrapper(dummy)
-    print(f"Reference output shape : {ref_out.shape}", file=sys.stderr)
-    print(f"Reference output range : [{ref_out.min().item():.4f}, {ref_out.max().item():.4f}]", file=sys.stderr)
+    dummy_patch = torch.rand(1, 187, 96, dtype=torch.float32)
 
     output_path = Path(args.output)
     print(f"Exporting to {output_path} (opset={args.opset}) ...", file=sys.stderr)
 
-    torch.onnx.export(
-        wrapper,
-        dummy,
-        str(output_path),
-        input_names=["mel_patch"],
-        output_names=["embedding"],
-        dynamic_axes=None,          # fixed shape: batch=1 always
-        opset_version=args.opset,
-        do_constant_folding=True,
-        dynamo=False,               # force legacy exporter (no onnxscript dependency)
-    )
+    embedding_wrapper = MusicNNEmbeddingWrapper(model)
+    tag_wrapper = MusicNNTagWrapper(model)
+    network = export(embedding_wrapper, dummy_patch, "mel_patch", "network_embedding", args.opset)
+    tags = export(tag_wrapper, torch.zeros(1, 200, dtype=torch.float32), "embedding", "tag_scores", args.opset)
+    onnx.save(merge(network, tags), str(output_path))
 
     size_mb = output_path.stat().st_size / 1024 / 1024
     print(f"Done. {output_path} ({size_mb:.2f} MB)", file=sys.stderr)
@@ -171,16 +219,27 @@ def main() -> None:
     try:
         import numpy as np
         import onnxruntime as ort
-        sess = ort.InferenceSession(str(output_path), providers=["CPUExecutionProvider"])
-        ort_out = sess.run(["embedding"], {"mel_patch": dummy.numpy()})[0]
-        max_diff = float(abs(ref_out.numpy() - ort_out).max())
-        print(f"ORT round-trip max diff vs PyTorch : {max_diff:.2e}", file=sys.stderr)
+    except ImportError:
+        print("onnxruntime not installed; skipping round-trip check.", file=sys.stderr)
+        return
+
+    with torch.no_grad():
+        ref_embedding = embedding_wrapper(dummy_patch)
+        ref_scores = tag_wrapper(ref_embedding)
+
+    sess = ort.InferenceSession(str(output_path), providers=["CPUExecutionProvider"])
+    for use_input_embedding in (False, True):
+        embedding, scores = sess.run(["embedding", "tag_scores"], {
+            "mel_patch": np.zeros((1, 187, 96), np.float32) if use_input_embedding else dummy_patch.numpy(),
+            "input_embedding": ref_embedding.numpy() if use_input_embedding else np.zeros((1, 200), np.float32),
+            "use_input_embedding": np.array([use_input_embedding]),
+        })
+        max_diff = max(float(abs(ref_embedding.numpy() - embedding).max()), float(abs(ref_scores.numpy() - scores).max()))
+        print(f"ORT round-trip max diff vs PyTorch (use_input_embedding={use_input_embedding}): {max_diff:.2e}", file=sys.stderr)
         if max_diff > 1e-4:
             print("WARNING: large diff — check the model graph", file=sys.stderr)
         else:
             print("Round-trip OK.", file=sys.stderr)
-    except ImportError:
-        print("onnxruntime not installed; skipping round-trip check.", file=sys.stderr)
 
 
 if __name__ == "__main__":

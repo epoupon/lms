@@ -114,8 +114,8 @@ namespace lms::ui
         _releasesSection = addSection("releases", "Lms.Explore.Search.template.releases-section", paths[1], _rowPreviewCount);
         _artistsSection = addSection("artists", "Lms.Explore.Search.template.artists-section", paths[2], _rowPreviewCount);
         _tracksSection = addSection("tracks", "Lms.Explore.Search.template.tracks-section", paths[3], _trackPreviewCount);
-        utils::bindScrollButtons(*_releasesSection.section, *_releasesSection.preview);
-        utils::bindScrollButtons(*_artistsSection.section, *_artistsSection.preview);
+        utils::bindScrollButtons(*_releasesSection.section, "scroll-buttons", *_releasesSection.preview);
+        utils::bindScrollButtons(*_artistsSection.section, "scroll-buttons", *_artistsSection.preview);
         _noResults = overview->bindNew<Wt::WTemplate>("no-results", Wt::WString::tr("Lms.Explore.Search.template.no-results"));
         _noResults->addFunction("tr", &Wt::WTemplate::Functions::tr);
         _noResults->setHidden(true);

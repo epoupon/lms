@@ -26,169 +26,70 @@
 
 namespace lms::db::tests
 {
-    TEST_F(DatabaseFixture, TrackArtistLink_findArtistNameNoLongerMatch)
-    {
-        ScopedTrack track{ session };
-        ScopedArtist artist{ session, "MyArtist" };
-
-        {
-            auto transaction{ session.createWriteTransaction() };
-            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist.getId(), TrackArtistLinkType::Artist, false) };
-            link.setArtistName("MyArtist");
-            TrackArtistLink::update(session, link);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findArtistNameNoLongerMatch(session, std::nullopt, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_FALSE(visited);
-        }
-
-        {
-            auto transaction{ session.createWriteTransaction() };
-            std::optional<Artist> updatedArtist{ artist.get() };
-            updatedArtist->setName("MyArtist2");
-            Artist::update(session, *updatedArtist);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findArtistNameNoLongerMatch(session, std::nullopt, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-    }
-
-    TEST_F(DatabaseFixture, TrackArtistLink_findWithArtistNameAmbiguity_split)
-    {
-        ScopedTrack track{ session };
-        ScopedArtist artist1{ session, "MyArtist", core::UUID::fromString("b227426f-98b8-4b39-b3a7-ff25e7711e9b") };
-
-        {
-            auto transaction{ session.createWriteTransaction() };
-            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist1.getId(), TrackArtistLinkType::Artist, false) };
-            link.setArtistName("MyArtist");
-            TrackArtistLink::update(session, link);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_FALSE(visited);
-        }
-
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-
-        ScopedArtist artist2{ session, "MyArtist", core::UUID::fromString("97d1fb6f-db09-4760-b0b3-816559bcb632") };
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            bool visited{};
-            TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
-                visited = true;
-            });
-            ASSERT_TRUE(visited);
-        }
-    }
-
-    TEST_F(DatabaseFixture, TrackArtistLink_findWithArtistNameAmbiguity_merge)
+    TEST_F(DatabaseFixture, TrackArtistLink_findWithOutdatedArtist)
     {
         ScopedTrack track{ session };
         ScopedArtist artist1{ session, "MyArtist" };
+        ScopedArtist artist2{ session, "MYARTIST" };
 
         {
             auto transaction{ session.createWriteTransaction() };
-            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist1.getId(), TrackArtistLinkType::Artist, false) };
-            link.setArtistName("MyArtist");
+            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist2.getId(), TrackArtistLinkType::Artist, false) };
+            link.setArtistName("MYARTIST");
             TrackArtistLink::update(session, link);
         }
 
+        const auto isOutdated{ [&](const ArtistMergeOptions& mergeOptions) {
+            auto transaction{ session.createReadTransaction() };
+
+            TrackArtistLinkId lastRetrievedId;
+            bool found{};
+            TrackArtistLink::findWithOutdatedArtist(session, lastRetrievedId, 1, mergeOptions, [&](const TrackArtistLink&) { found = true; });
+            return found;
+        } };
+
+        EXPECT_FALSE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true }));
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            Artist updatedArtist{ *artist2.get() };
+            updatedArtist.setName("Other Artist");
+            Artist::update(session, updatedArtist);
+        }
+
+        EXPECT_TRUE(isOutdated(ArtistMergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false }));
+
         {
             auto transaction{ session.createReadTransaction() };
 
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = false;
-                });
-                ASSERT_FALSE(visited);
-            }
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = true;
-                });
-                ASSERT_FALSE(visited);
-            }
+            constexpr ArtistMergeOptions mergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false };
+            TrackArtistLinkId lastRetrievedId;
+            std::size_t count{};
+            TrackArtistLink::findWithOutdatedArtist(session, lastRetrievedId, 1, mergeOptions, [&](const TrackArtistLink&) { ++count; });
+            EXPECT_EQ(count, 1);
+            TrackArtistLink::findWithOutdatedArtist(session, lastRetrievedId, 1, mergeOptions, [&](const TrackArtistLink&) { ++count; });
+            EXPECT_EQ(count, 1);
         }
+    }
 
-        ScopedArtist artist2{ session, "MyArtist", core::UUID::fromString("97d1fb6f-db09-4760-b0b3-816559bcb632") };
+    TEST_F(DatabaseFixture, TrackArtistLink_findWithOutdatedArtist_mbidMatched)
+    {
+        ScopedTrack track{ session };
+        ScopedArtist artist{ session, "MyArtist", core::UUID::fromString("b227426f-98b8-4b39-b3a7-ff25e7711e9b") };
+
         {
-            auto transaction{ session.createReadTransaction() };
-
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = true;
-                });
-                ASSERT_TRUE(visited);
-            }
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = true;
-                });
-                ASSERT_FALSE(visited);
-            }
+            auto transaction{ session.createWriteTransaction() };
+            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist.getId(), TrackArtistLinkType::Artist, true) };
+            link.setArtistName("Other Artist");
+            TrackArtistLink::update(session, link);
         }
 
-        ScopedArtist artist3{ session, "MyArtist", core::UUID::fromString("3d46c4fb-110d-4d4f-a2d5-5ca57ef1d582") };
-        {
-            auto transaction{ session.createReadTransaction() };
-
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, true /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = true;
-                });
-                ASSERT_FALSE(visited);
-            }
-            {
-                bool visited{};
-                TrackArtistLink::findWithArtistNameAmbiguity(session, std::nullopt, false /*allow fallback*/, [&](const TrackArtistLink&) {
-                    visited = true;
-                });
-                ASSERT_FALSE(visited);
-            }
-        }
+        auto transaction{ session.createReadTransaction() };
+        TrackArtistLinkId lastRetrievedId;
+        bool found{};
+        TrackArtistLink::findWithOutdatedArtist(session, lastRetrievedId, 1, ArtistMergeOptions{ .allowMBIDArtistMerge = false, .allowFoldedArtistNameMerge = false }, [&](const TrackArtistLink&) { found = true; });
+        EXPECT_FALSE(found);
     }
 
     TEST_F(DatabaseFixture, Track_getArtists_typeFilterAndOrder)

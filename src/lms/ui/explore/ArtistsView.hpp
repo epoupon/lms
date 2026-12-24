@@ -46,7 +46,6 @@ namespace lms::ui
         static constexpr std::size_t _batchSize{ 30 };
         static constexpr std::size_t _maxCount{ 5'000 };
 
-        Wt::WWidget* _currentLinkTypeActiveItem{};
         InfiniteScrollingContainer* _container{};
         ArtistCollector _artistCollector;
         static constexpr ArtistCollector::Mode _defaultSortMode{ ArtistCollector::Mode::Random };

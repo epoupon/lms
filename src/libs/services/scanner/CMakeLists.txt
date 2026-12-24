@@ -31,6 +31,7 @@ add_library(lmsscanner STATIC
 	impl/steps/ScanStepComputeGenreStats.cpp
 	impl/steps/ScanStepExtractMusicNNEmbeddings.cpp
 	impl/steps/ScanStepOptimize.cpp
+	impl/steps/ScanStepRefreshMusicNNGenres.cpp
 	impl/steps/ScanStepRemoveOrphanedDbEntries.cpp
 	impl/steps/ScanStepScanFiles.cpp
 	impl/steps/ScanStepUpdateLibraryFields.cpp

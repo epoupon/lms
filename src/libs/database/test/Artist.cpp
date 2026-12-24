@@ -236,7 +236,9 @@ namespace lms::db::tests
             std::optional<Track> updatedTrack{ track.get() };
             updatedTrack->setName("MyTrackName");
             Track::update(session, *updatedTrack);
-            TrackArtistLink::create(session, track.getId(), artist.getId(), TrackArtistLinkType::Artist);
+            TrackArtistLink link{ TrackArtistLink::create(session, track.getId(), artist.getId(), TrackArtistLinkType::Artist) };
+            link.setArtistName("MyArtist");
+            TrackArtistLink::update(session, link);
         }
 
         {
@@ -1495,6 +1497,7 @@ namespace lms::db::tests
     namespace
     {
         const std::optional<core::UUID> artistMBID{ core::UUID::fromString("38811c52-85e3-4e2e-3319-ab7d9f2cfa5b") };
+        const std::optional<core::UUID> otherArtistMBID{ core::UUID::fromString("97d1fb6f-db09-4760-b0b3-816559bcb632") };
 
         struct NameUpdate
         {
@@ -1801,7 +1804,7 @@ namespace lms::db::tests
         EXPECT_EQ(updates[0].sortName, "Track, Sort");
     }
 
-    TEST_F(DatabaseFixture, Artist_findNameUpdates_artistWithoutMBIDNeverRenamed)
+    TEST_F(DatabaseFixture, Artist_findNameUpdates_artistWithoutMBID)
     {
         ScopedArtist artist{ session, "Artist" };
 
@@ -1812,7 +1815,70 @@ namespace lms::db::tests
 
         const std::vector<NameUpdate> updates{ findNameUpdates(session) };
         ASSERT_EQ(updates.size(), 1);
-        EXPECT_EQ(updates[0].name, "Artist");
+        EXPECT_EQ(updates[0].name, "Info Artist");
         EXPECT_EQ(updates[0].sortName, "Info, Sort");
+    }
+
+    TEST_F(DatabaseFixture, Artist_findMergeTarget_mbidArtists)
+    {
+        constexpr ArtistMergeOptions mergeMBID{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false };
+        constexpr ArtistMergeOptions noMerge{ .allowMBIDArtistMerge = false, .allowFoldedArtistNameMerge = false };
+
+        ScopedArtist artistWithMBID{ session, "Artist", artistMBID };
+        {
+            auto transaction{ session.createReadTransaction() };
+            EXPECT_EQ(Artist::findMergeTarget(session, "Artist", mergeMBID)->getId(), artistWithMBID.getId());
+            EXPECT_FALSE(Artist::findMergeTarget(session, "Artist", noMerge));
+        }
+
+        ScopedArtist artistWithoutMBID{ session, "Artist" };
+        {
+            auto transaction{ session.createReadTransaction() };
+            EXPECT_EQ(Artist::findMergeTarget(session, "Artist", mergeMBID)->getId(), artistWithMBID.getId());
+            EXPECT_EQ(Artist::findMergeTarget(session, "Artist", noMerge)->getId(), artistWithoutMBID.getId());
+        }
+
+        ScopedArtist otherArtistWithMBID{ session, "Artist", otherArtistMBID };
+        {
+            auto transaction{ session.createReadTransaction() };
+            EXPECT_EQ(Artist::findMergeTarget(session, "Artist", mergeMBID)->getId(), artistWithoutMBID.getId());
+        }
+    }
+
+    TEST_F(DatabaseFixture, Artist_findMergeTarget_foldedNames)
+    {
+        constexpr ArtistMergeOptions exact{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = false };
+        constexpr ArtistMergeOptions folded{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true };
+        constexpr ArtistMergeOptions foldedNoMBID{ .allowMBIDArtistMerge = false, .allowFoldedArtistNameMerge = true };
+
+        ScopedArtist artist1{ session, "Björk" };
+        ScopedArtist artist2{ session, "BJORK" };
+        {
+            auto transaction{ session.createReadTransaction() };
+            EXPECT_EQ(Artist::findMergeTarget(session, "BJORK", exact)->getId(), artist2.getId());
+            EXPECT_EQ(Artist::findMergeTarget(session, "BJORK", folded)->getId(), artist1.getId());
+            EXPECT_FALSE(Artist::findMergeTarget(session, "Bjork", exact));
+            EXPECT_EQ(Artist::findMergeTarget(session, "Bjork", folded)->getId(), artist1.getId());
+        }
+
+        ScopedArtist artistWithMBID{ session, "björk", artistMBID };
+        {
+            auto transaction{ session.createReadTransaction() };
+            EXPECT_EQ(Artist::findMergeTarget(session, "BJORK", folded)->getId(), artistWithMBID.getId());
+            EXPECT_EQ(Artist::findMergeTarget(session, "BJORK", foldedNoMBID)->getId(), artist1.getId());
+        }
+    }
+
+    TEST_F(DatabaseFixture, Artist_findMergeTarget_exactNameBeforeFoldedName)
+    {
+        constexpr ArtistMergeOptions mergeOptions{ .allowMBIDArtistMerge = true, .allowFoldedArtistNameMerge = true };
+
+        ScopedArtist artist1{ session, "FELIX", artistMBID };
+        ScopedArtist artist2{ session, "Felix", otherArtistMBID };
+
+        auto transaction{ session.createReadTransaction() };
+        EXPECT_EQ(Artist::findMergeTarget(session, "FELIX", mergeOptions)->getId(), artist1.getId());
+        EXPECT_EQ(Artist::findMergeTarget(session, "Felix", mergeOptions)->getId(), artist2.getId());
+        EXPECT_FALSE(Artist::findMergeTarget(session, "felix", mergeOptions));
     }
 } // namespace lms::db::tests

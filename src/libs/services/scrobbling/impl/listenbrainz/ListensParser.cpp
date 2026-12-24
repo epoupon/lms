@@ -98,7 +98,7 @@ namespace lms::scrobbling::listenBrainz
         }
         catch (const Wt::WException& error)
         {
-            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'listens': " << error.what());
+            LMS_LOG_LISTENBRAINZ(ERROR, "Cannot parse 'listens': " << std::string_view{ error.what() }.substr(0, 200));
             return std::nullopt;
         }
 

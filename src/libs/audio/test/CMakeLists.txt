@@ -19,6 +19,7 @@ target_compile_definitions(test-audio PRIVATE
 
 if (OnnxRuntime_FOUND)
     target_sources(test-audio PRIVATE
+		MusicNNGenreClassifier.cpp
 		MusicNNModel.cpp
 		)
 

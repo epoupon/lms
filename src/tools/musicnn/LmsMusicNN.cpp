@@ -25,6 +25,7 @@
 
 #include "audio/Exception.hpp"
 #include "audio/IMusicNNEmbeddingExtractor.hpp"
+#include "audio/IMusicNNGenreClassifier.hpp"
 #include "audio/Init.hpp"
 
 int main(int argc, char* argv[])
@@ -42,7 +43,7 @@ int main(int argc, char* argv[])
             ("help,h",   "Display this help message")
             ("model,m",  program_options::value<std::string>()->required(), "Path to the MusicNN model file")
             ("input,i",  program_options::value<std::string>()->required(), "Input audio file path")
-            ("max-patch-count,p", program_options::value<unsigned>()->default_value(20), "Max non-overlapping patches (more = better accuracy but slower, must be > 0)");
+            ("max-patch-count,p", program_options::value<unsigned>()->default_value(15), "Max non-overlapping patches (more = better accuracy but slower, must be > 0)");
         // clang-format on
 
         program_options::variables_map vm;
@@ -83,6 +84,15 @@ int main(int argc, char* argv[])
                 std::cout << result.embeddings.mean.values[i];
             }
             std::cout << "\n";
+
+            // No embeddings without any patch
+            if (result.patchCount > 0)
+            {
+                const auto classifier{ audio::createMusicNNGenreClassifier(modelPath) };
+                std::cout << "Tag scores:\n";
+                for (const audio::MusicNNTagScore& tagScore : classifier->computeTagScores(result.embeddings))
+                    std::cout << "'" << tagScore.tag << "' = " << tagScore.score << "\n";
+            }
         }
         catch (const audio::Exception& e)
         {

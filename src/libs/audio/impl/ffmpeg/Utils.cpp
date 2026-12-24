@@ -167,6 +167,7 @@ namespace lms::audio::ffmpeg::utils
             AudioFormatCapability{ .format = { core::media::Container::Ogg, core::media::Codec::Opus }, .demuxerNames = { "ogg" }, .muxerNames = { "ogg", "opus" } },
             AudioFormatCapability{ .format = { core::media::Container::Shorten, core::media::Codec::Shorten }, .demuxerNames = { "shn" }, .muxerNames = { "shn" } },
             AudioFormatCapability{ .format = { core::media::Container::TrueAudio, core::media::Codec::TrueAudio }, .demuxerNames = { "tta" }, .muxerNames = { "tta" } },
+            AudioFormatCapability{ .format = { core::media::Container::WAV, core::media::Codec::MP3 }, .demuxerNames = { "wav" }, .muxerNames = {} },
             AudioFormatCapability{ .format = { core::media::Container::WAV, core::media::Codec::PCM }, .demuxerNames = { "wav" }, .muxerNames = { "wav" } },
             AudioFormatCapability{ .format = { core::media::Container::WavPack, core::media::Codec::WavPack }, .demuxerNames = { "wv" }, .muxerNames = { "wv" } },
             // Same demuxer as Matroska: keep after the Matroska entries so that FFmpeg reports Matroska for both (WebM is a subset)

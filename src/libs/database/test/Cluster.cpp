@@ -87,30 +87,31 @@ namespace lms::db::tests
     TEST_F(DatabaseFixture, Cluster_find)
     {
         ScopedClusterType clusterType{ session, "MyType" };
+        ScopedClusterType otherClusterType{ session, "MyOtherType" };
         ScopedCluster cluster1{ session, clusterType.getId(), "MyCluster" };
-        ScopedCluster cluster2{ session, clusterType.getId(), "Mycluster" };
+        ScopedCluster cluster2{ session, otherClusterType.getId(), "Mycluster" };
         ScopedCluster cluster3{ session, clusterType.getId(), "MyOtherCluster" };
 
         {
             auto transaction{ session.createReadTransaction() };
 
-            EXPECT_EQ(Cluster::find(session, clusterType.getId(), "MyCluster")->getId(), cluster1.getId());
-            EXPECT_EQ(Cluster::find(session, clusterType.getId(), "Mycluster")->getId(), cluster2.getId());
+            EXPECT_EQ(Cluster::findByFoldedName(session, clusterType.getId(), "MyCluster")->getId(), cluster1.getId());
+            EXPECT_EQ(Cluster::findByFoldedName(session, clusterType.getId(), "mycluster")->getId(), cluster1.getId());
+            EXPECT_EQ(Cluster::findByFoldedName(session, otherClusterType.getId(), "MyCluster")->getId(), cluster2.getId());
 
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), " Mycluster"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "Mycluster "));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "mycluster"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "My"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "Cluster"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "MyCluster1"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "MyCluster2"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), ""));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), " "));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), "*"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), R"(%)"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), R"(%%)"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), R"(")"));
-            EXPECT_FALSE(Cluster::find(session, clusterType.getId(), R"("")"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), " Mycluster"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "Mycluster "));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "My"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "Cluster"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "MyCluster1"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "MyCluster2"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), ""));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), " "));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), "*"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), R"(%)"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), R"(%%)"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), R"(")"));
+            EXPECT_FALSE(Cluster::findByFoldedName(session, clusterType.getId(), R"("")"));
         }
     }
 
@@ -122,7 +123,7 @@ namespace lms::db::tests
             auto transaction{ session.createWriteTransaction() };
 
             const Cluster createdCluster{ Cluster::create(session, clusterType.getId(), "Foo") };
-            const std::optional<Cluster> foundCluster{ Cluster::find(session, clusterType.getId(), "Foo") };
+            const std::optional<Cluster> foundCluster{ Cluster::findByFoldedName(session, clusterType.getId(), "Foo") };
             ASSERT_TRUE(foundCluster);
             EXPECT_EQ(createdCluster.getId(), foundCluster->getId());
         }
@@ -131,7 +132,7 @@ namespace lms::db::tests
             auto transaction{ session.createWriteTransaction() };
 
             const Cluster createdCluster{ Cluster::create(session, clusterType.getId(), "") };
-            const std::optional<Cluster> foundCluster{ Cluster::find(session, clusterType.getId(), "") };
+            const std::optional<Cluster> foundCluster{ Cluster::findByFoldedName(session, clusterType.getId(), "") };
             ASSERT_TRUE(foundCluster);
             EXPECT_EQ(createdCluster.getId(), foundCluster->getId());
         }
@@ -145,7 +146,7 @@ namespace lms::db::tests
             auto transaction{ session.createWriteTransaction() };
 
             const Cluster createdCluster{ Cluster::create(session, clusterType.getId(), "Alternative Rock; Art Pop; Art Rock; Britpop; Chamber Pop; Electronic Rock; Electronica; Experimental Rock; Neo-Progressive Rock; Foo") };
-            const std::optional<Cluster> foundCluster{ Cluster::find(session, clusterType.getId(), "Alternative Rock; Art Pop; Art Rock; Britpop; Chamber Pop; Electronic Rock; Electronica; Experimental Rock; Neo-Progressive Rock; Foo") };
+            const std::optional<Cluster> foundCluster{ Cluster::findByFoldedName(session, clusterType.getId(), "Alternative Rock; Art Pop; Art Rock; Britpop; Chamber Pop; Electronic Rock; Electronica; Experimental Rock; Neo-Progressive Rock; Foo") };
             ASSERT_TRUE(foundCluster);
             EXPECT_EQ(createdCluster.getId(), foundCluster->getId());
         }

@@ -1208,7 +1208,7 @@ namespace lms::db::tests
     {
         {
             auto transaction{ session.createReadTransaction() };
-            std::optional<Label> res{ Label::find(session, "label") };
+            std::optional<Label> res{ Label::findByFoldedName(session, "label") };
             EXPECT_FALSE(res);
         }
 
@@ -1216,9 +1216,10 @@ namespace lms::db::tests
 
         {
             auto transaction{ session.createReadTransaction() };
-            std::optional<Label> res{ Label::find(session, "MyLabel") };
+            std::optional<Label> res{ Label::findByFoldedName(session, "MyLabel") };
             ASSERT_TRUE(res);
             EXPECT_EQ(res->getId(), label.getId());
+            EXPECT_TRUE(Label::findByFoldedName(session, "MYLABEL"));
         }
     }
 
@@ -1370,7 +1371,7 @@ namespace lms::db::tests
     {
         {
             auto transaction{ session.createReadTransaction() };
-            std::optional<ReleaseType> res{ ReleaseType::find(session, "album") };
+            std::optional<ReleaseType> res{ ReleaseType::findByFoldedName(session, "album") };
             EXPECT_FALSE(res);
         }
 
@@ -1378,9 +1379,38 @@ namespace lms::db::tests
 
         {
             auto transaction{ session.createReadTransaction() };
-            std::optional<ReleaseType> res{ ReleaseType::find(session, "album") };
+            std::optional<ReleaseType> res{ ReleaseType::findByFoldedName(session, "album") };
             ASSERT_TRUE(res);
             EXPECT_EQ(res->getId(), releaseType.getId());
+            EXPECT_TRUE(ReleaseType::findByFoldedName(session, "Album"));
+        }
+    }
+
+    TEST_F(DatabaseFixture, ReleaseType_order)
+    {
+        ScopedReleaseType album{ session, "album" };
+        ScopedReleaseType live{ session, "live" };
+        ScopedRelease release1{ session, "MyRelease1" };
+        ScopedRelease release2{ session, "MyRelease2" };
+
+        {
+            auto transaction{ session.createWriteTransaction() };
+            Release::addReleaseType(session, release1.getId(), album.getId());
+            Release::addReleaseType(session, release1.getId(), live.getId());
+            Release::addReleaseType(session, release2.getId(), live.getId());
+            Release::addReleaseType(session, release2.getId(), album.getId());
+        }
+
+        {
+            auto transaction{ session.createReadTransaction() };
+
+            std::vector<ReleaseTypeId> releaseTypes;
+            ReleaseType::find(session, release1.getId(), [&](const ReleaseType& releaseType) { releaseTypes.push_back(releaseType.getId()); });
+            EXPECT_EQ(releaseTypes, (std::vector<ReleaseTypeId>{ album.getId(), live.getId() }));
+
+            releaseTypes.clear();
+            ReleaseType::find(session, release2.getId(), [&](const ReleaseType& releaseType) { releaseTypes.push_back(releaseType.getId()); });
+            EXPECT_EQ(releaseTypes, (std::vector<ReleaseTypeId>{ live.getId(), album.getId() }));
         }
     }
 

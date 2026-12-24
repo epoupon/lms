@@ -58,8 +58,7 @@ namespace lms::db::schema
             "CREATE INDEX IF NOT EXISTS auth_token_domain_value_idx ON auth_token(domain, value)",
             "CREATE INDEX IF NOT EXISTS auth_token_user_domain_idx ON auth_token(user_id, domain)",
 
-            "CREATE INDEX IF NOT EXISTS cluster_cluster_type_folded_name_idx ON cluster(cluster_type_id, folded_name)",
-            "CREATE INDEX IF NOT EXISTS cluster_cluster_type_name_idx ON cluster(cluster_type_id, name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS cluster_cluster_type_folded_name_idx ON cluster(cluster_type_id, folded_name)",
             "CREATE INDEX IF NOT EXISTS cluster_folded_name_idx ON cluster(folded_name)",
             "CREATE INDEX IF NOT EXISTS cluster_type_name_idx ON cluster_type(name)",
 
@@ -70,21 +69,17 @@ namespace lms::db::schema
             "CREATE INDEX IF NOT EXISTS directory_parent_directory_idx ON directory(parent_directory_id)",
             "CREATE INDEX IF NOT EXISTS directory_path_idx ON directory(absolute_path)",
 
-            "CREATE INDEX IF NOT EXISTS genre_folded_name_idx ON genre(folded_name)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS genre_name_idx ON genre(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS genre_folded_name_idx ON genre(folded_name)",
 
-            "CREATE INDEX IF NOT EXISTS grouping_folded_name_idx ON grouping(folded_name)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS grouping_name_idx ON grouping(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS grouping_folded_name_idx ON grouping(folded_name)",
 
             "CREATE INDEX IF NOT EXISTS image_directory_stem_idx ON image(directory_id, stem COLLATE NOCASE)",
             "CREATE INDEX IF NOT EXISTS image_path_idx ON image(absolute_file_path)",
             "CREATE INDEX IF NOT EXISTS image_stem_idx ON image(stem COLLATE NOCASE)",
 
-            "CREATE INDEX IF NOT EXISTS label_folded_name_idx ON label(folded_name)",
-            "CREATE INDEX IF NOT EXISTS label_name_idx ON label(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS label_folded_name_idx ON label(folded_name)",
 
-            "CREATE INDEX IF NOT EXISTS language_folded_name_idx ON language(folded_name)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS language_name_idx ON language(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS language_folded_name_idx ON language(folded_name)",
 
             "CREATE INDEX IF NOT EXISTS listen_track_idx ON listen(track_id)",
             "CREATE INDEX IF NOT EXISTS listen_user_track_date_time_idx ON listen(user_id, track_id, date_time)",
@@ -95,8 +90,7 @@ namespace lms::db::schema
             "CREATE INDEX IF NOT EXISTS medium_preferred_artwork_idx ON medium(preferred_artwork_id) WHERE preferred_artwork_id IS NOT NULL",
             "CREATE INDEX IF NOT EXISTS medium_release_position_idx ON medium(release_id, position)",
 
-            "CREATE INDEX IF NOT EXISTS mood_folded_name_idx ON mood(folded_name)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS mood_name_idx ON mood(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS mood_folded_name_idx ON mood(folded_name)",
 
             "CREATE INDEX IF NOT EXISTS playlist_file_absolute_file_path_idx ON playlist_file(absolute_file_path)",
             "CREATE INDEX IF NOT EXISTS playlist_file_directory_idx ON playlist_file(directory_id)",
@@ -138,8 +132,7 @@ namespace lms::db::schema
             "CREATE INDEX IF NOT EXISTS release_feedback_backend_sync_backend_sync_state_idx ON release_feedback_backend_sync(backend,sync_state)",
             "CREATE UNIQUE INDEX IF NOT EXISTS release_feedback_backend_sync_release_feedback_backend_idx ON release_feedback_backend_sync(release_feedback_id,backend)",
 
-            "CREATE INDEX IF NOT EXISTS release_type_folded_name_idx ON release_type(folded_name)",
-            "CREATE INDEX IF NOT EXISTS release_type_name_idx ON release_type(name)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS release_type_folded_name_idx ON release_type(folded_name)",
 
             "CREATE INDEX IF NOT EXISTS track_absolute_path_idx ON track(absolute_file_path)",
             "CREATE INDEX IF NOT EXISTS track_date_idx ON track(date)",
