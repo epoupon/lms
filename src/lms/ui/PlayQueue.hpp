@@ -106,6 +106,7 @@ namespace lms::ui
         void stop();
 
         std::optional<float> getReplayGain(std::size_t pos, const db::Track& track) const;
+        void refreshReplayGain();
         void saveAsTrackList();
 
         void exportToNewTrackList(const Wt::WString& name);

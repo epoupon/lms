@@ -72,20 +72,29 @@ namespace lms::ui
                 .arg(static_cast<unsigned>(transcoding.bitrate) / 1000);
         }
 
-        // Also persisted to the browser's local storage, so keep it free of derived/localized fields that would go stale there
+        Wt::Json::Object transcodingSettingsToJSObject(const MediaPlayer::Settings::Transcoding& transcoding)
+        {
+            Wt::Json::Object res;
+            res["mode"] = static_cast<int>(transcoding.mode);
+            res["format"] = static_cast<int>(transcoding.format);
+            res["bitrate"] = static_cast<int>(transcoding.bitrate);
+
+            return res;
+        }
+
+        std::string transcodingSettingsToJSString(const MediaPlayer::Settings::Transcoding& transcoding)
+        {
+            return Wt::Json::serialize(transcodingSettingsToJSObject(transcoding));
+        }
+
+        // Persisted to the browser's local storage, so keep it free of derived/localized fields that would go stale there
         Wt::Json::Object settingsToJSObject(const MediaPlayer::Settings& settings)
         {
             namespace Json = Wt::Json;
 
             Json::Object res;
 
-            {
-                Json::Object transcoding;
-                transcoding["mode"] = static_cast<int>(settings.transcoding.mode);
-                transcoding["format"] = static_cast<int>(settings.transcoding.format);
-                transcoding["bitrate"] = static_cast<int>(settings.transcoding.bitrate);
-                res["transcoding"] = std::move(transcoding);
-            }
+            res["transcoding"] = transcodingSettingsToJSObject(settings.transcoding);
 
             {
                 Json::Object replayGain;
@@ -237,7 +246,7 @@ namespace lms::ui
             std::ostringstream oss;
             oss << jsRef() + ".mediaplayer = new LMS.MediaPlayer("
                 << jsRef()
-                << ", " << settingsToJSString(defaultSettings)
+                << ", " << transcodingSettingsToJSString(defaultSettings.transcoding)
                 << ")";
 
             LMS_LOG(UI, DEBUG, "Running js = '" << oss.str() << "'");
@@ -248,7 +257,7 @@ namespace lms::ui
             const Settings settings{ value ? settingsfromJSString(*value) : Settings{} };
 
             _settings = settings;
-            pushSettingsToJs(settings);
+            pushTranscodingSettingsToJs(settings.transcoding);
 
             settingsLoaded.emit();
         });
@@ -353,18 +362,29 @@ namespace lms::ui
 
     void MediaPlayer::setSettings(const Settings& settings)
     {
+        // Pushing them restarts the current stream
+        const bool transcodingChanged{ !_settings || _settings->transcoding != settings.transcoding };
+
         _settings = settings;
-        pushSettingsToJs(settings);
+        if (transcodingChanged)
+            pushTranscodingSettingsToJs(settings.transcoding);
 
         LmsApp->getWebStorage().setItem(settingsStorageKey, settingsToJSString(settings));
+
+        settingsChanged.emit();
     }
 
-    void MediaPlayer::pushSettingsToJs(const Settings& settings)
+    void MediaPlayer::setReplayGain(float replayGain)
+    {
+        doJavaScript(jsRef() + ".mediaplayer.setReplayGain(" + std::to_string(replayGain) + ")");
+    }
+
+    void MediaPlayer::pushTranscodingSettingsToJs(const Settings::Transcoding& transcoding)
     {
         std::ostringstream oss;
-        oss << jsRef() + ".mediaplayer.setSettings(" << settingsToJSString(settings)
+        oss << jsRef() + ".mediaplayer.setTranscodingSettings(" << transcodingSettingsToJSString(transcoding)
             << ", \"";
-        core::stringUtils::writeJSEscapedString(oss, transcodingActiveLabel(settings.transcoding).toUTF8());
+        core::stringUtils::writeJSEscapedString(oss, transcodingActiveLabel(transcoding).toUTF8());
         oss << "\")";
 
         LMS_LOG(UI, DEBUG, "Running js = '" << oss.str() << "'");

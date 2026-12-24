@@ -26,7 +26,7 @@ LMS.MediaPlayer = class MediaPlayer {
 	#duration;
 	#audioNativeSrc;
 	#audioTranscodingResource;
-	#settings;
+	#transcodingSettings;
 	#transcodingActiveLabel;
 	#playedDuration;
 	#lastStartPlaying;
@@ -35,13 +35,13 @@ LMS.MediaPlayer = class MediaPlayer {
 	#gainNode;
 	#audioCtx;
 
-	constructor(root, defaultSettings) {
+	constructor(root, defaultTranscodingSettings) {
 		this.#root = root;
 		this.#elems = {};
 		this.#offset = 0;
 		this.#trackId = null;
 		this.#duration = 0;
-		this.#settings = {};
+		this.#transcodingSettings = {};
 		this.#transcodingActiveLabel = "";
 		this.#playedDuration = 0;
 		this.#lastStartPlaying = null;
@@ -108,7 +108,7 @@ LMS.MediaPlayer = class MediaPlayer {
 		});
 
 		this.#initVolume();
-		this.#settings = defaultSettings;
+		this.#transcodingSettings = defaultTranscodingSettings;
 
 		this.#elems.volumeslider.addEventListener("input", () => {
 			this.#setVolume(this.#elems.volumeslider.value);
@@ -349,10 +349,6 @@ LMS.MediaPlayer = class MediaPlayer {
 		this.#setVolume(Math.min(newVolume, 1));
 	}
 
-	#setReplayGain(replayGain) {
-		this.#gainNode.gain.value = Math.pow(10, (this.#settings.replayGain.preAmpGain + replayGain) / 20);
-	}
-
 	#seekTo(seekTime) {
 		if (this.#trackId === null)
 			return;
@@ -412,7 +408,7 @@ LMS.MediaPlayer = class MediaPlayer {
 	}
 
 	#buildAudioTranscodingSrc() {
-		return this.#audioTranscodingResource + "&bitrate=" + this.#settings.transcoding.bitrate + "&format=" + this.#settings.transcoding.format;
+		return this.#audioTranscodingResource + "&bitrate=" + this.#transcodingSettings.bitrate + "&format=" + this.#transcodingSettings.format;
 	}
 
 	#reloadAudioSources(seekTime) {
@@ -420,10 +416,10 @@ LMS.MediaPlayer = class MediaPlayer {
 
 		this.#removeAudioSources();
 		// ! order is important
-		if (this.#settings.transcoding.mode == LMS.TranscodingMode.Never || this.#settings.transcoding.mode == LMS.TranscodingMode.IfFormatNotSupported) {
+		if (this.#transcodingSettings.mode == LMS.TranscodingMode.Never || this.#transcodingSettings.mode == LMS.TranscodingMode.IfFormatNotSupported) {
 			this.#addAudioSource(this.#audioNativeSrc);
 		}
-		if (this.#settings.transcoding.mode == LMS.TranscodingMode.Always || this.#settings.transcoding.mode == LMS.TranscodingMode.IfFormatNotSupported) {
+		if (this.#transcodingSettings.mode == LMS.TranscodingMode.Always || this.#transcodingSettings.mode == LMS.TranscodingMode.IfFormatNotSupported) {
 			this.#addAudioSource(this.#buildAudioTranscodingSrc() + "&offset=" + seekTime);
 		}
 		this.#elems.audio.load();
@@ -452,7 +448,7 @@ LMS.MediaPlayer = class MediaPlayer {
 	}
 
 	#applyAudioTrackParameters(params) {
-		this.#setReplayGain(params.replayGain);
+		this.setReplayGain(params.replayGain);
 		if ("mediaSession" in navigator) {
 			navigator.mediaSession.metadata = new MediaMetadata({
 				title: params.title,
@@ -491,11 +487,20 @@ LMS.MediaPlayer = class MediaPlayer {
 		this.#elems.audio.pause();
 	}
 
-	setSettings(settings, transcodingActiveLabel) {
-		this.#settings = settings;
+	setReplayGain(replayGain) {
+		if (!this.#audioIsInit) {
+			this.#pendingTrackParameters.replayGain = replayGain;
+			return;
+		}
+
+		this.#gainNode.gain.value = Math.pow(10, replayGain / 20);
+	}
+
+	setTranscodingSettings(transcodingSettings, transcodingActiveLabel) {
+		this.#transcodingSettings = transcodingSettings;
 		this.#transcodingActiveLabel = transcodingActiveLabel;
 
-		// Settings only apply to a newly started stream, so restart the current one to make them take effect right away
+		// They only apply to a newly started stream, so restart the current one to make them take effect right away
 		if (this.#trackId !== null) {
 			const wasPlaying = !this.#elems.audio.paused;
 

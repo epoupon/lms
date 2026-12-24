@@ -200,6 +200,7 @@ namespace lms::ui
             }
             loadTrack(trackPos, false);
         });
+        LmsApp->getMediaPlayer().settingsChanged.connect([this] { refreshReplayGain(); });
 
         LmsApp->preQuit().connect([this] {
             if (LmsApp->getUserType() == db::UserType::DEMO)
@@ -727,6 +728,30 @@ namespace lms::ui
             return *gain + settings->replayGain.preAmpGain;
 
         return settings->replayGain.preAmpGainIfNoInfo;
+    }
+
+    void PlayQueue::refreshReplayGain()
+    {
+        if (!_trackPos)
+            return;
+
+        float replayGain{};
+        {
+            auto transaction{ LmsApp->getDbSession().createReadTransaction() };
+
+            // The loaded track may have been removed from the queue
+            const std::optional<db::TrackListEntry> entry{ getEntry(*_trackPos) };
+            if (!entry || entry->getTrackId() != LmsApp->getMediaPlayer().getTrackLoaded())
+                return;
+
+            const std::optional<db::Track> track{ db::Track::find(LmsApp->getDbSession(), entry->getTrackId()) };
+            if (!track)
+                return;
+
+            replayGain = getReplayGain(*_trackPos, *track).value_or(0);
+        }
+
+        LmsApp->getMediaPlayer().setReplayGain(replayGain);
     }
 
     void PlayQueue::saveAsTrackList()
