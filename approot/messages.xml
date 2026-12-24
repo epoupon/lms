@@ -93,7 +93,7 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Use an album artwork if no artist image is available</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Delimiters to be used for splitting artist tags</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artists to not split using the delimiters (one artist per line)</message>
-<message id="Lms.Admin.Database.audio-analysis-genre-mode">Set missing genres from audio analysis</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Set genre tags from audio analysis for tracks that have none</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Balanced</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Disabled</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Permissive</message>

@@ -94,7 +94,7 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">如果没有艺术家图片，则使用专辑封面</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">用于拆分艺术家标签的分隔符</message>
 <message id="Lms.Admin.Database.artists-to-not-split">不使用分隔符拆分的艺术家（每行一个艺术家）</message>
-<message id="Lms.Admin.Database.audio-analysis-genre-mode">通过音频分析补全缺失的流派</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">通过音频分析为没有流派标签的曲目添加流派标签</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">平衡</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">禁用</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">宽松</message>

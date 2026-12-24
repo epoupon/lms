@@ -93,7 +93,7 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Usar una imagen del álbum si no hay una imagen disponible del artista</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Delimitadores usados para separar las etiquetas de los artistas</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artistas que no se deben separar usando los delimitadores (un artista por línea)</message>
-<message id="Lms.Admin.Database.audio-analysis-genre-mode">Asignar los géneros que faltan mediante análisis de audio</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Asignar etiquetas de género mediante análisis de audio a las pistas que no tienen</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Equilibrado</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Desactivado</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Permisivo</message>

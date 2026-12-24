@@ -94,7 +94,7 @@
 <message id="Lms.Admin.Database.artist-image-fallback-to-release">Użyj okładki albumu, jeśli zdjęcie artysty nie jest dostępne</message>
 <message id="Lms.Admin.Database.artist-tag-delimiters">Znaki rozdzielające artystów</message>
 <message id="Lms.Admin.Database.artists-to-not-split">Artyści, których nie należy dzielić przy użyciu separatorów (jeden artysta na linię)</message>
-<message id="Lms.Admin.Database.audio-analysis-genre-mode">Ustaw brakujące gatunki na podstawie analizy dźwięku</message>
+<message id="Lms.Admin.Database.audio-analysis-genre-mode">Ustaw tagi gatunku na podstawie analizy dźwięku dla utworów, które ich nie mają</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.balanced">Zrównoważone</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.disabled">Wyłączone</message>
 <message id="Lms.Admin.Database.audio-analysis-genre-mode.permissive">Łagodne</message>
